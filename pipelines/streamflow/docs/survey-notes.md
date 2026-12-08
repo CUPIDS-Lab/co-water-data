@@ -70,4 +70,4 @@ expected = {   # current daily-mean discharge, cfs — refresh before running
 
 `streamflow.stations` builds each source's catalog query:
 - **USGS:** `usgs_site_list_url(state="CO", param_cd="00060")` → NWIS site service RDB → `parse_usgs_sites` (all CO stream gages with daily discharge).
-- **DWR:** `dwr_stations_url(...)` → `surfacewaterstations` → `parse_dwr_stations`; `resolve_dwr_abbrev_url(usgs_site_no)` is the cross-link used to seed both sources from one curated USGS list (how the shipped `sites.csv` was built). The shipped seed is a curated **33 major-river gages** (all 8 basins), each with its DWR mirror — a dated snapshot; re-run the enumeration to scale or refresh.
+- **DWR:** `dwr_stations_url(...)` → `surfacewaterstations` → `parse_dwr_stations`; `resolve_dwr_abbrev_url(usgs_site_no)` is the cross-link used to seed both sources from one curated USGS list (how the shipped `sites.csv` was built). The shipped seed is a curated **34 major-river gages** (all 8 basins; the 33 of the June 2026 pull plus Palisade, 09106150, added 2026-12), each with its DWR mirror — a dated snapshot; re-run the enumeration to scale or refresh.
