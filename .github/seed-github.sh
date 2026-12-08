@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # ----- Configuration (filled by the scaffolder) -----------------------------
-REPO_SLUG="CUPIDS-Lab/co-environmental-data"      # owner/repo
+REPO_SLUG="CUPIDS-Lab/co-water-data"      # owner/repo
 MILESTONE_TITLE="L1-L2: catalog hardening & pipeline"        # first work batch (L1/L2)
 MILESTONE_L3L4="L3-L4: collaboration & responsible-data"     # second work batch (L3/L4 climb)
 PROJECT_TITLE="Colorado Environmental Data Hub"   # the standardized Project (see PROJECT-MANAGEMENT.md)

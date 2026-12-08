@@ -1,10 +1,10 @@
-# Access & scopes for tracking `CUPIDS-Lab/co-environmental-data` on GitHub
+# Access & scopes for tracking `CUPIDS-Lab/co-water-data` on GitHub
 
 This is the bulletproof checklist for giving the tracker (and `seed-github.sh`) enough access to project this project's roadmap onto GitHub. Read it before the first sync, because the most common failure — Projects living at org scope, not repo scope — is invisible until a step silently can't run. The rule the script follows is: confirm access first, and on any gap print exactly what is missing and how to grant it, then **downgrade a tier** rather than abort. Nothing here is destructive; granting more access only unlocks more of the chain (issues -> issues+Project -> wiki).
 
 > **Status for this repo (2026-06-18):** Issues, Projects, and Wiki are all **enabled**. The `gh` token in use has `repo` (issues, labels, milestones, wiki push) but **not** `project`/`read:project`, so the Project board step needs the one-time refresh below. The wiki is enabled but **empty** — create its first page in the browser before the first push.
 
-## Repo settings (do these in the `CUPIDS-Lab/co-environmental-data` UI)
+## Repo settings (do these in the `CUPIDS-Lab/co-water-data` UI)
 
 Enable **Issues** under Settings -> Features, because without it no issue or milestone can be created and the tracker drops straight to the paste-able Tier-C list. Enable the **Wiki** under Settings -> Features **and create its first page in the browser** before any `git push`, because `<repo>.wiki.git` does not exist as a pushable repo until that first page initializes it. For CI automation, set Settings -> Actions -> General -> Workflow permissions to **Read and write** and tick **Allow GitHub Actions to create and approve pull requests**, so a workflow-driven sync can open issues and PRs.
 
@@ -30,7 +30,7 @@ Pick the credential that matches how the sync runs — locally by a person, or i
 
 - **Classic PAT** — needs `repo` (covers issues and wiki) **plus `project`** for Projects, and add `workflow` if it must edit files under `.github/workflows/`. A classic PAT *can* push the wiki.
 - **Fine-grained PAT** — needs repository permissions **Issues: Read and write**, **Contents: Read and write**, **Pull requests: Read and write**, and **Metadata: Read**, **plus the organization permission "Projects: Read and write"** for org Projects. Note the sharp edge: **fine-grained PATs cannot push wikis** — use a classic PAT or your `gh` credentials for wiki edits.
-- **GitHub App** — needs **Issues / Contents / Pull requests: Read and write** and **Organization Projects: Read and write**, installed on `CUPIDS-Lab/co-environmental-data` (or its org). Best for shared automation that should not be tied to one person.
+- **GitHub App** — needs **Issues / Contents / Pull requests: Read and write** and **Organization Projects: Read and write**, installed on `CUPIDS-Lab/co-water-data` (or its org). Best for shared automation that should not be tied to one person.
 
 ## Running the sync inside GitHub Actions
 
@@ -42,7 +42,7 @@ Run this before the first sync; it is the same shape the script runs, and it tel
 
 ```bash
 gh auth status                                                   # is the 'project' scope present?
-gh repo view CUPIDS-Lab/co-environmental-data --json hasIssuesEnabled,hasWikiEnabled # are the features on?
+gh repo view CUPIDS-Lab/co-water-data --json hasIssuesEnabled,hasWikiEnabled # are the features on?
 gh project list --owner CUPIDS-Lab                                # can you see/create Projects?
 ```
 
@@ -50,7 +50,7 @@ If any line fails, the message above tells you the exact grant to add. Re-run af
 
 ## Wiki-specific notes
 
-The wiki is a **separate git repo** at `https://github.com/CUPIDS-Lab/co-environmental-data.wiki.git`, editable by repo collaborators only. It must be enabled **and** have its first page created in the UI before a push works, and the pushing credential must be a classic PAT or `gh` (fine-grained PATs cannot push wikis). If `seed-github.sh` reports it cannot clone the wiki, create that first page and re-run.
+The wiki is a **separate git repo** at `https://github.com/CUPIDS-Lab/co-water-data.wiki.git`, editable by repo collaborators only. It must be enabled **and** have its first page created in the UI before a push works, and the pushing credential must be a classic PAT or `gh` (fine-grained PATs cannot push wikis). If `seed-github.sh` reports it cannot clone the wiki, create that first page and re-run.
 
 ## Project-specific notes
 

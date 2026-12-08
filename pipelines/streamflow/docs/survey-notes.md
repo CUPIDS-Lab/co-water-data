@@ -1,6 +1,6 @@
 # Survey notes — Colorado stream/river flow
 
-The Survey phase output (data-liberation phase 1): understand the source before touching code. Seeds the README and `AGENTS.md`. Tracks issue [#10](https://github.com/CUPIDS-Lab/co-environmental-data/issues/10). Stamped out from the sibling `reservoir-storage` pipeline (#9).
+The Survey phase output (data-liberation phase 1): understand the source before touching code. Seeds the README and `AGENTS.md`. Tracks issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10). Stamped out from the sibling `reservoir-storage` pipeline (#9).
 
 ## What this data is
 
