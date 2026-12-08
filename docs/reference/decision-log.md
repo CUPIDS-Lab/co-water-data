@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-08 — Add the Palisade gauge (USGS 09106150 / DWR COLPALCO) to the streamflow seed
+
+- **Context:** a Colorado Sun story (Aug 6, 2026) on a record low on the Colorado River at Palisade cites USGS 09106150, "COLO RIVER BELOW GRAND VALLEY DIV NR PALISADE, CO". `--sites` only filters the seed, so the pipeline could not pull it. Nothing filtered the gauge out: it is active, measures discharge (`00060`), and has daily values from 1990-10-01. It was simply not in the hand-picked `CURATED` list, probably because Cameo (09095500, record from 1933) is just upstream. No earlier entry records that choice.
+- **Decision:** add it, with its DWR mirror `COLPALCO`. Palisade is below the Grand Valley diversions, so it measures what is left in the river after a major diversion, which Cameo does not. That is the flow the Aug 2026 low-water stories are about.
+- **Why:** journalists cite this gauge, and the Hub's purpose is to let the public reproduce such findings. A live test pull of the two series wrote 26,434 rows with 0 errors, and the state and federal copies agreed on 100% of shared days.
+- **Consequences:** the seed grows from 33 to 34 gages (66 to 68 rows). The rows were added to `sites.csv` by hand from live USGS and CDSS metadata; `("09106150","Colorado")` still has to be added to `CURATED` in `scripts/build_sites_seed.py`, or the next regeneration will drop the gauge.
+
 ## 2026-06-23 — Quarantine the spurious NREL "nlr.gov" rebrand claim (#3)
 
 - **Context:** during catalog compilation, search content claimed NREL had been renamed "National Laboratory of the Rockies (NLR)" at `nlr.gov` with `developer.nrel.gov` retired. This is spurious — NREL (the DOE National Renewable Energy Laboratory, Golden CO) uses `nrel.gov`, which the catalog already records as the source's canonical host.

@@ -13,9 +13,9 @@ A tidy, documented, reproducible dataset of **Colorado streamflow** — daily me
 
 ## What's in it
 
-Daily **mean** discharge for **33 curated major-river gages** across all nine of Colorado's major basins (Colorado, Gunnison, Dolores/San Miguel, San Juan, White, Yampa/Green, Rio Grande, South Platte, Arkansas), each pulled for its **full period of record** (some back to 1900; some discontinued mid-century).
+Daily **mean** discharge for **34 curated major-river gages** across all nine of Colorado's major basins (Colorado, Gunnison, Dolores/San Miguel, San Juan, White, Yampa/Green, Rio Grande, South Platte, Arkansas), each pulled for its **full period of record** (some back to 1900; some discontinued mid-century).
 
-The committed seed (`data/lookups/sites.csv`) is the full **33 USGS gages + their 33 DWR mirrors** (66 rows), resolved via the CDSS `usgsSiteId` cross-link using the configured API key (`dwr_api.json`; a *keyless* full pull trips the CDSS throttle noted below). Regenerate or refresh it with [`scripts/build_sites_seed.py`](scripts/build_sites_seed.py). The seed is also **expandable** to "all active CO discharge gages" — a station-filter change, not a refactor (see `streamflow.stations`).
+The committed seed (`data/lookups/sites.csv`) is the full **34 USGS gages + their 34 DWR mirrors** (68 rows), resolved via the CDSS `usgsSiteId` cross-link using the configured API key (`dwr_api.json`; a *keyless* full pull trips the CDSS throttle noted below). Regenerate or refresh it with [`scripts/build_sites_seed.py`](scripts/build_sites_seed.py). The seed is also **expandable** to "all active CO discharge gages" — a station-filter change, not a refactor (see `streamflow.stations`).
 
 ### ⚠️ The one caveat to read first: the two sources overlap
 
@@ -41,7 +41,7 @@ The pipeline runs four stages (retrieve → audit → cleanup → publish). The 
 uv run python -m streamflow.pipeline --mode live --fresh \
     --sites 09095500,09152500,08220000,06714000,07091200
 
-# Full dataset: all 33 curated gages × both sources, full POR (larger/slower)
+# Full dataset: all 34 curated gages × both sources, full POR (larger/slower)
 uv run python -m streamflow.pipeline --mode live --fresh
 
 # Offline smoke test (no network; seeds one gage from a fixture)
