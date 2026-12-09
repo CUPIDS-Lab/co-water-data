@@ -15,9 +15,17 @@ What the sources actually return, established with light live probing (every pro
 - **Padding:** receipts are space-padded to eight characters (`"0000023 "`); the parser strips it.
 - **Anonymous limits:** 1,000 calls and 600,000 rows a day per IP. The limit shows as HTTP 403 with the body `"Error: Exceeded Daily Data Limit"`, and other agents and pipelines on the same IP draw on the same allowance, so it can appear after only a few calls. 404 means zero records.
 
-## `wellpermits/wellpermitactionhistory` (not ingested)
+## `wellpermits/wellpermitactionhistory` (#140, checked 2026-12-09 with a key)
 
-Requires `(division or waterDistrict or county or designatedBasinName or managementDistrictName) and actionName and min-actionDate and max-actionDate`. A full pull therefore needs the list of action names and a date-window sweep per name; it is a follow-up. It also carries `actionComment`, free text that would need review for names.
+- **Required filters:** `(division or waterDistrict or county or designatedBasinName or managementDistrictName) and actionName and min-actionDate and max-actionDate`. Dates as `MM/DD/YYYY`; `actionName` with `%20` for spaces. `fields=receipt,permit,actionName,actionDate` returns only those keys.
+- **Action names** are the 11 rows of the reference table `permitactionname` (#94).
+- **Rows per division × action name, whole record (1850 to 2026-12-31, raw):** 1,628,087 in total. By division: 1: 741,330 · 2: 399,690 · 3: 123,588 · 4: 73,321 · 5: 158,014 · 6: 49,327 · 7: 82,817. By action: Application Received 549,429 · Well Constructed 353,178 · Permit Issued 249,417 · Change in Owner Name / Mailing Address 225,876 · Pump Installed 193,436 · Well Plugged and Abandoned 45,101 · Hydrogeology Review Completed 4,611 · Well Inspected, Key Phase 3,470 · Well Inspected, Routine 3,155 · Dry Hole Constructed 221 · Amended Final Permit Issued 193. These come from 77 one-row count queries (`pageSize=1`, so `PageCount` is the row count). Five combinations return 404 (no rows). One, Division 1 "Permit Issued" over the whole range, returned **HTTP 500**: DWR can't count that window in one query, so the fetch splits windows that fail. Division 1 "Permit Issued" isn't in the totals above.
+- **Speed:** Division 6 "Permit Issued", whole record, 14,860 rows in one 50,000-row page, took 14 s.
+- **One row per contact,** like `wellpermit`: those 14,860 rows hold 1,167 exact duplicates once the contact columns are left out (13,693 distinct receipts, one "Permit Issued" each).
+- **Dates:** older actions are local midnight (`1976-12-06T00:00:00-07:00`). Recent ones carry the time of entry (`2026-12-09T04:55:32.737-07:00`). The earliest is 1901. An action from the snapshot morning was returned, so the window ends the day after the snapshot.
+- **Receipts** are 7 or 8 characters (`0005392`, `04002469`), like the permit table's.
+- **Reconciliation (Division 6 "Permit Issued"):** 13,692 of the 13,693 receipts are in the Socrata permit mirror `wumm-7awb` (603,563 distinct receipts). The exception, `04007902`, was issued on the morning of 2026-12-09, after the mirror's last refresh.
+- **Budget:** at least 1.4 million raw rows without owner changes (1,402,211, plus the uncounted Division 1 "Permit Issued"), in roughly 150 requests. That is well within a keyed day (5,000,000 rows and 2,000 requests on 2026-12-09) but more than twice the anonymous 600,000 rows. The keyed allowance is shared by every process using the key, and it ran out during this survey (403 `"Error: Exceeded Daily Data Limit"`), so a full statewide sweep has not been run yet.
 
 ## Socrata `wumm-7awb` (DWR Well Application Permit)
 
