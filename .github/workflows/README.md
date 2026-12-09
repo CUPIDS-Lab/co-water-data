@@ -8,6 +8,7 @@ pipeline needs no workflow edit.
 |---|---|---|
 | [`pipelines-ci.yml`](pipelines-ci.yml) | PRs / pushes touching `pipelines/**` | `uv sync --extra dev` → `uv run pytest` → an **offline demo** of the full retrieve→publish flow. The fast guardrail; no network, no secrets. |
 | [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
+| [`catalog-ci.yml`](catalog-ci.yml) | PRs / pushes touching a catalog vintage or `tools/catalog/**` | Validates the newest source-catalog vintage against the `DATA-DICTIONARY.md` schema and runs the Stage-A URL-matcher tests. Standard library only. |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
 
 ## The pipeline contract
