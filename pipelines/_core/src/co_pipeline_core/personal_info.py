@@ -44,6 +44,11 @@ PRECISION_COLUMN = "coord_precision_deg"
 #: ``contactName``, ``contactAddress`` ...; ``physicalAddress``, ``physicalCity`` ...).
 PREFIXES: tuple[str, ...] = ("contact", "physical")
 
+#: Columns that match a :data:`PREFIXES` entry but hold no personal information.
+#: ``physicalStatus`` is a dam's condition (Active, Breached ...), not an address
+#: (dam-safety pipeline, #101; noted in the GOVERNANCE.md table).
+NOT_PERSONAL: frozenset[str] = frozenset({"physicalStatus"})
+
 #: Dropped from every dataset that carries them (rule 2, GOVERNANCE.md table).
 ALWAYS_DROP: frozenset[str] = frozenset({
     # well permits: contact* and physical* columns (also caught by PREFIXES)
@@ -58,6 +63,12 @@ ALWAYS_DROP: frozenset[str] = frozenset({
     "associatedContacts",
     # dam safety: owners and State staff
     "primaryName", "primaryContact", "applicantName", "inspector", "assignedTo",
+    # dam safety, livestock tanks and erosion-control dams: the application title is
+    # usually the applicant's name (dam-safety pipeline, #101)
+    "title",
+    # substitute water supply plans (Socrata izbn-diak): the plan's title is sometimes
+    # the applicant's own name (water-supply-indices pipeline, #102)
+    "plan_name",
     # final permits
     "claimant",
     # discharge measurements: staff initials
@@ -104,6 +115,7 @@ _ALWAYS = {_key(c) for c in ALWAYS_DROP}
 _WELL_ROW = {_key(c) for c in WELL_ROW_DROP}
 _PREFIXES = tuple(_key(p) for p in PREFIXES)
 _SOCRATA = {_key(c) for c in SOCRATA_ALIASES}
+_NOT_PERSONAL = {_key(c) for c in NOT_PERSONAL}
 
 
 def is_personal(column: str, *, mixed: bool = False, socrata: bool = False) -> bool:
@@ -115,6 +127,8 @@ def is_personal(column: str, *, mixed: bool = False, socrata: bool = False) -> b
     checks the :data:`SOCRATA_ALIASES` of a data.colorado.gov mirror.
     """
     k = _key(column)
+    if k in _NOT_PERSONAL:
+        return False
     if k in _ALWAYS or k.startswith(_PREFIXES):
         return True
     if socrata and k in _SOCRATA:

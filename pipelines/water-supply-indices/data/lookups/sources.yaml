@@ -1,0 +1,39 @@
+# Non-secret configuration for the water-supply-indices pipeline (issue #102).
+# Edited by hand; read by water_supply_indices.config.load_sources_config().
+#
+# All four datasets exist ONLY on data.colorado.gov (the Colorado Information
+# Marketplace); DWR REST has no copy. Verified live on 2026-12-09. A full run is
+# about six SODA requests (one page each at 50,000 rows, plus metadata). No app token.
+#
+# Personal information (GOVERNANCE.md §Personal information in public agency
+# records, #93): each `select` names only person-free columns. The substitute water
+# supply plans' `plan_name` is the applicant's title for the plan and is sometimes a
+# person's name, so it is not requested; nor are the plans' section and quarter
+# columns (a plan can cover a single household's well).
+
+socrata:
+  domain: "data.colorado.gov"
+  license: "Public Domain (data.colorado.gov dataset license); State of Colorado Terms of Service disclaimer applies"
+  datasets:
+    swsi_basin:
+      id: gs59-iraj
+      title: DWR Surface Water Supply Index by Basin
+      select: [basin, report_year, report_month, swsi, nep, swsi_previous_month,
+               change_from_previous_month, swsi_previous_year, change_from_previous_year]
+    swsi_huc:
+      id: m9cg-gqek
+      title: DWR Surface Water Supply Index by HUC
+      select: [basin, huc8, huc8_name, report_year, report_month, swsi, nep,
+               swsi_previous_year, change_from_previous_year, reservoir_storage_nep,
+               stream_flow_nep, forecasted_runoff_nep]
+    swsi_components:
+      id: xbs6-xrne
+      title: DWR Surface Water Supply Index Component by HUC
+      select: [basin, huc8, huc8_name, report_year, report_month, component_type,
+               component_id, component_name, component_volume, component_nep]
+    swsp_plans:
+      id: izbn-diak
+      title: DWR Active Substitute Water Supply Plans
+      select: [plan_id, wdid, div, wd, county, pm, township, range, plan_type, plan_status,
+               submitted_date, date_notice_sent, start_date, expiration_date, case_number,
+               drms_permit_no, more_information]

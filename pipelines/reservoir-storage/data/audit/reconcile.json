@@ -1,0 +1,156 @@
+[
+  {
+    "source": "reclamation_rise",
+    "reservoir_id": "powell",
+    "date": "2026-06-21",
+    "expected_af": 5674713.28,
+    "got_af": 5674710.0,
+    "got_date": "2026-06-21",
+    "diff_pct": 0.0,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/919/csv/17.csv"
+  },
+  {
+    "source": "reclamation_rise",
+    "reservoir_id": "powell",
+    "date": "2026-12-07",
+    "expected_af": 6558544.52,
+    "got_af": 6558540.0,
+    "got_date": "2026-12-07",
+    "diff_pct": 0.0,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/919/csv/17.csv"
+  },
+  {
+    "source": "reclamation_rise",
+    "reservoir_id": "blue-mesa",
+    "date": "2026-06-21",
+    "expected_af": 309743.05,
+    "got_af": 309743.0,
+    "got_date": "2026-06-21",
+    "diff_pct": 0.0,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/913/csv/17.csv"
+  },
+  {
+    "source": "reclamation_rise",
+    "reservoir_id": "blue-mesa",
+    "date": "2026-12-07",
+    "expected_af": 203272.59,
+    "got_af": 203273.0,
+    "got_date": "2026-12-07",
+    "diff_pct": 0.0,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/913/csv/17.csv"
+  },
+  {
+    "source": "reclamation_rise",
+    "reservoir_id": "taylor-park",
+    "date": "2026-06-21",
+    "expected_af": 67583.84,
+    "got_af": 67583.8,
+    "got_date": "2026-06-21",
+    "diff_pct": 0.0,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/912/csv/17.csv"
+  },
+  {
+    "source": "reclamation_rise",
+    "reservoir_id": "crystal",
+    "date": "2026-06-21",
+    "expected_af": 17004.9,
+    "got_af": 17004.9,
+    "got_date": "2026-06-21",
+    "diff_pct": 0.0,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/915/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "DILRESCO",
+    "date": "2026-06-20",
+    "expected_af": 204746.0,
+    "got_af": 204896.0625,
+    "got_date": "2026-06-20",
+    "diff_pct": 0.073,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100002/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "DILRESCO",
+    "date": "2026-12-06",
+    "expected_af": 148133.0,
+    "got_af": 148263.916666,
+    "got_date": "2026-12-06",
+    "diff_pct": 0.088,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100002/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "GRERESCO",
+    "date": "2026-06-20",
+    "expected_af": 55700.0,
+    "got_af": 55948.354166,
+    "got_date": "2026-06-20",
+    "diff_pct": 0.446,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100089/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "GRERESCO",
+    "date": "2026-12-06",
+    "expected_af": 19737.81,
+    "got_af": 19688.9375,
+    "got_date": "2026-12-06",
+    "diff_pct": -0.248,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100089/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "GRARESCO",
+    "date": "2026-06-21",
+    "expected_af": 370760.4,
+    "got_af": 370882.135416,
+    "got_date": "2026-06-21",
+    "diff_pct": 0.033,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100010/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "GRARESCO",
+    "date": "2026-12-06",
+    "expected_af": 236149.6,
+    "got_af": 236605.291666,
+    "got_date": "2026-12-06",
+    "diff_pct": 0.193,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100010/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "RUERESCO",
+    "date": "2026-06-21",
+    "expected_af": 73214.05,
+    "got_af": 73220.583333,
+    "got_date": "2026-06-21",
+    "diff_pct": 0.009,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100032/csv/17.csv"
+  },
+  {
+    "source": "dwr_cdss",
+    "reservoir_id": "RUERESCO",
+    "date": "2026-12-06",
+    "expected_af": 37842.15,
+    "got_af": 37806.354166,
+    "got_date": "2026-12-06",
+    "diff_pct": -0.095,
+    "match": true,
+    "reference_url": "https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100032/csv/17.csv"
+  }
+]
