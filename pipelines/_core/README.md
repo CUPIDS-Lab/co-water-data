@@ -85,8 +85,9 @@ over delete-and-upload because it keeps each file's lineage in Dataverse and ski
 unchanged files. A file keeps its sub-folder under its upload folder (`code/streamflow/parsers/…`),
 so names can't collide; a collision that remains is an error. A real run refuses when there are no
 Data files (an empty `data/processed` must not empty a version). Every write first waits out
-ingest locks. The Python client builds each upload in memory; for a file over about 1 GB, use the
-curl twin, which streams it.
+ingest locks. The Python client builds each upload in memory (791 MiB peak for snowpack's 397 MB CSV in the
+demo trial, against 13 MiB for the curl twin), so for a file over about 1 GB use the curl twin,
+which streams it. The monthly refresh always deposits with the curl twin (#229).
 
 **First deposit, step by step** (per pipeline; a person, not CI):
 
