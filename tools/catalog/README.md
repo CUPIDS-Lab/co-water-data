@@ -10,11 +10,23 @@ Standard-library helpers for the curated source catalog
 - `validate_catalog.py`: checks a vintage against the schema (required fields,
   controlled vocabularies, https links, canonical `match_hosts`, no bare umbrella
   host such as `epa.gov`, every link resolves to a source).
-- `test_catalog.py`: known-good and known-bad URLs plus validator checks.
+- `test_catalog.py`: the known-good and known-bad URLs plus validator checks.
+- `match_cases.json`: the 39 known-good and known-bad citation URLs. Both this
+  directory's tests and the corpus tests (`corpus/tests/test_dictionary.py`) run them.
+- `pyproject.toml`: packaging only (`co-catalog-tools`, no dependencies), so the
+  corpus pipeline can install `catalog_match` as a uv path dependency.
+
+`catalog_match` is the only implementation of the matching rules (#130).
+`cejcorpus.dictionary` (`corpus/`) imports `Rule`, `match_url`, `split_url`,
+`UMBRELLA_HOSTS` and `latest_catalog_path` from it and adds only the corpus-side
+work (rules from `links.*` for catalogs without `match_hosts`, keyword aliases, the
+`data_sources` rows). A change to the rules goes here; both `catalog-ci` and
+`corpus-ci` rerun on it.
 
 ```bash
 python3 tools/catalog/validate_catalog.py          # newest vintage
 python3 -m unittest discover -s tools/catalog      # 15 tests
 ```
 
-CI runs both (`.github/workflows/catalog-ci.yml`).
+CI runs both (`.github/workflows/catalog-ci.yml`). Keep the module standard-library
+only: `catalog-ci` installs nothing.

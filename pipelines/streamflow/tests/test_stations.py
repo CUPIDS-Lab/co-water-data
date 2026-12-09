@@ -13,13 +13,15 @@ def test_committed_seed_has_station_metadata():
     # every station-metadata column is present (data dictionary contract)
     for c in stations.SEED_COLUMNS:
         assert c in seed.columns, f"seed missing column {c}"
-    # coordinates are populated for every curated gage (both sources)
-    for c in ("latitude", "longitude"):
-        assert seed[c].notna().all() and (seed[c].str.strip() != "").all()
-    # coordinates fall inside Colorado's bounding box
-    lat, lon = seed["latitude"].astype(float), seed["longitude"].astype(float)
-    assert lat.between(36.0, 41.5).all()
-    assert lon.between(-109.5, -101.5).all()
+    # every USGS gage has coordinates; a handful of CDSS records carry none
+    usgs = seed[seed["source"] == "usgs_nwis"]
+    assert usgs[["latitude", "longitude"]].notna().all().all()
+    assert seed["latitude"].notna().mean() > 0.99
+    # in-scope coordinates fall inside Colorado's bounding box
+    inscope = seed[(seed["scope"] == "in") & seed["latitude"].notna()]
+    lat, lon = inscope["latitude"].astype(float), inscope["longitude"].astype(float)
+    assert lat.between(36.9, 41.1).all()
+    assert lon.between(-109.2, -101.9).all()
 
 
 def test_parse_usgs_sites_captures_coords_from_expanded_rdb():

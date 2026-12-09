@@ -35,8 +35,8 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `personal_info` — the DWR personal-information rule (#93, helper #115): `check_fields` (raises if a `fields=` / `$select=` list or a processed schema names a column `GOVERNANCE.md` §Personal information in public agency records drops, in any spelling; `socrata=True` adds the `SOCRATA_ALIASES` of data.colorado.gov mirrors), `drop_personal` / `blank_well_rows` (sources that can't select columns; mixed structure datasets), `generalize_coords` (0.01° + `coord_precision_deg`, with an `exempt=` mask for public monitoring-network wells), `over_precise_rows` and `single_well_cells` (the audit count). Its test parses the GOVERNANCE.md table, so the code and the policy can't drift; [`templates/test_personal_info.py`](templates/test_personal_info.py) is the rule-6 test each DWR pipeline copies
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
-All seven pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
-`water_rights`, `admin_calls`) depend on it via the uv path dependency above and run green against it; a
+All nine pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
+`water_rights`, `well_permits`, `dwr_structures`, `admin_calls`) depend on it via the uv path dependency above and run green against it; a
 change here is exercised against every pipeline by the CI matrix. (`water_rights` is not a
 time series, so it uses config, provenance, retries, progress, `profile_raw`,
 `personal_info` and `disclaimer` but keeps its own schema, clean and processed audit.)

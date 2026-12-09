@@ -1,0 +1,12 @@
+{
+  "_comment": "Trimmed real CDSS telemetrytimeseriesday response: Dillon Reservoir (DILRESCO) ELEV, the first row of each flagA/flagB combination, retrieved 2026-12-09 from dwr.state.co.us/Rest/GET/api/v2. Absent flags are JSON null.",
+  "ResultList": [
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1987-06-01T00:00:00", "measValue": 9017.860625, "measUnit": "ft", "flagA": null, "flagB": "*", "measCount": 67, "modified": "1987-06-01T23:45:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1987-06-05T00:00:00", "measValue": 9018.050312, "measUnit": "ft", "flagA": null, "flagB": null, "measCount": 96, "modified": "1987-06-05T23:45:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1988-08-31T00:00:00", "measValue": 9027.44, "measUnit": "ft", "flagA": null, "flagB": "+", "measCount": 96, "modified": "1988-08-31T23:45:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1999-10-15T00:00:00", "measValue": 9016.243774, "measUnit": "ft", "flagA": null, "flagB": " ", "measCount": 24, "modified": "1999-10-15T23:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "2021-07-21T00:00:00", "measValue": 9016.831739, "measUnit": "ft", "flagA": "O", "flagB": null, "measCount": 23, "modified": "2021-07-22T15:46:33.923"}
+  ],
+  "ResultCount": 5,
+  "PageCount": 1
+}

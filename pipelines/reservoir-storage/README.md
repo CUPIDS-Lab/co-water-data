@@ -31,7 +31,7 @@ uses* note in `AGENTS.md`.
 ```bash
 cd pipelines/reservoir-storage
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (40 tests, offline)
+uv run pytest                # verify the scaffold (44 tests, offline)
 uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top to bottom
 ```
 
@@ -61,7 +61,8 @@ uv run python -m reservoir.pipeline --mode demo --fresh   # offline smoke test
 ```
 
 It exits non-zero on a regression (zero rows / empty retrieval / reconcile
-mismatch), which is what the scheduled monthly refresh keys off — see
+mismatch / an expected reservoir missing from the CSV, e.g. dropped by a CDSS 403
+throttle — see `data/audit/coverage_gaps.json`), which is what the scheduled monthly refresh keys off — see
 [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)
