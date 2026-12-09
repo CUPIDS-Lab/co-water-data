@@ -1,0 +1,18 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/reservoir-storage.csv",
+  "commands": [
+    "uv run python -m reservoir.pipeline --mode live --fresh"
+  ],
+  "key": "No API key is needed. A free CDSS API key from the Colorado Division of Water Resources raises the State's daily limit; set it as CDSS_API_KEY. The full history is a large pull.",
+  "public_domain_sources": [
+    "U.S. Bureau of Reclamation: the Reclamation Information Sharing Environment (RISE)",
+    "U.S. Geological Survey (USGS)"
+  ],
+  "license_notes": [
+    "Northern Water's public data were used for reservoir boundaries only. Their terms are recorded in `data/provenance.csv`."
+  ],
+  "files": {
+    "data/reservoirs.csv": "The reservoirs: name, location, and capacity."
+  }
+}

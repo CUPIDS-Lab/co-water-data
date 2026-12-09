@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/telemetry_daily.csv",
+  "commands": [
+    "CDSS_API_KEY=your-key uv run python -m dwr_telemetry.pipeline --mode live --fresh"
+  ],
+  "key": "A free CDSS API key from the Colorado Division of Water Resources is optional. With one, the run covers the previous water year to today; without one, the last 30 days. The hourly values are a separate dataset.",
+  "public_domain_sources": [],
+  "license_notes": [],
+  "files": {
+    "data/stations.csv": "The telemetry stations, one row per station."
+  }
+}

@@ -18,6 +18,19 @@ dataset and its upload folders and calls :func:`main`. The flow:
 * **Publishing** happens only with ``--publish`` (major version; a DOI is permanent), and
   is refused inside GitHub Actions. Without it every run stops at a draft.
 
+**What a dataset holds (#79): data and documentation, no code.** The layout is the same
+for every pipeline, written for a reader rather than a developer::
+
+    README.md          generated for each deposit (co_pipeline_core.deposit_readme)
+    LICENSE-data.md    generated: CC BY 4.0 plus the sources' terms
+    data/              data/processed/ (tables, provenance.csv, snapshots/)
+    documentation/     docs/, and data/lookups/ under documentation/reference-tables/
+    quality/           the run's QA evidence from data/audit/ (see :func:`quality_files`)
+
+The code is archived with the repository; the README names the exact commit and the
+commands that rebuild the version. Every upload sends ``tabIngest: false`` so Dataverse
+keeps each file exactly as deposited (no ``.tab`` conversion).
+
 ``DRY_RUN=1`` validates ``dataset.json`` and prints which path a real run would take
 (create or new version) and the files it would deposit, with no network call. The curl
 twin is ``pipelines/_core/scripts/dataverse-deposit.sh``; the two must stay in step.
@@ -27,19 +40,27 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from co_pipeline_core import deposit_readme
+
 DEFAULT_URL = "https://dataverse.harvard.edu"
 DEFAULT_COLLECTION = "cupids-lab"  # placeholder alias: confirm the real one (DATAVERSE_COLLECTION)
 PID_FILE = "persistent-id.txt"
 REQUIRED_CITATION_FIELDS = ("title", "author", "datasetContact", "dsDescription", "subject")
-DOC_FILES = ("README.md", "AGENTS.md")
 EXIT_REFUSED = 2
+#: quality/ holds only small text evidence: files over this size are left out (and named).
+QUALITY_MAX_BYTES = 5 * 1024 * 1024
+QUALITY_SUFFIXES = (".md", ".csv", ".json")
+#: A per-run copy of an audit file: ``<stem>-<UTC timestamp or date>.<ext>``.
+DATED = re.compile(r"^(?P<stem>.+)-(?:\d{8}T\d{6}Z|\d{4}-\d{2}-\d{2})(?P<ext>\.[A-Za-z]+)$")
 
 PID_FILE_HEADER = """\
 # The Dataverse dataset this pipeline deposits to: one dataset, one DOI (#200).
@@ -53,21 +74,22 @@ PID_FILE_HEADER = """\
 @dataclass(frozen=True)
 class UploadDir:
     """A folder of the pipeline to deposit: ``rel`` (relative to the pipeline root),
-    the Dataverse file ``category``, the ``label`` (folder in the dataset), and whether
-    it holds data (``RESTRICT_DATA=1`` restricts data folders only)."""
+    the Dataverse file ``category``, the ``label`` (folder in the dataset), whether
+    it holds data (``RESTRICT_DATA=1`` restricts data folders only), and ``select``:
+    ``"all"`` files (with sub-folders) or ``"quality"`` (:func:`quality_files`)."""
 
     rel: str
     category: str
     label: str
     data: bool = False
+    select: str = "all"
 
 
 DEFAULT_UPLOAD_DIRS: tuple[UploadDir, ...] = (
-    UploadDir("data/processed", "Data", "data/processed", data=True),
-    UploadDir("src", "Code", "code"),
-    UploadDir("notebooks", "Code", "code"),
+    UploadDir("data/processed", "Data", "data", data=True),
     UploadDir("docs", "Documentation", "documentation"),
-    UploadDir("data/lookups", "Documentation", "data/lookups"),
+    UploadDir("data/lookups", "Documentation", "documentation/reference-tables"),
+    UploadDir("data/audit", "Documentation", "quality", select="quality"),
 )
 
 
@@ -79,7 +101,6 @@ class Kit:
 
     kit_dir: Path
     upload_dirs: Sequence[UploadDir] = DEFAULT_UPLOAD_DIRS
-    doc_files: Sequence[str] = DOC_FILES
     exclude: Sequence[str] = ()  # sub-folder names never deposited (e.g. telemetry_hourly)
 
     @property
@@ -217,14 +238,48 @@ def skip(path: Path) -> bool:
             or "__pycache__" in parts or ".ipynb_checkpoints" in parts)
 
 
-def collect_files(kit: Kit, restrict_data: bool = False) -> list[LocalFile]:
+def quality_files(base: Path, notes: list[str] | None = None) -> list[Path]:
+    """The audit files a deposit carries in ``quality/``: the top level of ``data/audit``
+    only, ``.md`` / ``.csv`` / ``.json`` only, and of a per-run file
+    (``summary-20261209T220918Z.md``, ``summary-2026-12-09.md``) only the newest of its
+    kind, so older runs' copies stay out. A file over :data:`QUALITY_MAX_BYTES` is left out
+    and named in ``notes``. The curl twin applies the same rule."""
+    newest: dict[tuple[str, str], Path] = {}
+    keep: list[Path] = []
+    for path in sorted(p for p in base.iterdir() if p.is_file()):
+        if skip(Path(path.name)) or path.suffix.lower() not in QUALITY_SUFFIXES:
+            continue
+        m = DATED.match(path.name)
+        if m:
+            newest[(m["stem"], m["ext"])] = path  # sorted: the last one is the newest
+        else:
+            keep.append(path)
+    out = []
+    for path in sorted([*keep, *newest.values()]):
+        size = path.stat().st_size
+        if size > QUALITY_MAX_BYTES:
+            if notes is not None:
+                notes.append(f"left out of quality/ (over {QUALITY_MAX_BYTES // 2**20} MiB, "
+                             f"{size:,} bytes): {path.name}")
+            continue
+        out.append(path)
+    return out
+
+
+def collect_files(kit: Kit, restrict_data: bool = False,
+                  notes: list[str] | None = None) -> list[LocalFile]:
     """Every file the deposit holds, in a stable order. A file's folder in the dataset is
     its upload label plus its sub-folder, so names in different sub-folders can't collide.
-    Raises if two files would still land on the same name."""
+    Raises if two files would still land on the same name. (README.md and LICENSE-data.md
+    are generated at deposit time; see :func:`deposit`.)"""
     files: list[LocalFile] = []
     for up in kit.upload_dirs:
         base = kit.root / up.rel
         if not base.is_dir():
+            continue
+        if up.select == "quality":
+            for path in quality_files(base, notes):
+                files.append(LocalFile(path, up.category, up.label, up.data and restrict_data))
             continue
         for path in sorted(base.rglob("*")):
             rel = path.relative_to(base)
@@ -233,10 +288,6 @@ def collect_files(kit: Kit, restrict_data: bool = False) -> list[LocalFile]:
             sub = path.parent.relative_to(base).as_posix()
             label = up.label if sub == "." else f"{up.label}/{sub}"
             files.append(LocalFile(path, up.category, label, up.data and restrict_data))
-    for doc in kit.doc_files:
-        path = kit.root / doc
-        if path.is_file():
-            files.append(LocalFile(path, "Documentation", "documentation", False))
     seen: dict[str, Path] = {}
     for f in files:
         if f.key in seen:
@@ -365,8 +416,11 @@ class NativeApi:
             waited += 10
 
     def _upload(self, method, path, f: LocalFile, params, **extra) -> None:
+        # tabIngest false: Dataverse keeps the file exactly as deposited (no .tab copy).
         meta = {"description": f"{f.category} file", "categories": [f.category],
-                "directoryLabel": f.directory_label, "restrict": f.restrict, **extra}
+                "restrict": f.restrict, "tabIngest": False, **extra}
+        if f.directory_label:
+            meta["directoryLabel"] = f.directory_label
         with f.path.open("rb") as fh:
             self._call(method, path, params=params, data={"jsonData": json.dumps(meta)},
                        files={"file": (f.path.name, fh)})
@@ -387,7 +441,8 @@ def deposit(kit: Kit, *, api: NativeApi | None, base_url: str, collection: str, 
 
     manifest_text = kit.manifest.read_text(encoding="utf-8")
     doc = validate_manifest(manifest_text)
-    files = collect_files(kit, restrict_data)
+    notes: list[str] = []
+    files = collect_files(kit, restrict_data, notes)
     n_data = sum(f.category == "Data" for f in files)
     if publish and env.get("GITHUB_ACTIONS") == "true":
         raise Refused("--publish is refused in CI: publishing mints a permanent DOI, so a "
@@ -398,75 +453,89 @@ def deposit(kit: Kit, *, api: NativeApi | None, base_url: str, collection: str, 
             raise Refused(msg + "; refusing to deposit a version without its data.")
         say("WARNING: " + msg)
 
-    pid = resolve_pid(kit, env, base_url)
-    say(f"Target: {base_url}  collection: {collection}")
-    if not pid:
-        if not create:
-            msg = (f"No dataset recorded in {kit.pid_file}. The first deposit is a human step: "
-                   "run with --create, review the draft, and commit dataverse/persistent-id.txt.")
+    with tempfile.TemporaryDirectory(prefix="dataverse-readme-") as tmp:
+        # README.md and LICENSE-data.md, written for this deposit (both twins share the code)
+        try:
+            made, warnings = deposit_readme.write(
+                kit.kit_dir, [deposit_readme.DepositFile(f.key, f.path, f.category) for f in files],
+                Path(tmp), dry_run=dry_run, env=env)
+        except deposit_readme.NotReproducible as exc:
+            raise Refused(str(exc)) from exc
+        for w in warnings:
+            say("WARNING: " + w)
+        for note in notes:
+            say("NOTE: " + note)
+        files = [LocalFile(m.path, m.category, "", False) for m in made] + files
+
+        pid = resolve_pid(kit, env, base_url)
+        say(f"Target: {base_url}  collection: {collection}")
+        if not pid:
+            if not create:
+                msg = (f"No dataset recorded in {kit.pid_file}. The first deposit is a human step: "
+                       "run with --create, review the draft, and commit dataverse/persistent-id.txt.")
+                if dry_run:
+                    say(f"DRY-RUN: path = CREATE (needs --create). {msg}")
+                    for f in files:
+                        say(f"  ? [{f.category}] {f.key}")
+                    return ""
+                raise Refused(msg)
+            say(f"Path: CREATE a new dataset in collection {collection} (first deposit)")
             if dry_run:
-                say(f"DRY-RUN: path = CREATE (needs --create). {msg}")
+                say(f"DRY-RUN: POST {base_url}/api/dataverses/{collection}/datasets (from dataset.json)")
+                pid = "doi:10.5072/FK2/DRYRUN"
+            else:
+                pid = api.create_dataset(collection, manifest_text)
+                write_pid_file(kit.pid_file, pid, base_url)
+                say(f"Recorded {pid} in {kit.pid_file}: commit it so later deposits version it.")
+            plan = SyncPlan(tuple(files), (), (), ())
+        else:
+            if create:
+                raise Refused(f"{kit.name} already has a dataset ({pid}); --create would mint a second "
+                              "DOI. Re-run without --create to add a new version.")
+            say(f"Path: NEW VERSION of {pid} (draft; one dataset, one DOI)")
+            if dry_run:
+                say(f"DRY-RUN: PUT editMetadata on {pid} (replace=true, from dataset.json), then make "
+                    f"the draft's files match these {len(files)} files (keep / replace / add / delete)")
                 for f in files:
                     say(f"  ? [{f.category}] {f.key}")
-                return ""
-            raise Refused(msg)
-        say(f"Path: CREATE a new dataset in collection {collection} (first deposit)")
-        if dry_run:
-            say(f"DRY-RUN: POST {base_url}/api/dataverses/{collection}/datasets (from dataset.json)")
-            pid = "doi:10.5072/FK2/DRYRUN"
-        else:
-            pid = api.create_dataset(collection, manifest_text)
-            write_pid_file(kit.pid_file, pid, base_url)
-            say(f"Recorded {pid} in {kit.pid_file}: commit it so later deposits version it.")
-        plan = SyncPlan(tuple(files), (), (), ())
-    else:
-        if create:
-            raise Refused(f"{kit.name} already has a dataset ({pid}); --create would mint a second "
-                          "DOI. Re-run without --create to add a new version.")
-        say(f"Path: NEW VERSION of {pid} (draft; one dataset, one DOI)")
-        if dry_run:
-            say(f"DRY-RUN: PUT editMetadata on {pid} (replace=true, from dataset.json), then make "
-                f"the draft's files match these {len(files)} files (keep / replace / add / delete)")
-            for f in files:
-                say(f"  ? [{f.category}] {f.key}")
-            say(f"Left as DRAFT for review (dry run): {base_url}/dataset.xhtml?persistentId={pid}")
-            return pid
-        else:
-            api.wait_unlocked(pid)
-            api.edit_metadata(pid, citation_fields(doc))
-            plan = plan_sync(files, api.latest_files(pid))
+                say(f"Left as DRAFT for review (dry run): {base_url}/dataset.xhtml?persistentId={pid}")
+                return pid
+            else:
+                api.wait_unlocked(pid)
+                api.edit_metadata(pid, citation_fields(doc))
+                plan = plan_sync(files, api.latest_files(pid))
 
-    say(f"Files: {len(plan.add)} add, {len(plan.replace)} replace, {len(plan.keep)} unchanged, "
-        f"{len(plan.delete)} delete")
-    for f, _ in plan.keep:
-        say(f"  = {f.key}")
-    for f, r in plan.replace:
-        say(f"  ~ [{f.category}] {f.key}")
-        if not dry_run:
-            api.wait_unlocked(pid)
-            api.replace_file(r.file_id, f)
-    for f in plan.add:
-        say(f"  + [{f.category}] {f.key}")
-        if not dry_run:
-            api.wait_unlocked(pid)
-            api.add_file(pid, f)
-    for r in plan.delete:
-        say(f"  - {r.key}")
-        if not dry_run:
-            api.wait_unlocked(pid)
-            api.delete_file(r.file_id)
+        say(f"Files: {len(plan.add)} add, {len(plan.replace)} replace, {len(plan.keep)} unchanged, "
+            f"{len(plan.delete)} delete")
+        for f, _ in plan.keep:
+            say(f"  = {f.key}")
+        for f, r in plan.replace:
+            say(f"  ~ [{f.category}] {f.key}")
+            if not dry_run:
+                api.wait_unlocked(pid)
+                api.replace_file(r.file_id, f)
+        for f in plan.add:
+            say(f"  + [{f.category}] {f.key}")
+            if not dry_run:
+                api.wait_unlocked(pid)
+                api.add_file(pid, f)
+        for r in plan.delete:
+            say(f"  - {r.key}")
+            if not dry_run:
+                api.wait_unlocked(pid)
+                api.delete_file(r.file_id)
 
-    url = f"{base_url}/dataset.xhtml?persistentId={pid}&version=DRAFT"
-    if publish:
-        say(f"Publishing {pid} (major version; the DOI is permanent)...")
-        if not dry_run:
-            api.wait_unlocked(pid)
-            api.publish(pid)
-        say(f"Published: {base_url}/dataset.xhtml?persistentId={pid}")
-    else:
-        say(f"Left as DRAFT for review: {url}")
-        say("Publish after review: deposit_dataverse.py --publish (a person, never CI).")
-    return pid
+        url = f"{base_url}/dataset.xhtml?persistentId={pid}&version=DRAFT"
+        if publish:
+            say(f"Publishing {pid} (major version; the DOI is permanent)...")
+            if not dry_run:
+                api.wait_unlocked(pid)
+                api.publish(pid)
+            say(f"Published: {base_url}/dataset.xhtml?persistentId={pid}")
+        else:
+            say(f"Left as DRAFT for review: {url}")
+            say("Publish after review: deposit_dataverse.py --publish (a person, never CI).")
+        return pid
 
 
 USAGE = """\

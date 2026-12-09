@@ -25,8 +25,8 @@ KIT = dataverse.Kit(
     upload_dirs=(
         *dataverse.DEFAULT_UPLOAD_DIRS,
         # the dated archive of the boundary shapefiles (byte-for-byte; sha256 in
-        # data/lookups/manifest.csv)
-        dataverse.UploadDir("data/original/dwr_gis", "Data", "data/original/dwr_gis", data=True),
+        # data/lookups/manifest.csv), deposited as data/boundary-shapefiles
+        dataverse.UploadDir("data/original/dwr_gis", "Data", "data/boundary-shapefiles", data=True),
     ),
 )
 

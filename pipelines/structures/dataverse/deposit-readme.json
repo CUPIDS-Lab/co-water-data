@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/structures.csv",
+  "commands": [
+    "CDSS_API_KEY=your-key uv run python -m dwr_structures.pipeline --mode live --fresh"
+  ],
+  "key": "A free CDSS API key from the Colorado Division of Water Resources is optional. Without one, the run keeps only the last 10 water years of monthly records.",
+  "public_domain_sources": [],
+  "license_notes": [],
+  "files": {
+    "data/diversions_monthly.csv": "How much water each structure diverted, by month."
+  }
+}

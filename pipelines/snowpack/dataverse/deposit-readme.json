@@ -1,0 +1,15 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/snowpack.csv",
+  "commands": [
+    "uv run python -m snowpack.pipeline --mode live --fresh"
+  ],
+  "key": "No API key is needed. The full pull takes about 15 minutes.",
+  "public_domain_sources": [
+    "USDA Natural Resources Conservation Service (NRCS): SNOTEL and snow-course data from the Air and Water Database (AWDB)"
+  ],
+  "license_notes": [],
+  "files": {
+    "documentation/reference-tables/sites.csv": "The stations: name, location, elevation, county, and period of record."
+  }
+}

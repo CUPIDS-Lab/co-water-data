@@ -5,7 +5,9 @@ Its state is plain JSON, so the same fake serves the Python client (through
 :func:`install_fake_curl` writes, which loads and saves the state per call). It models
 what matters for versioning: a dataset has versions; editing metadata or files of a
 released dataset opens a draft; replacing a file gives it a new id; ``.csv`` uploads are
-"ingested" to ``.tab`` with ``originalFileName`` kept, as Dataverse does; publishing answers
+"ingested" to ``.tab`` with ``originalFileName`` kept, as Dataverse does, unless the upload's
+jsonData says ``tabIngest: false`` (#79; every upload's jsonData is kept in
+``state["uploads"]`` for the tests); publishing answers
 202 ``WORKFLOW_IN_PROGRESS`` and finishes in the background, as demo.dataverse.org did (#227).
 """
 from __future__ import annotations
@@ -85,7 +87,7 @@ class FakeDataverse:
             self._draft(pid)["fields"] = doc["fields"]
             return 200, {"status": "OK", "data": {}}
         if method == "POST" and path == "/api/datasets/:persistentId/add":
-            self._draft(pid)["files"].append(self._file(body, upload))
+            self._draft(pid)["files"].append(self._file(body, upload, "add"))
             return 200, {"status": "OK", "data": {"files": []}}
         m = re.fullmatch(r"/api/files/(\d+)(/replace)?", path)
         if m:
@@ -98,7 +100,7 @@ class FakeDataverse:
                         del draft["files"][idx]
                         return 200, {"status": "OK", "data": {}}
                     if method == "POST" and m.group(2):
-                        draft["files"][idx] = self._file(body, upload)
+                        draft["files"][idx] = self._file(body, upload, "replace")
                         return 200, {"status": "OK", "data": {"files": []}}
             return 404, {"status": "ERROR", "message": f"file {fid} not found"}
         if method == "POST" and path == "/api/datasets/:persistentId/actions/:publish":
@@ -127,15 +129,19 @@ class FakeDataverse:
         versions[-1]["versionState"] = "RELEASED"
         versions[-1]["versionNumber"] = sum(v["versionState"] == "RELEASED" for v in versions)
 
-    def _file(self, form: dict | bytes | None, upload: tuple[str, bytes]) -> dict:
+    def _file(self, form: dict | bytes | None, upload: tuple[str, bytes], route: str) -> dict:
         meta = json.loads(form["jsonData"]) if isinstance(form, dict) else {}
         name, content = upload
+        self.state.setdefault("uploads", []).append({"route": route, "name": name, **meta})
+        # Dataverse's rule for a File Path: letters, digits, "_", "-", ".", "/", "\\", space
+        assert re.fullmatch(r"[\w\-./\\ ]*", meta.get("directoryLabel", "")), meta
         fid = self.state["next_id"]
         self.state["next_id"] += 1
         data_file = {"id": fid, "filename": name,
                      "checksum": {"type": "MD5", "value": hashlib.md5(content).hexdigest()}}
         label = name
-        if name.endswith(".csv"):  # tabular ingest renames the file and keeps the original name
+        ingest = meta.get("tabIngest", True) not in (False, "false")
+        if name.endswith(".csv") and ingest:  # ingest renames the file, keeps the original name
             label = name[:-4] + ".tab"
             data_file["originalFileName"] = name
             data_file["filename"] = label
