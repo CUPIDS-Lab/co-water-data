@@ -19,8 +19,14 @@ Colorado DWR / CDSS / data.colorado.gov records:
 
 Column names are matched on their *meaning*, not their spelling: a name is compared
 case-insensitively with underscores and other punctuation removed, so the Socrata
-mirror's ``contact_name`` and ``parcel_id`` match the REST ``contactName`` and
-``parcelId``.
+mirror's ``contact_name`` and ``parcel_name`` match the REST ``contactName`` and
+``parcelName``.
+
+Authoritative ID numbers (WDIDs, permit and receipt numbers, ``wellId``, ``parcelId``
+/ ``PARCEL_ID`` / ``MASTER_ID``, case numbers, USGS site numbers, NID and dam ids) are
+**not** on these lists: they are published as-is, never dropped or hashed
+(GOVERNANCE.md "Authoritative ID numbers are published"; maintainer decision
+2026-12-09, #103). :data:`AUTHORITATIVE_IDS` names examples so a test can hold that.
 
 Keep :data:`ALWAYS_DROP`, :data:`WELL_ROW_DROP`, :data:`PREFIXES` and
 :data:`GENERALIZE` in step with the GOVERNANCE.md table: ``tests/test_personal_info.py``
@@ -55,8 +61,8 @@ ALWAYS_DROP: frozenset[str] = frozenset({
     "contactName", "contactType", "contactAddress", "contactCity",
     "contactStateOrProvince", "contactPostalCode",
     "physicalAddress", "physicalCity", "physicalStateOrProvince", "physicalPostalCode",
-    # any dataset: parcel joins straight to county assessor ownership records
-    "parcelName", "parcelId",
+    # any dataset: the owner's name for the parcel (the parcel's ID number is kept)
+    "parcelName",
     # wells, water levels, geophysical logs: wellName is often the owner's surname
     "wellName", "contact",
     # structures
@@ -73,6 +79,15 @@ ALWAYS_DROP: frozenset[str] = frozenset({
     "claimant",
     # discharge measurements: staff initials
     "measMadeBy",
+})
+
+#: Examples of authoritative agency ID numbers. They are published as-is (not dropped,
+#: blanked or hashed): public data with no names attached, and the keys that join one
+#: dataset to another. Nothing in this module drops them; the test holds that.
+AUTHORITATIVE_IDS: frozenset[str] = frozenset({
+    "wdid", "receipt", "permit", "wellId", "parcelId", "PARCEL_ID", "MASTER_ID",
+    "associatedCaseNumbers", "caseNumber", "usgsSiteId", "usgsStationId", "nidId", "damId",
+    "titleNo", "ecmcId", "abbrev", "stationNum",
 })
 
 #: Dropped wherever a row is a well. On well-only datasets (well permits, wells)

@@ -1,0 +1,2 @@
+table,source_url,retrieved_at,wdids_requested,rows,csv_sha256
+structure_types,"https://dwr.state.co.us/Rest/GET/api/v2/structures/?format=json&fields=wdid,structureType&wdid=<50 WDIDs per request>",2026-12-09T18:30:00Z,2672,2672,3f47de32c0b524abf9da59a076acb2a228eda34a3c7c25cdc68f85bdcfb4570e

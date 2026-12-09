@@ -1,6 +1,6 @@
 """The geodatabase reader: finds the .gdb, reads only irrigated-lands layers and only
-the configured columns. Fixtures are trimmed real layers (attributes only; the
-parcel ids and free-text fields zeroed or blanked)."""
+the configured columns. Fixtures are trimmed real layers (attributes only; free-text
+fields blanked; the parcel ids are DWR's, restored from the live zips on 2026-12-09)."""
 from irrigated_lands import parsers, sources
 
 PATTERN = sources.layer_pattern()
@@ -22,10 +22,10 @@ def test_reads_only_irrigated_lands_layers(fixtures_dir):
     assert len(df) == 8 and set(df["layer"]) == {"Repub_Irrig_2020"}
 
 
-def test_parcel_ids_are_never_read_but_are_reported(fixtures_dir):
+def test_parcel_ids_are_read_as_published(fixtures_dir):
+    # Maintainer decision 2026-12-09 (#103): DWR's parcel ids are published as-is.
     z = fixtures_dir / "gis" / "Div1_Irrigated_Lands_gdb.zip"
-    df = parsers.read_archive(z, COLS, PATTERN)
-    assert not {"PARCEL_ID", "MASTER_ID"} & set(df.columns)
-    found = parsers.personal_fields(z)
-    assert set(found["PARCEL_ID"]) == {"Div1_Irrig_1956", "Div1_Irrig_2020"}
-    assert "MASTER_ID" in found
+    df = parsers.read_archive(z, COLS, PATTERN).set_index("layer")
+    assert df.loc["Div1_Irrig_1956", "PARCEL_ID"].tolist()[:2] == [10800001, 10800002]
+    assert df.loc["Div1_Irrig_2020", "MASTER_ID"].tolist()[-1] == 100
+    assert parsers.personal_fields(z) == {}

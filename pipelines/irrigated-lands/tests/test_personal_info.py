@@ -1,15 +1,16 @@
 """GOVERNANCE.md §Personal information in public agency records, rule 6 (#93), from
 pipelines/_core/templates/test_personal_info.py. A geodatabase can't select columns,
 so the zip is read outside the repository for the configured columns only (rule 1);
-PARCEL_ID and MASTER_ID (parcel identifiers) and the well layers' WELL_NAME are never
-read. No row is a well and no table carries coordinates, so the coordinate rule does
+the well layers' WELL_NAME is never read. PARCEL_ID and MASTER_ID are DWR's parcel ID
+numbers and are published as-is (GOVERNANCE.md "Authoritative ID numbers are
+published", #103). No row is a well and no table carries coordinates, so the coordinate rule does
 not apply."""
 from pathlib import Path
 
 import pandas as pd
 from co_pipeline_core import personal_info
 
-from irrigated_lands import fetch, parsers, schema, sources
+from irrigated_lands import fetch, schema, sources
 
 FETCH_FIELDS = [sources.columns()]
 MIXED = False
@@ -18,7 +19,7 @@ MIXED = False
 def test_fetch_column_lists_are_person_free():
     for fields in FETCH_FIELDS:
         personal_info.check_fields(fields, mixed=MIXED)
-        assert not set(parsers.PARCEL_IDS) & set(fields)
+        assert {"PARCEL_ID", "MASTER_ID"} <= set(fields)
 
 
 def test_processed_schema_is_person_free(demo_frames):
@@ -31,7 +32,7 @@ def test_no_zip_is_written_under_data(demo_frames, sandbox):
     assert not list(sandbox["DATA"].rglob("*.zip"))
     assert {p.name for p in sandbox["PARCELS_DIR"].iterdir()} == {
         "div1.csv", "div2.csv", "republican.csv"}
-    assert fetch.read_manifest()["div1"]["fields_not_read"]["PARCEL_ID"]
+    assert fetch.read_manifest()["div1"]["fields_not_read"] == {}
 
 
 def test_committed_snapshots_are_person_free():

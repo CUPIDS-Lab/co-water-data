@@ -76,9 +76,10 @@ df = pd.read_csv("data/processed/climate-stations.csv", parse_dates=["datetime"]
                  dtype={"site_id": str})
 # one measure, wide over stations:
 swe = df[df.variable == "swe_in"].pivot_table(index="datetime", columns="site_id", values="value")
-# join the station dimension (network, lat/lon, POR):
-stations = pd.read_csv("data/lookups/stations.csv", dtype={"site_id": str})
-df = df.merge(stations[["site_id", "network", "latitude", "longitude"]], on="site_id", how="left")
+# join the station dimension (network, DWR division / district names, lat/lon, POR):
+stations = pd.read_csv("data/processed/stations.csv", dtype={"site_id": str})
+df = df.merge(stations[["site_id", "network", "division_name", "water_district_name",
+                        "latitude", "longitude"]], on="site_id", how="left")
 ```
 
 ## Archive & DOI (Dataverse)

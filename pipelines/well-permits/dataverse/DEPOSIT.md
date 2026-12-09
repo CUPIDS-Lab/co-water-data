@@ -6,7 +6,7 @@ This dataset can be archived in a [Dataverse](https://dataverse.org) repository 
 
 | From the pipeline | Uploaded as category | Folder in the dataset |
 | --- | --- | --- |
-| `data/processed/` (`well-permits.csv`, `final-permits.csv`, `provenance.csv`) | **Data** | `data/processed` |
+| `data/processed/` (`well-permits.csv`, `final-permits.csv`, `permit-actions.csv`, `provenance.csv`) | **Data** | `data/processed` |
 | `src/well_permits/` · `notebooks/` (the re-runnable pipeline) | **Code** | `code` |
 | `README.md`, `AGENTS.md`, `docs/` (data dictionary, survey notes) | **Documentation** | `documentation` |
 | `data/lookups/` (`sources.yaml`) | **Documentation** | `data/lookups` |

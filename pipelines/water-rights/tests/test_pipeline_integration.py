@@ -1,7 +1,8 @@
 """End-to-end offline: demo seed → clean → audit, in a temp data tree."""
 import pandas as pd
+from co_pipeline_core import reference
 
-from water_rights import config, pipeline, schema
+from water_rights import clean, config, pipeline, schema, sources
 
 
 def test_demo_run_writes_three_valid_tables(tmp_data):
@@ -28,3 +29,26 @@ def test_structures_reject_a_leaked_well_name():
     bad.loc[0, ["wdid", "structure_name", "privacy_redacted"]] = ["0603342", "A NAME", True]
     with pytest.raises(ValueError, match="redacted"):
         schema.validate_structures(bad)
+
+
+def test_structures_carry_reference_names(tmp_data):
+    """#122: division / district names come from co_pipeline_core.reference."""
+    assert pipeline.run(mode="demo", log=lambda *_: None) == pipeline.EX_OK
+    st = pd.read_csv(config.STRUCTURES_CSV, dtype={"wdid": str})
+    div = reference.load("waterdivision").set_index("division")["divisionName"]
+    wd = reference.load("waterdistrict").set_index("waterDistrict")["waterDistrictName"]
+    coded = st[st["water_district"].notna()]
+    assert len(coded) and coded["water_district_name"].notna().all()
+    assert (coded["division_name"] == coded["division"].map(div)).all()
+    assert (coded["water_district_name"] == coded["water_district"].map(wd)).all()
+    # the WDID's first two digits are its district
+    assert (coded["wdid"].map(reference.water_district_of_wdid) == coded["water_district"]).all()
+
+
+def test_division_list_comes_from_the_reference_not_a_local_copy():
+    assert "divisions" not in config.load_sources_config()["common"]
+    assert [v for _, v in sources.partitions()] == list(reference.load("waterdivision")["division"])
+    out = clean.with_reference_names(
+        pd.DataFrame({"division": [6, 0, None], "water_district": [43, 0, None]}))
+    assert out["division_name"].tolist()[0] == "Yampa/White"
+    assert out[["division_name", "water_district_name"]].iloc[1:].isna().all().all()
