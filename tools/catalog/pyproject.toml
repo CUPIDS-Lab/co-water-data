@@ -1,0 +1,20 @@
+# Packaging only, so that other parts of the repo (the cejcorpus corpus pipeline in
+# corpus/) can depend on the Stage-A matcher as a uv path dependency instead of copying
+# it (#130). The module stays standard-library only: catalog-ci runs it with a bare
+# python3 and installs nothing.
+[project]
+name = "co-catalog-tools"
+version = "0.1.0"
+description = "Stage-A URL matcher and validator for the co-water-data source catalog (standard library only)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "CUPIDS Lab" }]
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["catalog_match.py"]

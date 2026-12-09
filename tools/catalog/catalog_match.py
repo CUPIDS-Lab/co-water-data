@@ -11,6 +11,10 @@ Hosts are compared lowercase with the scheme, port, userinfo and a leading
 path rule beats a host rule, a longer path beats a shorter one, and a host
 with more labels beats one with fewer. When several sources share the winning
 rule, all of them are returned (the prose stage decides between them).
+
+This module is the single implementation of these rules (#130). The corpus pipeline
+(``corpus/``, ``cejcorpus.dictionary``) installs it as the ``co-catalog-tools`` path
+dependency and imports it; it does not keep its own copy.
 """
 from __future__ import annotations
 
@@ -25,7 +29,9 @@ PLANNING = REPO_ROOT / "docs" / "planning"
 VINTAGE_RE = re.compile(r"^colorado_environmental_data_sources\.(\d{4}-\d{2}-\d{2})\.json$")
 
 # Hosts that many unrelated publishers share. A source may claim them only
-# with a path ("epa.gov/aqs"), never as a bare host.
+# with a path ("epa.gov/aqs"), never as a bare host. The last group came from the
+# corpus scaffold's former SHARED_HOSTS list (#130): platforms that serve many
+# unrelated tenants or apps.
 UMBRELLA_HOSTS = frozenset({
     "usgs.gov", "epa.gov", "usda.gov", "doi.gov", "energy.gov", "noaa.gov",
     "census.gov", "colorado.gov", "state.co.us", "colostate.edu", "colorado.edu",
@@ -35,6 +41,8 @@ UMBRELLA_HOSTS = frozenset({
     "nass.usda.gov", "nrcs.usda.gov", "fs.usda.gov", "blm.gov", "fema.gov",
     "usbr.gov", "weld.gov", "mesacounty.us", "larimer.gov", "bouldercounty.gov",
     "denvergov.org",
+    "data.gov", "catalog.data.gov", "apps.usgs.gov", "storymaps.arcgis.com",
+    "registry.opendata.aws",
 })
 
 
@@ -82,6 +90,12 @@ class Rule:
     def parse(cls, source_id: str, text: str) -> Rule:
         host, _, path = text.strip().partition("/")
         return cls(source_id, canonical_host(host), ("/" + path.lower()).rstrip("/") if path else "")
+
+    @classmethod
+    def from_url(cls, source_id: str, url: str) -> Rule:
+        """A rule for ``url``'s host and path (a host rule when the path is empty or "/")."""
+        host, path = split_url(url)
+        return cls(source_id, host, path.rstrip("/"))
 
     @property
     def text(self) -> str:
