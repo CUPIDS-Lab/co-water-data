@@ -1,0 +1,62 @@
+{
+ "_comment": "Trimmed real CDSS telemetrytimeseriesday response: BKIRESCO STORAGE, 2026-10-09..13 (the days of dwr_cdss_gage_height_elev_sample.json), retrieved 2026-12-09 from dwr.state.co.us/Rest/GET/api/v2. Real storage on days whose ELEV is a gage height.",
+ "ResultList": [
+  {
+   "abbrev": "BKIRESCO",
+   "parameter": "STORAGE",
+   "measDate": "2026-10-09T00:00:00",
+   "measValue": 0.0,
+   "measUnit": "ACFT",
+   "flagA": "O",
+   "flagB": null,
+   "measCount": 96,
+   "modified": "2026-10-10T00:34:53.753"
+  },
+  {
+   "abbrev": "BKIRESCO",
+   "parameter": "STORAGE",
+   "measDate": "2026-10-10T00:00:00",
+   "measValue": 0.0,
+   "measUnit": "ACFT",
+   "flagA": "O",
+   "flagB": null,
+   "measCount": 96,
+   "modified": "2026-10-11T00:35:01.33"
+  },
+  {
+   "abbrev": "BKIRESCO",
+   "parameter": "STORAGE",
+   "measDate": "2026-10-11T00:00:00",
+   "measValue": 0.710416,
+   "measUnit": "ACFT",
+   "flagA": "O",
+   "flagB": null,
+   "measCount": 96,
+   "modified": "2026-10-12T00:34:39.143"
+  },
+  {
+   "abbrev": "BKIRESCO",
+   "parameter": "STORAGE",
+   "measDate": "2026-10-12T00:00:00",
+   "measValue": 10.186458,
+   "measUnit": "ACFT",
+   "flagA": "O",
+   "flagB": null,
+   "measCount": 96,
+   "modified": "2026-10-13T00:34:45.953"
+  },
+  {
+   "abbrev": "BKIRESCO",
+   "parameter": "STORAGE",
+   "measDate": "2026-10-13T00:00:00",
+   "measValue": 21.805208,
+   "measUnit": "ACFT",
+   "flagA": "O",
+   "flagB": null,
+   "measCount": 96,
+   "modified": "2026-10-14T00:34:54.087"
+  }
+ ],
+ "ResultCount": 5,
+ "PageCount": 1
+}

@@ -47,7 +47,7 @@ Weeks 3 and 5 are prerequisites for most assignments. If you need to compress th
 4. **Recompute the statistic.** Write down every choice you made: baseline period, missing-data handling, units.
 5. **Verdict:** *reproduced*, *reproduced with caveats*, or *not reproduced*, with the most likely reason for any gap.
 6. **Law/institution paragraph.** Which rule or institution (files 01–05) explains why the number matters?
-7. **Do not republish article text.** Quote under 25 words with attribution, link the archived URL, and follow the repo's fair-use posture (`AGENTS.md`).
+7. **Do not republish the story.** Quote under 25 words with attribution and link an archived copy of it.
 
 **Graduate (5871) extension:** turn the reproduction into a reusable notebook that a newsroom could re-run next season.
 

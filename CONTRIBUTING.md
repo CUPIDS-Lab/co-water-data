@@ -71,7 +71,7 @@ Notebooks are playgrounds, not products. Each pipeline is **thin notebooks over 
 
 ## Keep secrets and sensitive data out of the repo
 
-Credentials, tokens, and raw sensitive data never belong in version control, including inside notebook cells and their outputs. Read configuration and secrets from the environment or a git-ignored `.env` (or a pipeline's git-ignored `dwr_api.json`), and keep `.env.example` free of real values (API keys like `CDSS_API_KEY` or `DATAVERSE_API_TOKEN` are referenced by name, never inlined). See [Your CDSS API key](#your-cdss-api-key). This project will handle **conditionally sensitive-human** data once the news corpus ingests article text + journalist records: desensitize before anything leaves the controlled tier, follow the access tiers in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing that data. Licensed-database exports (Nexis Uni, ProQuest, NewsBank, Factiva) are **restricted** and never committed — see `contributed-data-intake.md`.
+Credentials, tokens, and raw sensitive data never belong in version control, including inside notebook cells and their outputs. Read configuration and secrets from the environment or a git-ignored `.env` (or a pipeline's git-ignored `dwr_api.json`), and keep `.env.example` free of real values (API keys like `CDSS_API_KEY` or `DATAVERSE_API_TOKEN` are referenced by name, never inlined). See [Your CDSS API key](#your-cdss-api-key). Public agency records can name private people (well owners, dam owners, State staff): never fetch or commit their personal columns, and follow the access tiers and personal-information rules in `GOVERNANCE.md`.
 
 ## Discoverability is a feature
 
@@ -84,7 +84,7 @@ Before requesting review, confirm:
 - [ ] Branched from `main` with a kind-prefixed name; the PR describes the change and *why* it was made.
 - [ ] Derived data is regenerable from the pipeline's source APIs; nothing under a pipeline's `data/original/` (raw cache) or `data/lookups/` (committed seed) was edited in place.
 - [ ] Reusable logic lives in `src/<pkg>/`; notebooks stay thin with outputs stripped.
-- [ ] No secrets or sensitive data in the diff (code, config, or notebook outputs); no licensed-database content committed.
+- [ ] No secrets or sensitive data in the diff (code, config, or notebook outputs); no personal columns from agency records committed.
 - [ ] `uv.lock` updated if dependencies changed; `uv run pytest` passes in a clean `uv sync` environment.
 - [ ] Docs updated (`README.md`, the relevant `DATA-DICTIONARY.md`, `decision-log.md`, `CHANGELOG.md`) for any user-visible or non-obvious change.
 - [ ] The right `.github/CODEOWNERS` reviewer is requested; the branch is pushed to this repository (not a fork) and CI is green.

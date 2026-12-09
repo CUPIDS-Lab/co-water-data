@@ -1,6 +1,6 @@
 # Fail any PR or push that commits unresolved merge-conflict markers. Many agents and
 # people merge main into long-lived branches here; one marker set slipped into
-# corpus/README.md on 2026-12-09. Cheap, runs on every change, no secrets.
+# a README on 2026-12-09. Cheap, runs on every change, no secrets.
 name: repo-hygiene
 
 on:

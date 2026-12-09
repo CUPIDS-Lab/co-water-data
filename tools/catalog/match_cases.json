@@ -1,5 +1,5 @@
 {
-  "description": "Known-good and known-bad citation URLs for the Stage-A matcher (#4, #130). Both tools/catalog/test_catalog.py and corpus/tests/test_dictionary.py run every case against the newest catalog vintage, so the two callers cannot drift.",
+  "description": "Known-good and known-bad URLs for the Stage-A matcher (#4, #130). tools/catalog/test_catalog.py runs every case against the newest catalog vintage.",
   "known_good": {
     "https://waterdata.usgs.gov/monitoring-location/09085000/": [
       "water-fed-usgs-nwis"
@@ -10,41 +10,11 @@
     "https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items": [
       "water-fed-usgs-nwis"
     ],
-    "https://www.nlr.gov/grid/wind-toolkit": [
-      "wind-fed-nrel-wtk"
-    ],
-    "https://www.nrel.gov/grid/wind-toolkit.html": [
-      "wind-fed-nrel-wtk"
-    ],
-    "https://developer.nrel.gov/api/wind-toolkit/v2/wind/wtk-download.csv": [
-      "wind-fed-nrel-wtk"
-    ],
-    "https://www.nrel.gov/news/press/2024/some-story.html": [
-      "wind-fed-nrel-wtk"
-    ],
-    "https://www.nlr.gov/news/some-story": [
-      "wind-fed-nrel-wtk"
-    ],
     "https://midcdmz.nlr.gov/apps/sitehome.pl?site=NWTC": [
       "wind-local-met-towers"
     ],
     "https://midcdmz.nrel.gov/apps/sitehome.pl?site=NWTC": [
       "wind-local-met-towers"
-    ],
-    "https://www.epa.gov/aqs": [
-      "pollution-fed-epa-aqs-airnow"
-    ],
-    "https://aqs.epa.gov/data/api/dailyData/byState": [
-      "pollution-fed-epa-aqs-airnow"
-    ],
-    "https://www.airnow.gov/?city=Denver": [
-      "pollution-fed-epa-aqs-airnow"
-    ],
-    "https://www.epa.gov/superfund/search-superfund-sites-where-you-live": [
-      "pollution-fed-epa-superfund-sems"
-    ],
-    "https://echo.epa.gov/facilities/facility-search": [
-      "pollution-fed-epa-echo"
     ],
     "https://dwr.state.co.us/Rest/GET/api/v2/telemetrystations/telemetrytimeseriesday": [
       "water-state-cdss-dwr"
@@ -55,38 +25,20 @@
     "https://cdss.colorado.gov/": [
       "water-state-cdss-dwr"
     ],
-    "https://cogcc.state.co.us/data.html": [
-      "minerals-state-ecmc-cogis"
-    ],
-    "https://ecmc.colorado.gov/data-maps/cogis-database": [
-      "minerals-state-ecmc-cogis"
-    ],
-    "https://data-nifc.opendata.arcgis.com/datasets/wfigs-interagency-fire-perimeters": [
-      "fire-fed-nifc-wfigs"
-    ],
-    "http://WWW.MTBS.GOV:443/direct-download": [
-      "fire-fed-mtbs"
-    ],
-    "https://cdphe.colorado.gov/enviroscreen": [
-      "pollution-state-enviroscreen"
-    ],
-    "https://www.eia.gov/electricity/data/browser/": [
-      "wind-fed-eia"
-    ],
-    "https://www.eia.gov/coal/data.php": [
-      "minerals-fed-eia-coal-og"
-    ],
-    "https://ndismaps.nrel.colostate.edu/index.html?app=HuntingAtlas": [
-      "landuse-state-cpw"
-    ],
     "https://data.usbr.gov/rise/api/location/515": [
       "water-fed-reclamation-rise"
     ],
-    "https://www.larimer.gov/it/gis/digital-data": [
-      "landuse-local-larimer-county"
-    ],
     "https://www.waterqualitydata.us/": [
       "water-fed-epa-wqp"
+    ],
+    "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncdc.noaa.gov/cdo-web/datasets": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncei.noaa.gov/access/billions/state-summary/CO": [
+      "water-fed-noaa-ncei"
     ]
   },
   "known_bad": [
@@ -98,6 +50,7 @@
     "https://evilnlr.gov/",
     "https://www.nytimes.com/2025/12/01/climate/nrel-rename.html",
     "https://www.colostate.edu/",
+    "https://www.noaa.gov/",
     "mailto:someone",
     ""
   ]

@@ -8,7 +8,7 @@ Until 2026-12-09 the plan lived in `docs/planning/ROADMAP.md` and `NEXT-STEPS.md
 
 - **Every plan, roadmap item, next step and follow-up is an issue.** One issue per actionable item, with a definition of done that a reviewer can check.
 - **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
-- **Design memos in `context/`** (architecture, methodology, source inventory) stay as design documents. Their open work points to issues.
+- **The source-inventory audit in `context/`** stays as a design document. Its open work points to issues.
 - **Agents and contributors file issues rather than writing planning docs.** If you find work you won't do now, search open and closed issues, then open one (see "Filing an issue" below). Do not add a "Roadmap", "Next steps" or TODO section to a README.
 
 The retired files are in git history if you need them (`git log --all -- docs/planning/ROADMAP.md`). The `seed-github.sh` script and its `engagement-sync.json` manifest were retired with them, because re-running the script would overwrite issue bodies from a file that no longer exists.
@@ -34,7 +34,7 @@ Issues then surface on the **Colorado Environmental Data Hub** [Project board](h
 Labels are kept deliberately few so an issue's chips read at a glance: they carry only *what kind of work* it is plus a couple of at-a-glance flags. Urgency is carried by the `blocking` label and the milestone, not by separate priority, size or level metadata. The set is declared in [`.github/labels.yml`](../../.github/labels.yml).
 
 - `type:*` (`type:data`, `type:docs`, `type:pipeline`, `type:governance`, `type:infra`): the kind of work, so a specialist can find the issues that need their skills.
-- `blocking`: this task gates a real action (ingesting article text, publishing, or climbing a level). A `blocking` issue must be closed, or its risk explicitly accepted in writing, before the project does the thing it guards.
+- `blocking`: this task gates a real action (publishing a dataset, ingesting records with personal columns, or climbing a level). A `blocking` issue must be closed, or its risk explicitly accepted in writing, before the project does the thing it guards.
 - `good-first-issue`: well-scoped and approachable; the pool for incoming undergraduate contributors.
 - `help-wanted`: maintainers are actively seeking help on this.
 
