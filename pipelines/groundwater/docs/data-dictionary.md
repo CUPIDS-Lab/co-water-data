@@ -14,6 +14,7 @@ Four published tables plus a provenance sidecar, all under `data/processed/`. Ev
 | `receipt`, `permit` | Well-permit receipt and permit number (join to the well-permits pipeline) |
 | `usgsSiteId` | USGS site id (cross-walk to USGS groundwater data) |
 | `division`, `waterDistrict`, `county` | Administrative location |
+| `divisionName`, `waterDistrictName` | DWR's names for `division` and `waterDistrict`, joined from the shared reference tables `waterdivision` / `waterdistrict` through `co_pipeline_core.reference` (#122). Derived; blank for a blank, `0` or unknown code |
 | `designatedBasin`, `managementDistrict` | Designated ground water basin and management district, if any |
 | `publicationName` | DWR basin water-level publication (network) the well belongs to, e.g. `DENVER BASIN`, `NORTHERN HIGH PLAINS`, `WEST SLOPE`; blank if none |
 | `dataSource` | Primary source of the measurements (USGS, DWR, CSU, a district, or a report citation such as `USGS 2004a`) |
