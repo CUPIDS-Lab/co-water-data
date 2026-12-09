@@ -30,7 +30,7 @@ DATAVERSE_API_TOKEN=xxxx ./dataverse/deposit-dataverse.sh
 Publishing mints a DOI and is effectively permanent. In `data/audit/summary-latest.md`, confirm:
 
 - rows with more than 0.01° precision outside the monitoring networks = **0**, for both well tables;
-- the **cells holding exactly one rounded well** counts have been read and are acceptable (`GOVERNANCE.md` rule 3, residual risk);
+- the **cells holding exactly one rounded well** counts are reported for the record (`GOVERNANCE.md` rule 3, residual risk). They do not block a deposit: the maintainer accepted the 0.01° rounding as-is for wells alone in their cell on 2026-12-09, when the counts were 9,530 water-level wells and 3,944 log wells (`docs/reference/decision-log.md`). Raise it again only if the rounding rule or the well tables change;
 - `data/audit/fetch_errors.json` is empty (an incomplete pull);
 - `head -1 data/processed/*.csv | grep -i "wellname\|contact\|section\|q160\|locnum\|locationnumber"` matches nothing.
 
