@@ -1,6 +1,0 @@
-article_id,source_id,citation_type,detection_method
-syn-a1,src-alpha,direct_link_data,url_match
-syn-a1,src-beta,named_attribution,llm
-syn-a2,src-alpha,embedded_viz,llm
-syn-a3,src-gamma,named_attribution,llm
-syn-a9,src-alpha,named_attribution,llm

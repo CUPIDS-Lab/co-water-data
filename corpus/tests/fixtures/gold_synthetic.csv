@@ -1,5 +1,0 @@
-article_id,source_id,citation_type,coder_id,codebook_version
-syn-a1,src-alpha,direct_link_data,coder-01,0.1.0
-syn-a1,src-beta,named_attribution,coder-01,0.1.0
-syn-a2,src-alpha,named_attribution,coder-02,0.1.0
-syn-a3,,,coder-01,0.1.0

@@ -1,5 +1,5 @@
 {
-  "description": "Known-good and known-bad citation URLs for the Stage-A matcher (#4, #130). Both tools/catalog/test_catalog.py and corpus/tests/test_dictionary.py run every case against the newest catalog vintage, so the two callers cannot drift.",
+  "description": "Known-good and known-bad URLs for the Stage-A matcher (#4, #130). tools/catalog/test_catalog.py runs every case against the newest catalog vintage.",
   "known_good": {
     "https://waterdata.usgs.gov/monitoring-location/09085000/": [
       "water-fed-usgs-nwis"

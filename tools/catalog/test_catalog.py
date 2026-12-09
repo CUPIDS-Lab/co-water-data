@@ -24,8 +24,7 @@ CATALOG = load_catalog()
 MATCH = Matcher(CATALOG)
 WTK = "wind-fed-nrel-wtk"
 
-# The URL cases live in match_cases.json so that cejcorpus.dictionary (corpus/) runs
-# the same ones against the same matcher (#130).
+# The URL cases live in match_cases.json (#130).
 CASES = json.loads((Path(__file__).resolve().parent / "match_cases.json").read_text(encoding="utf-8"))
 KNOWN_GOOD: dict[str, list[str]] = CASES["known_good"]
 KNOWN_BAD: list[str] = CASES["known_bad"]

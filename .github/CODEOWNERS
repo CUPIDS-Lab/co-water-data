@@ -6,7 +6,7 @@
 #
 # Today the project is single-maintainer, so @brianckeegan owns everything; the
 # inline comments record which ROLES.md role *should* take each path over as the
-# undergraduate team and CEJ partnership are onboarded. Replace @brianckeegan
+# undergraduate team is onboarded. Replace @brianckeegan
 # with team handles (e.g. @CUPIDS-Lab/data-engineers) once those teams exist.
 # Later entries win, so order is general -> specific.
 
@@ -20,10 +20,7 @@
 # Liberation pipelines are the engineer's + developer's shared ground.
 /pipelines/                 @brianckeegan   # -> data-engineer + software-developer
 
-# The journalism-corpus scaffold (cejcorpus, #5): code + the coding instruments.
-/corpus/                    @brianckeegan   # -> software-developer + subject-matter expert
-
-# Design memos carry the research methodology: SME / methodology owner.
+# The source-inventory audit behind the catalog: SME / methodology owner.
 /context/                   @brianckeegan   # -> subject-matter expert
 
 # Governance, charter, roles set the project's terms: project manager owns them,
@@ -32,7 +29,6 @@
 /docs/governance/CHARTER.md                 @brianckeegan   # -> project-manager
 /docs/governance/ROLES.md                   @brianckeegan   # -> project-manager
 /docs/governance/collaboration-protocol.md  @brianckeegan   # -> project-manager
-/docs/governance/contributed-data-intake.md @brianckeegan   # -> data-engineer + legal
 
 # Responsible-data, DMP, and the QA checklists gate sensitive + published work.
 /docs/responsible-data/responsible-data-checklist.md    @brianckeegan   # -> project-manager + legal

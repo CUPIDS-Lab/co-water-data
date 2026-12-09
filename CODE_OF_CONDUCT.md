@@ -1,6 +1,6 @@
 # Code of Conduct — Colorado Environmental Data Hub
 
-This project is part of CUPIDS Lab (University of Colorado Public Interest Data Science Lab), and we want it to be a place where contributors, collaborating organizations, and participants are treated with respect. This code adapts the [Contributor Covenant](https://www.contributor-covenant.org/) to our public-interest work; it applies to everyone who takes part — the undergraduate research team, CEJ collaborators, outside contributors, and maintainers — and we hold ourselves to it because the quality of the collaboration depends on it.
+This project is part of CUPIDS Lab (University of Colorado Public Interest Data Science Lab), and we want it to be a place where contributors, collaborating organizations, and participants are treated with respect. This code adapts the [Contributor Covenant](https://www.contributor-covenant.org/) to our public-interest work; it applies to everyone who takes part — the undergraduate research team, outside contributors, and maintainers — and we hold ourselves to it because the quality of the collaboration depends on it.
 
 ## Our pledge
 
@@ -10,11 +10,11 @@ We as members, contributors, and maintainers pledge to make participation in the
 
 Examples of behavior that contributes to a positive environment include showing empathy and kindness toward others, respecting differing opinions and experiences, giving and gracefully accepting constructive feedback, taking responsibility and apologizing to those affected by our mistakes and learning from them, and focusing on what is best for the community and the people the work serves. Examples of unacceptable behavior include the use of sexualized language or imagery and unwelcome sexual attention or advances, trolling or insulting and derogatory comments, public or private harassment, publishing others' private information (such as a physical or email address) without explicit permission, and other conduct which could reasonably be considered inappropriate in a professional setting.
 
-Because this project measures the work of named journalists, we add one project-specific standard: treat the people in our data with the same respect we extend to contributors. The database records *whether* a source was cited, not quality judgments about a reporter; do not use the project's data or spaces to disparage, harass, or single out the journalists whose work we study.
+Because public agency records name private people (well owners, dam owners, State staff), we add one project-specific standard: treat the people in our data with the same respect we extend to contributors. Do not use the project's data or spaces to identify, disparage, harass, or single out the people those records describe.
 
 ## Scope
 
-This code applies within all project spaces — the repository, issues and pull requests, chat and meetings, and shared data systems — and also applies when an individual is officially representing the project or CUPIDS Lab in public spaces. Because our work touches contributors, participants, journalists, and collaborating organizations (CEJ, CU Libraries) who are not on the team, we extend the same care to interactions with them.
+This code applies within all project spaces — the repository, issues and pull requests, chat and meetings, and shared data systems — and also applies when an individual is officially representing the project or CUPIDS Lab in public spaces. Because our work touches contributors, participants, and collaborating organizations who are not on the team, we extend the same care to interactions with them.
 
 ## Enforcement responsibilities
 
@@ -22,7 +22,7 @@ The project maintainers, working with the mediator and project manager named in 
 
 ## Reporting
 
-If you experience or witness unacceptable behavior, report it to brian.keegan@colorado.edu (CUPIDS Lab). All complaints will be reviewed and investigated promptly and fairly, and all maintainers are obligated to respect the privacy and security of the reporter of any incident. We will not retaliate against anyone who reports a concern in good faith. Concerns about how the project represents a journalist's work follow the correction / right-to-respond pathway in `GOVERNANCE.md`.
+If you experience or witness unacceptable behavior, report it to brian.keegan@colorado.edu (CUPIDS Lab). All complaints will be reviewed and investigated promptly and fairly, and all maintainers are obligated to respect the privacy and security of the reporter of any incident. We will not retaliate against anyone who reports a concern in good faith. Concerns about how the project handles a person's information follow the remedy and escalation path in `GOVERNANCE.md`.
 
 ## Enforcement guidelines
 
