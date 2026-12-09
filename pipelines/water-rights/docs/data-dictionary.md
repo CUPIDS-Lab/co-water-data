@@ -69,6 +69,8 @@ Built from the location and name fields carried on every net-amount and transact
 | `gnis_id` | string | GNIS id of the water source. | `gnisId` |
 | `stream_mile` | decimal | Miles to the confluence with the next downstream source (or the state line). | `streamMile` |
 | `division`, `water_district`, `county` | | Administrative units. | |
+| `division_name` | string, nullable | DWR's name for `division` (`divisionName` in the shared reference table `waterdivision`, read through `co_pipeline_core.reference`, #122). Derived. | |
+| `water_district_name` | string, nullable | DWR's name for `water_district` (`waterDistrictName` in `waterdistrict`; district numbers are unique statewide). Blank for a blank, `0` or unknown code. Derived. | |
 | `latitude`, `longitude` | decimal degrees | Location. **Rounded to 0.01° for wells.** | `latitude`, `longitude` |
 | `coord_precision_deg` | decimal, nullable | `0.01` where coordinates were generalized; null where they are as DWR published them. | — |
 | `location_accuracy` | string | DWR's note on how the location was determined. | `locationAccuracy` |

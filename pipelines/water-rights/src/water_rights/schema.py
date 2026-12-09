@@ -51,8 +51,9 @@ DECREED_USES = {
 
 STRUCTURE_COLUMNS = [
     "wdid", "structure_name", "structure_type", "privacy_redacted", "water_source",
-    "gnis_id", "stream_mile", "division", "water_district", "county",
-    "latitude", "longitude", "coord_precision_deg", "location_accuracy",
+    "gnis_id", "stream_mile", "division", "water_district",
+    "division_name", "water_district_name",     # from co_pipeline_core.reference (#122)
+    "county", "latitude", "longitude", "coord_precision_deg", "location_accuracy",
 ]
 
 NET_AMOUNT_COLUMNS = [
