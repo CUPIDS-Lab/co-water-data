@@ -50,7 +50,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 - Division 1's wells page is about 12 MB of JSON. DWR answers a modified-date query in time that grows with the window, not the page: on 2026-12-09 a 30-day window returned in seconds while the two-year window did not return within 25 minutes, even 10 rows at a time. Hence `window_days: 30` in `sources.yaml`, and 10,000-row measurement pages (`page_sizes`).
 - A failed request is recorded in `data/audit/fetch_errors.json` and the run still publishes what it got, but exits **2** (partial), so the monthly CI fails rather than shipping an empty table silently.
 - USGS's own level values are not pulled (see the cross-walk decision above); the 526 wells whose USGS record runs past DWR's are listed by comparing `usgs_levels_end` with `porEnd`.
-- `usgsSiteId` locates a rounded well to about 50 m. It is published under GOVERNANCE.md's authoritative-ID rule; the audit counts those wells, and #186 asks the maintainer to confirm the rule for this case.
+- `usgsSiteId` locates a rounded well to about 50 m. It is published as-is on every well under GOVERNANCE.md's authoritative-ID rule (maintainer decision, #186), so for those wells the 0.01° rounding does not hide the location; the audit still counts them, for the record.
 
 ## References
 

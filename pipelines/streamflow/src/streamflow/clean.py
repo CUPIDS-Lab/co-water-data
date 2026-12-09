@@ -6,6 +6,7 @@ paths + schema.
 """
 from __future__ import annotations
 
+import datetime as _dt
 from pathlib import Path
 
 import pandas as pd
@@ -16,17 +17,20 @@ from streamflow import config, schema, stations
 
 def run(*, sources: list[str] | None = None, sites: set[str] | None = None, fail_on_empty: bool = False,
         write: bool = True, tier: str = "active", canonical_csv: Path | None = None,
-        provenance_csv: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+        provenance_csv: Path | None = None, since: _dt.date | None = None,
+        divisions: set[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Ingest → concat → validate → write. Returns ``(data, provenance)`` frames.
 
     ``tier`` selects the gages as in ``Source.discover`` (default ``active``, the
     monthly refresh); the output pair defaults to ``config.outputs_for(tier)``. With
     ``write``, also writes the station table ``data/processed/sites.csv`` (the seed
-    with DWR reference division / district names, #122)."""
+    with DWR reference division / district names, #122). ``since`` and ``divisions``
+    pick the same artifacts as the fetch did (#128)."""
     default_csv, default_prov = config.outputs_for(tier)
     out = _coreclean.run(
         config.get_sources(),
-        discover=lambda src: src.discover(sites=sites, tier=tier),
+        discover=lambda src: src.discover(sites=sites, tier=tier, since=since,
+                                          divisions=divisions),
         sources=sources, fail_on_empty=fail_on_empty, write=write,
         audit_dir=config.AUDIT, processed_dir=config.PROCESSED,
         canonical_csv=canonical_csv or default_csv, provenance_csv=provenance_csv or default_prov,
