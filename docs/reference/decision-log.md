@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Read the User-Agent contact from `CO_WATER_CONTACT`, not committed code (#87)
+
+- **Context:** the shared User-Agent and three seed builders hard-coded a maintainer's personal email address and the old repository name `co-environmental-data`.
+- **Decision:** the User-Agent is `co-water-data/<pipeline> (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data)`. A contact is appended (`; <contact>`) only when the `CO_WATER_CONTACT` environment variable is set, the same variable the streamflow seed builder already used.
+- **Why:** the repository URL already identifies the client and gives API operators a way to reach the project. A personal address in committed code is copied into every fork and request log, and changes when maintainers change.
+- **Consequences:** CI and local runs send no email by default. A maintainer who wants agencies to have a direct contact sets `CO_WATER_CONTACT` in their shell or a git-ignored `.env`.
+
 ## 2026-12-09 — Carry the State of Colorado's verbatim disclaimer on every DWR-derived dataset (#92)
 
 - **Context:** the State of Colorado's Terms of Service for its data (<https://dwr.state.co.us/Tools/TermsOfUse.htm>, retrieved 2026-12-09) require any product, output or accompanying documentation that incorporates, uses or redistributes the data to carry a quoted disclaimer verbatim. Three pipelines already republish DWR/CDSS data (`reservoir-storage`, `streamflow`, `climate-stations`) and none carried it.

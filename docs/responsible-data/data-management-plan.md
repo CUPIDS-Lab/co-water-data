@@ -14,7 +14,7 @@ Detailed per-field provenance lives in the relevant `DATA-DICTIONARY.md`, not he
 
 ## Storage & backup
 
-- **Catalog + code + docs:** committed to git (`CUPIDS-Lab/co-environmental-data`); GitHub is the source of record, with every contributor's clone a redundant copy.
+- **Catalog + code + docs:** committed to git (`CUPIDS-Lab/co-water-data`); GitHub is the source of record, with every contributor's clone a redundant copy.
 - **Liberated datasets:** regenerable from the source APIs by the **monthly CI refresh** (a full rebuild that self-heals upstream revisions); the canonical archived copy is the **Harvard Dataverse** deposit (citable DOI).
 - **Raw article HTML + Wayback snapshots (future):** Cloudflare R2, retained immutably so any label can be reconstructed; restricted tier.
 - **Backup cadence & responsibility:** git history + the monthly Dataverse draft are the backup; the project manager is responsible. Each pipeline's derived data (its own `data/processed/`) is treated as regenerable output, never a source of truth.
