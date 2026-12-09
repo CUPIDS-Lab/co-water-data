@@ -11,6 +11,12 @@ DWR/CDSS is implemented and fixture-tested (it is the statewide source). RISE an
 Northern Water enumeration URLs are built here too; their response parsers are
 documented in ``docs/survey-notes.md`` and land once the ``⚠️ VERIFY`` endpoint
 details are confirmed on the first live run.
+
+``reservoir_dimension`` is the published form of the seed
+(``data/processed/reservoirs.csv``): every seed row plus ``division_name`` /
+``water_district_name``, joined from the shared DWR reference lookups
+(``co_pipeline_core.reference``, #94/#122). DWR rows carry DWR's ``division`` /
+``water_district`` (``basin`` holds only a named basin); RISE rows carry neither.
 """
 from __future__ import annotations
 
@@ -20,12 +26,18 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pandas as pd
+from co_pipeline_core import reference
 
 from reservoir import config
 
 SEED_COLUMNS = ["source", "reservoir_id", "reservoir_name", "basin", "rise_item_ids",
-                "latitude", "longitude", "elevation_ft", "county", "start_date",
-                "end_date", "notes"]
+                "latitude", "longitude", "elevation_ft", "county", "division",
+                "water_district", "start_date", "end_date", "notes"]
+
+#: The published reservoir table: the seed plus the reference names (#122).
+_WD = SEED_COLUMNS.index("water_district") + 1
+DIMENSION_COLUMNS = [*SEED_COLUMNS[:_WD], "division_name", "water_district_name",
+                     *SEED_COLUMNS[_WD:]]
 
 
 def station_list_url(slug: str, cfg: dict | None = None) -> str:
@@ -67,12 +79,14 @@ def parse_dwr_stations(path: Path) -> pd.DataFrame:
             "source": "dwr_cdss",
             "reservoir_id": r.get("abbrev"),
             "reservoir_name": r.get("stationName"),
-            "basin": r.get("waterDistrict") or r.get("division"),
+            "basin": None,                 # a named basin only; DWR gives codes (#122)
             "rise_item_ids": "",
             "latitude": r.get("latitude"),
             "longitude": r.get("longitude"),
             "elevation_ft": None,
             "county": (r.get("county") or "").strip().title() or None,
+            "division": r.get("division") or None,
+            "water_district": r.get("waterDistrict") or None,
             "start_date": (r.get("stationPorStart") or "")[:10] or None,
             "end_date": (r.get("stationPorEnd") or "")[:10] or None,
             "notes": "auto-enumerated (CDSS telemetrystation, STORAGE)",
@@ -131,3 +145,52 @@ def merge_into_seed(new_rows: pd.DataFrame, seed_path: Path | None = None,
     if write:
         merged.to_csv(seed_path, index=False)
     return merged
+
+
+# ── published reservoir table (#122) ─────────────────────────────────────────
+
+def with_reference_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Add DWR ``division_name`` / ``water_district_name`` to reservoir rows.
+
+    A DWR row whose ``water_district`` is blank but whose id is a WDID
+    (``0203358B``) takes the district from the id
+    (``co_pipeline_core.reference.water_district_of_wdid``), and a blank ``division``
+    is filled from the district's division in the ``waterdistrict`` table. RISE rows
+    and blank, ``0`` or unknown codes get blank names. Returns a copy in
+    ``DIMENSION_COLUMNS`` order (columns the frame lacks are skipped)."""
+    out = df.copy()
+    for col in ("division", "water_district"):
+        if col not in out.columns:          # a seed written before #122
+            out[col] = pd.NA
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    dwr = out["source"].eq("dwr_cdss")
+    district = pd.to_numeric(out["water_district"], errors="coerce").astype("Int64")
+    from_id = out["reservoir_id"].map(reference.water_district_of_wdid).astype("Int64")
+    district = district.mask(dwr & district.isna(), from_id).where(dwr)
+    division = pd.to_numeric(out["division"], errors="coerce").astype("Int64")
+    division_of = district.map(dict(zip(wd["waterDistrict"], wd["division"], strict=True)))
+    division = division.mask(division.isna(), division_of.astype("Int64")).where(dwr)
+    out["division"] = division.mask(division == 0)
+    out["water_district"] = district.mask(district == 0)
+    out["division_name"] = out["division"].map(
+        dict(zip(div["division"], div["divisionName"], strict=True))).astype("string")
+    out["water_district_name"] = out["water_district"].map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out[[c for c in DIMENSION_COLUMNS if c in out.columns]]
+
+
+def reservoir_dimension(seed_csv: Path | None = None) -> pd.DataFrame:
+    """The committed seed with reference names: the published ``reservoirs.csv``."""
+    seed = pd.read_csv(seed_csv or config.LOOKUPS / "reservoirs.csv", dtype=str,
+                       keep_default_na=False)
+    return with_reference_names(seed.replace("", pd.NA))
+
+
+def write_reservoir_dimension(out: Path | None = None) -> pd.DataFrame:
+    """Write ``data/processed/reservoirs.csv`` (the deliverable's reservoir table)."""
+    df = reservoir_dimension()
+    path = out or config.PROCESSED / "reservoirs.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(path, index=False, lineterminator="\n")
+    return df

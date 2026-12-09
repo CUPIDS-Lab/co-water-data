@@ -14,6 +14,7 @@ Four published tables, the USGS cross-walk and a provenance sidecar, all under `
 | `receipt`, `permit` | Well-permit receipt and permit number (join to the well-permits pipeline) |
 | `usgsSiteId` | USGS site id (joins `usgs-crosswalk.csv`). A 15-digit id encodes the site's latitude and longitude to the second, so it locates a rounded well to about 30 m; it is kept under GOVERNANCE.md's authoritative-ID rule (#186 asks to confirm that for an ID that encodes a location) |
 | `division`, `waterDistrict`, `county` | Administrative location |
+| `divisionName`, `waterDistrictName` | DWR's names for `division` and `waterDistrict`, joined from the shared reference tables `waterdivision` / `waterdistrict` through `co_pipeline_core.reference` (#122). Derived; blank for a blank, `0` or unknown code |
 | `designatedBasin`, `managementDistrict` | Designated ground water basin and management district, if any |
 | `publicationName` | DWR basin water-level publication (network) the well belongs to, e.g. `DENVER BASIN`, `NORTHERN HIGH PLAINS`, `WEST SLOPE`; blank if none |
 | `dataSource` | Primary source of the measurements (USGS, DWR, CSU, a district, or a report citation such as `USGS 2004a`) |

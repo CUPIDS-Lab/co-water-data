@@ -67,3 +67,23 @@ def test_monthly_window_merges_onto_a_history_vintage(sandbox, tmp_path):
     old = out[out["measurementDate"] == "1950-01-01"]
     assert old["snapshot_date"].tolist() == ["2026-01-01"] and old["run_id"].tolist() == ["HIST"]
     assert out.groupby(["wellId", "measurementDate"]).size().max() == 1
+
+
+def test_well_tables_carry_reference_names(sandbox):
+    """#122: division / district names joined through co_pipeline_core.reference."""
+    from co_pipeline_core import reference
+
+    assert pipeline.run(mode="demo", vintage="2026-12-09", log=lambda *_: None) == 0
+    div = reference.load("waterdivision").set_index("division")["divisionName"]
+    wd = reference.load("waterdistrict").set_index("waterDistrict")["waterDistrictName"]
+    for name in ("wells.csv", "geophysical-log-wells.csv"):
+        df = pd.read_csv(sandbox / "processed" / name)
+        cols = list(df.columns)
+        assert cols.index("divisionName") == cols.index("waterDistrict") + 1
+        coded = df[df["waterDistrict"].fillna(0) > 0]
+        assert len(coded), name
+        assert (coded["divisionName"] == coded["division"].map(div)).all()
+        assert (coded["waterDistrictName"] == coded["waterDistrict"].map(wd)).all()
+    out = clean.with_reference_names(pd.DataFrame({"division": [0, None],
+                                                   "waterDistrict": [0, 99]}))
+    assert out[["divisionName", "waterDistrictName"]].isna().all().all()

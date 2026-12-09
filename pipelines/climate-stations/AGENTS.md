@@ -14,7 +14,7 @@ A data-liberation pipeline that pulls **Colorado daily climate-station observati
 
 ```bash
 uv sync
-uv run pytest                 # 34 tests, offline
+uv run pytest                 # 37 tests, offline
 # then run notebooks/climate-stations-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m climate_stations.pipeline --mode demo --fresh    # offline smoke test
 uv run python -m climate_stations.pipeline --mode live --fresh \
@@ -35,7 +35,7 @@ A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): 
 | `src/climate_stations/parsers/cdss_climate.py` | Response → tidy long; per-variable sentinel cleaning (preserves sub-zero temps). |
 | `src/climate_stations/clean.py` | Orchestrator: ingest all → concat → validate → write CSV + provenance. |
 | `src/climate_stations/audit.py` | `profile_raw`, `audit_processed`, `coverage_report`, `variables_report`, **`network_summary`**, `reconcile`. |
-| `src/climate_stations/stations.py` | Station enumeration: catalog URL + parser; `select_active` / `curate_seed`. |
+| `src/climate_stations/stations.py` | Station enumeration: catalog URL + parser; `select_active` / `curate_seed`; `with_reference_names` / `write_station_dimension` (the published `data/processed/stations.csv`: the seed + `division_name` / `water_district_name` from `co_pipeline_core.reference`, #122). |
 | `src/climate_stations/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
 | `scripts/build_stations_seed.py` | Regenerate `stations.csv` (stdlib-only; `--all` for every active station). |
 | `src/climate_stations/crosswalk.py` | Stdlib-only matching rules: CDSS NRCS stations ↔ AWDB SNOTEL / snow-course triplets (#80). |
@@ -56,14 +56,14 @@ A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): 
 - **Station identifier is REQUIRED.** The daily endpoint rejects a measType-only query (`Error: (stationNum or siteId) required`), so enumeration is inherently per-station. One measType per request; full POR fits one page.
 - **Per-variable sentinel cleaning (the central correctness rule).** A value `<= -999` is the missing sentinel → NA for any measure. For non-negative-domain measures (precip, snow, SWE, depth, evap, solar, wind, VP) any negative → NA. **Temperatures are exempt** — sub-zero degF is real (the live sample carries a `-39.98°F` daily max). See `schema.NON_NEGATIVE_VARS`.
 - **Local-date day grain.** CDSS `measDate` is midnight LOCAL with a tz offset (-06:00/-07:00); `normalize_long` floors to the **local** calendar date (converting to UTC first would roll an evening reading to the next day) and keeps the latest reading per `(source, site_id, day, variable)`. (A deliberate refinement over streamflow's UTC floor.)
-- **Tidy long, not wide.** One row per `(source, site_id, datetime, variable)`. Wide views are recipes (`docs/filter-pivot-recipes.md`). The station dimension (network, lat/lon, POR) is `stations.csv`, joined on `site_id`.
+- **Tidy long, not wide.** One row per `(source, site_id, datetime, variable)`. Wide views are recipes (`docs/filter-pivot-recipes.md`). The station dimension (network, lat/lon, POR) is `stations.csv`, joined on `site_id`; the published copy in `data/processed/` adds DWR's division and district names from the shared reference lookups (#122), never a vendored code list.
 - **`vintage = "current"`** for these live pulls; the snapshot time is in `provenance.csv:retrieved_at`.
 - **No network on import.** Only `fetch.py` touches the network, and only when a notebook/CLI calls it.
 - **Errors durable, not fatal.** A failed fetch → `data/audit/fetch_errors.json`; a 404 (a station that doesn't report a measure) → silent no-data; a failed parse → `data/audit/extraction_errors.json`. `clean.run(fail_on_empty=True)` turns a zero-row result into a hard error.
 
 ## Test coverage
 
-The parser is fixture-tested against **real** (trimmed) API responses (`tests/test_cdss_climate.py`): a Precip series (zero-preservation), a Solar series (the non-degF `mJ/m^2` unit + a known value), and inline guards for the sub-zero-temp-preserved / `-999`-sentinel→NA / impossible-negative→NA / flag-join behaviors. `test_pipeline_integration.py` asserts heterogeneous-unit measures coexist under the schema + composite-key uniqueness; `test_sources.py` pins the URL contract + sites/meas_types filters; `test_schema.py` guards the contract (12 measTypes, confirmed units, temps exempt from cleaning); `test_stations.py` covers catalog parsing + the active filter; `test_fetch.py` covers progress rendering; `test_crosswalk.py` runs the crosswalk rules on trimmed real CDSS and AWDB station records (id, name + distance, no-coordinate, GHCN-id and unmatched cases) and checks that the committed lookup resolves every NRCS station in both seeds; `test_ghcn_qaflags.py` covers GHCN id mapping and parsing on trimmed real NCEI responses, `reconcile_ghcn` (value + flag agreement, one-day-offset detection), and checks that `qa_flags.csv` regenerates from the readme excerpt and decodes position-dependent codes. **34 tests; the suite runs offline with no network.**
+The parser is fixture-tested against **real** (trimmed) API responses (`tests/test_cdss_climate.py`): a Precip series (zero-preservation), a Solar series (the non-degF `mJ/m^2` unit + a known value), and inline guards for the sub-zero-temp-preserved / `-999`-sentinel→NA / impossible-negative→NA / flag-join behaviors. `test_pipeline_integration.py` asserts heterogeneous-unit measures coexist under the schema + composite-key uniqueness; `test_sources.py` pins the URL contract + sites/meas_types filters; `test_schema.py` guards the contract (12 measTypes, confirmed units, temps exempt from cleaning); `test_stations.py` covers catalog parsing, the active filter, and the reference-name join (blank / `0` codes unassigned, every assigned seed station named, district within its division); `test_fetch.py` covers progress rendering; `test_crosswalk.py` runs the crosswalk rules on trimmed real CDSS and AWDB station records (id, name + distance, no-coordinate, GHCN-id and unmatched cases) and checks that the committed lookup resolves every NRCS station in both seeds; `test_ghcn_qaflags.py` covers GHCN id mapping and parsing on trimmed real NCEI responses, `reconcile_ghcn` (value + flag agreement, one-day-offset detection), and checks that `qa_flags.csv` regenerates from the readme excerpt and decodes position-dependent codes. **37 tests; the suite runs offline with no network.**
 
 ## Known limitations
 

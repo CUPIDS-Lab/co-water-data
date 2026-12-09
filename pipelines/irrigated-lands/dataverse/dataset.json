@@ -57,7 +57,7 @@
                   "typeName": "datasetContactEmail",
                   "typeClass": "primitive",
                   "multiple": false,
-                  "value": "accounts@brianckeegan.com"
+                  "value": "brian.keegan@colorado.edu"
                 }
               }
             ]
@@ -72,7 +72,7 @@
                   "typeName": "dsDescriptionValue",
                   "typeClass": "primitive",
                   "multiple": false,
-                  "value": "The Colorado Decision Support Systems (CDSS) irrigated-lands geodatabases for the South Platte (Division 1), Arkansas (Division 2), Rio Grande (Division 3) and Republican River basins, liberated into tidy CSVs: one row per irrigated parcel per mapped year (1936 to 2024, depending on the basin) with crop, irrigation method, acres, water district and the ditch and well identifiers that serve it; acres summed by year, water district, crop and irrigation method; and an archive record of each upstream zip (URL, size, SHA-256, Last-Modified, retrieval time). DWR replaces these geodatabases in place, so the archive record and acreage summary are kept as dated, append-only snapshots whenever the upstream bytes change. Parcel geometry and parcel identifiers are not published, and the zips themselves are not redistributed (some also hold well-owner names). Some years map only part of a division; the audit lists them. Built by the co-water-data project (issue #103)."
+                  "value": "The Colorado Decision Support Systems (CDSS) irrigated-lands geodatabases for the South Platte (Division 1), Arkansas (Division 2), Rio Grande (Division 3) and Republican River basins, liberated into tidy CSVs: one row per irrigated parcel per mapped year (1936 to 2024, depending on the basin) with crop, irrigation method, acres, water district and the ditch and well identifiers that serve it; acres summed by year, water district, crop and irrigation method; and an archive record of each upstream zip (URL, size, SHA-256, Last-Modified, retrieval time). DWR replaces these geodatabases in place, so the archive record and acreage summary are kept as dated, append-only snapshots whenever the upstream bytes change. DWR's parcel ID numbers (PARCEL_ID, MASTER_ID) are published so a field can be followed across years; parcel geometry is not, and the zips themselves are not redistributed (some also hold well-owner names). Some years map only part of a division; the audit lists them. Built by the co-water-data project (issue #103)."
                 }
               },
               {

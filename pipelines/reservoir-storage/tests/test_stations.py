@@ -1,5 +1,9 @@
-"""Tests for reservoir enumeration (station-list URLs + DWR station parsing)."""
-from reservoir import stations
+"""Tests for reservoir enumeration (station-list URLs + DWR station parsing) and the
+published reservoir table with DWR reference names (#122)."""
+import pandas as pd
+from co_pipeline_core import reference
+
+from reservoir import config, stations
 
 
 def test_station_list_urls_build():
@@ -25,6 +29,9 @@ def test_parse_dwr_stations(fixtures_dir):
     assert green["county"] == "Summit"                      # title-cased
     assert green["start_date"] == "1943-10-01" and green["end_date"] == "2026-06-23"
     assert green["elevation_ft"] is None                    # not in telemetrystation
+    # DWR codes go to division / water_district; basin is for named basins only (#122)
+    assert green["water_district"] == 36 and pd.isna(green["division"])  # fixture has none
+    assert green["basin"] is None
 
 
 def test_parse_rise_location_items(fixtures_dir):
@@ -48,3 +55,43 @@ def test_merge_into_seed_dedupes(fixtures_dir, tmp_path):
     # merging the same rows again must not duplicate
     merged = stations.merge_into_seed(first, seed_path=seed)
     assert len(merged) == 2
+
+
+# ── reference names (#122): joined through co_pipeline_core.reference ─────────────
+
+def test_reference_names_and_wdid_fallback():
+    df = pd.DataFrame({
+        "source": ["dwr_cdss", "dwr_cdss", "dwr_cdss", "reclamation_rise"],
+        "reservoir_id": ["DILRESCO", "0203358B", "OLDRESCO", "blue-mesa"],
+        "basin": [None, None, None, "Gunnison"],
+        "division": ["5", None, "0", None], "water_district": ["36", None, "0", None]})
+    out = stations.with_reference_names(df).set_index("reservoir_id")
+    wd = reference.load("waterdistrict").set_index("waterDistrict")
+    assert out.loc["DILRESCO", "division_name"] == "Colorado"
+    assert out.loc["DILRESCO", "water_district_name"] == wd.loc[36, "waterDistrictName"]
+    # no codes on the row, but the id is a WDID: district 02, division from the reference
+    assert out.loc["0203358B", "water_district"] == reference.water_district_of_wdid("0203358B") == 2
+    assert out.loc["0203358B", "division"] == 1 and out.loc["0203358B", "division_name"]
+    assert out.loc["OLDRESCO", ["division_name", "water_district_name"]].isna().all()   # 0
+    rise = out.loc["blue-mesa"]
+    assert pd.isna(rise["water_district"]) and pd.isna(rise["division_name"])
+    assert rise["basin"] == "Gunnison"
+
+
+def test_published_reservoir_table_splits_basin_from_district(tmp_path):
+    out = stations.write_reservoir_dimension(tmp_path / "reservoirs.csv")
+    seed = pd.read_csv(config.LOOKUPS / "reservoirs.csv", dtype=str)
+    assert len(out) == len(seed) and list(out.columns) == stations.DIMENSION_COLUMNS
+    assert list(seed.columns) == stations.SEED_COLUMNS
+    # basin is never a bare district number any more
+    assert not seed["basin"].fillna("").str.fullmatch(r"\d+").any()
+    dwr, rise = out[out["source"] == "dwr_cdss"], out[out["source"] == "reclamation_rise"]
+    assert dwr[["division_name", "water_district_name"]].notna().all().all()
+    assert rise[["division", "water_district", "division_name"]].isna().all().all()
+    # each district lies in its division; a WDID id agrees with its district
+    wd = reference.load("waterdistrict")
+    pairs = set(zip(wd["division"].astype(int), wd["waterDistrict"].astype(int), strict=True))
+    assert set(map(tuple, dwr[["division", "water_district"]].astype(int).to_numpy())) <= pairs
+    for rid, district in zip(dwr["reservoir_id"], dwr["water_district"], strict=True):
+        from_id = reference.water_district_of_wdid(rid)
+        assert from_id is None or from_id == district, rid

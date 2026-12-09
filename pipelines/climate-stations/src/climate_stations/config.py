@@ -27,6 +27,8 @@ MANIFEST = ORIGINAL / "manifest.json"
 SOURCES_YAML = LOOKUPS / "sources.yaml"
 CONCEPTS_YAML = LOOKUPS / "concepts.yaml"
 STATIONS_CSV = LOOKUPS / "stations.csv"
+# The published station dimension: the seed + DWR reference names (#122).
+STATIONS_PROCESSED_CSV = PROCESSED / "stations.csv"
 
 # ── HTTP defaults ────────────────────────────────────────────────────────────
 USER_AGENT = _core.user_agent("climate-stations")

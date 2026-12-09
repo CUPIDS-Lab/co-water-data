@@ -7,8 +7,10 @@ Water rights is a **mixed** dataset (ditches and reservoirs alongside wells), so
 1. **Never fetch personal columns.** Each endpoint is called with ``fields=``
    (``data/lookups/sources.yaml``), checked by ``personal_info.check_fields(...,
    mixed=True)``. The lists also leave out ``comments`` (free text that can name
-   people), ``permit``, the PLSS legal location, section-line footage, UTM and
-   ``moreInformation``: the published tables don't need them.
+   people), the PLSS legal location, section-line footage, UTM and
+   ``moreInformation``. ``permit`` (a well's permit number) is fetched and published:
+   authoritative ID numbers are kept (GOVERNANCE.md; maintainer decision 2026-12-09,
+   #103).
 2. **Well rows lose their name.** ``structureName`` / ``waterRightName`` (the
    helper's ``WELL_ROW_DROP`` columns) are blanked when ``structureType`` is a well
    or blank (``personal_info.is_well_type``) and kept for ditches, reservoirs,

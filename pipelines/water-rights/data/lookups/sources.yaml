@@ -11,25 +11,20 @@ common:
   # Default page is 50,000 rows (the API maximum is 500,000). 50,000 keeps one
   # response in memory comfortably; a division that is larger pages with pageIndex.
   page_size: 50000
-  # The statewide pull is partitioned by water division (1-7). A sampling run
-  # partitions by waterDistrict instead (--water-districts).
-  divisions:
-    1: South Platte
-    2: Arkansas
-    3: Rio Grande
-    4: Gunnison
-    5: Colorado
-    6: Yampa / White
-    7: San Juan / Dolores
+  # The statewide pull is partitioned by water division (1-7), read from the shared
+  # DWR reference table `waterdivision` (co_pipeline_core.reference, #122); a sampling
+  # run partitions by waterDistrict instead (--water-districts).
 
 dwr_netamount:
   endpoint: "waterrights/netamount/"          # ✅ confirmed live (173,322 rights statewide per #95)
   name_field: structureName
   # Requested with fields= so nothing else (comments, PLSS legal location, UTM,
-  # permit numbers, moreInformation links) is ever downloaded or cached (#93).
+  # moreInformation links) is ever downloaded or cached (#93). `permit` (the well
+  # permit number) is an authoritative ID and is kept (GOVERNANCE.md, #103).
   fields:
     - waterRightNetAmtNum
     - wdid
+    - permit
     - structureName
     - structureType
     - waterSource
@@ -63,6 +58,7 @@ dwr_transaction:
   fields:
     - WaterRightNum
     - wdid
+    - permit
     - waterRightName
     - structureType
     - waterSource

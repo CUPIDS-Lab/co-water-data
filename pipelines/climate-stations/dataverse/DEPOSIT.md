@@ -6,7 +6,7 @@ This dataset can be archived in a [Dataverse](https://dataverse.org) repository 
 
 | From the pipeline | Uploaded as category | Folder in the dataset |
 | --- | --- | --- |
-| `data/processed/` (`climate-stations.csv`, `provenance.csv`) | **Data** | `data/processed` |
+| `data/processed/` (`climate-stations.csv`, `stations.csv` with DWR division / district names, `provenance.csv`) | **Data** | `data/processed` |
 | `src/climate_stations/` · `notebooks/` (the re-runnable pipeline) | **Code** | `code` |
 | `README.md`, `AGENTS.md`, `docs/` (data dictionary, recipes, survey notes) | **Documentation** | `documentation` |
 | `data/lookups/` (`stations.csv` station metadata — name, lat/long, elevation, county, period of record; plus `sources.yaml`, `concepts.yaml`) | **Documentation** | `data/lookups` |

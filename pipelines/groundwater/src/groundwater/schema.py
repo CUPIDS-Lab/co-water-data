@@ -3,8 +3,11 @@
 Each table is its fetch list plus ``source``, ``snapshot_date`` (UTC date of the
 run) and ``run_id``; the two well tables add ``coord_precision_deg`` (0.01 where the
 coordinates were rounded, blank for a monitoring-network well that keeps full
-precision), and ``wells`` adds ``monitoring_network``. ``tests/test_personal_info.py``
-checks these lists against the personal-information rule.
+precision), and ``wells`` adds ``monitoring_network``. The two well tables also add
+``divisionName`` / ``waterDistrictName`` after ``waterDistrict``, joined from the
+shared DWR reference lookups (``co_pipeline_core.reference``, #122).
+``tests/test_personal_info.py`` checks these lists against the personal-information
+rule.
 """
 from __future__ import annotations
 
@@ -15,9 +18,18 @@ from groundwater.sources import LEVEL_FIELDS, LOG_WELL_FIELDS, PICK_FIELDS, WELL
 from groundwater.usgs import CROSSWALK_COLUMNS
 
 STAMPS = ["source", "snapshot_date", "run_id"]
-WELL_COLUMNS = STAMPS + WELL_FIELDS + ["monitoring_network", "coord_precision_deg"]
+#: Reference names added after ``waterDistrict`` on the two well tables (#122).
+NAME_COLUMNS = ["divisionName", "waterDistrictName"]
+
+
+def _with_names(fields: list[str]) -> list[str]:
+    i = fields.index("waterDistrict") + 1
+    return [*fields[:i], *NAME_COLUMNS, *fields[i:]]
+
+
+WELL_COLUMNS = STAMPS + _with_names(WELL_FIELDS) + ["monitoring_network", "coord_precision_deg"]
 LEVEL_COLUMNS = STAMPS + LEVEL_FIELDS
-LOG_WELL_COLUMNS = STAMPS + LOG_WELL_FIELDS + ["coord_precision_deg"]
+LOG_WELL_COLUMNS = STAMPS + _with_names(LOG_WELL_FIELDS) + ["coord_precision_deg"]
 PICK_COLUMNS = STAMPS + PICK_FIELDS
 COLUMNS = sorted(set(WELL_COLUMNS + LEVEL_COLUMNS + LOG_WELL_COLUMNS + PICK_COLUMNS))
 TABLE_COLUMNS = {"wells": WELL_COLUMNS, "levels": LEVEL_COLUMNS,
