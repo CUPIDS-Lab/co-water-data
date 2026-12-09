@@ -13,7 +13,7 @@ author: "Claude (Opus 4.8 · claude-opus-4-8)"
 generated_by: "Claude Code session"
 basis: "Derived from audits/after-action/2026-06-18-data-project-aar.md — phased, file-level edits for a Claude Code session opened in the skill directory."
 related:
-  - audits/after-action/2026-06-18-data-project-aar.md
+  - docs/audits/after-action/2026-06-18-data-project-aar.md
 tags: [plan, revision, data-project, cupids]
 ---
 

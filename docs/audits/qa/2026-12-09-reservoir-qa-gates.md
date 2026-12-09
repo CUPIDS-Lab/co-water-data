@@ -14,7 +14,7 @@ author: "Claude (Opus 5.5 · claude-opus-5-5)"
 generated_by: "Claude Code session"
 basis: "One complete keyed live build of pipelines/reservoir-storage on 2026-12-09 (DWR key supplied by the session's network proxy), re-cleaned offline with the #134 screen; a Dataverse draft dry run. No deposit was made."
 related:
-  - audits/qa/2026-12-09-reservoir-reconciliation.md
+  - docs/audits/qa/2026-12-09-reservoir-reconciliation.md
   - pipelines/reservoir-storage/docs/data-dictionary.md
   - docs/responsible-data/data-bulletproofing-checklist.md
   - docs/responsible-data/data-quality-checklist.md

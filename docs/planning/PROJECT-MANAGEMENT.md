@@ -7,7 +7,7 @@ This document explains how the Hub tracks its work, so anyone joining can see wh
 Until 2026-12-09 the plan lived in `docs/planning/ROADMAP.md` and `NEXT-STEPS.md`, and a script (`.github/seed-github.sh`) projected that checklist onto issues. The two copies drifted, and the Markdown copy could not be assigned, discussed, linked from a PR, or closed by one. So the direction is now reversed ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90); decision log, 2026-12-09):
 
 - **Every plan, roadmap item, next step and follow-up is an issue.** One issue per actionable item, with a definition of done that a reviewer can check.
-- **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
+- **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `docs/audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
 - **The source-inventory audit in `docs/context/`** stays as a design document. Its open work points to issues.
 - **Agents and contributors file issues rather than writing planning docs.** If you find work you won't do now, search open and closed issues, then open one (see "Filing an issue" below). Do not add a "Roadmap", "Next steps" or TODO section to a README.
 

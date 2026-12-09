@@ -12,7 +12,7 @@ A running, dated record of design and data decisions and *why* they were made â€
   - The source-inventory audit is `docs/context/source-inventory.md`; the top-level `context/` is gone.
   - Links to the old paths from issues and outside documents break; git history keeps them (`git log --follow`).
   - Dated records keep the old paths: audits, earlier changelog and decision-log entries, and each vintage's `previous_vintage.file`, which records where the previous file was when it was written.
-  - `audits/` moves to `docs/audits/` later, in its own PR, once the agents writing into it have finished.
+  - `audits/` moved to `docs/audits/` in a third PR, after the agents writing into it had finished. Relative links in the audit files, and their front-matter `related:` paths, were updated so they still resolve; their prose keeps the paths they were written with.
 
 ## 2026-12-09 â€” Reservoir: publish CDSS stage reported under ELEV as `gage_height_ft` (#133)
 

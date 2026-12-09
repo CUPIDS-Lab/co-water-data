@@ -85,7 +85,7 @@ The request machinery is correct; these specifics are the first-run confirmation
 
 ## Reconciliation — confirming our numbers against the agencies
 
-**Status: passing (2026-12-09, [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** This is the pre-publication gate in `data-bulletproofing-checklist.md`. The pipeline runs it on every live refresh and exits 2 on any mismatch; the reviewed result is committed at `data/audit/reconcile.json`, and the full record of the first run is [`audits/qa/2026-12-09-reservoir-reconciliation.md`](../../../audits/qa/2026-12-09-reservoir-reconciliation.md).
+**Status: passing (2026-12-09, [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** This is the pre-publication gate in `data-bulletproofing-checklist.md`. The pipeline runs it on every live refresh and exits 2 on any mismatch; the reviewed result is committed at `data/audit/reconcile.json`, and the full record of the first run is [`docs/audits/qa/2026-12-09-reservoir-reconciliation.md`](../../../docs/audits/qa/2026-12-09-reservoir-reconciliation.md).
 
 Reconciliation catches the bugs where the pipeline runs but the *values* are wrong: wrong units, a parsing slip, the wrong station, a day-alignment error, a reservoir quietly dropped.
 
