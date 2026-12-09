@@ -10,7 +10,7 @@ A data-liberation pipeline that pulls **Colorado stream/river flow** (daily mean
 
 ```bash
 uv sync
-uv run pytest                 # 25 tests, offline
+uv run pytest                 # 26 tests, offline
 # then run notebooks/streamflow-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m streamflow.pipeline --mode demo --fresh    # offline smoke test
 uv run python -m streamflow.pipeline --mode live --fresh \

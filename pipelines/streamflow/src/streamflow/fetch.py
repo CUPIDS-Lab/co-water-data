@@ -36,7 +36,8 @@ from co_pipeline_core import fetch as _corefetch
 
 
 def _session():
-    return _corefetch.make_session(config.PROJECT_DIR, config.USER_AGENT, allowable_codes=(200,))
+    return _corefetch.make_session(config.PROJECT_DIR, config.USER_AGENT, allowable_codes=(200,),
+                                   cdss_api_key=config.CDSS_API_KEY)
 
 
 
