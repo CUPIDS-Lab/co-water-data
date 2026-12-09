@@ -79,7 +79,7 @@ def run(*, sources: list[str] | None = None, fail_on_empty: bool = False,
                 extraction_quality=quality, extraction_notes=notes,
                 parser_module="admin_calls.parsers.dwr_calls", source_license=src.license))
 
-    data = merge(frames)
+    data = schema.with_reference_names(merge(frames))
     if not data.empty:
         data = schema.validate(data)
     if fail_on_empty and data.empty:
