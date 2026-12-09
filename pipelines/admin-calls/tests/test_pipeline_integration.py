@@ -43,3 +43,26 @@ def test_merge_keeps_the_latest_modified_and_prefers_active_on_a_tie():
                 df[c] = None
     out = clean.merge([hist, act]).set_index("call_number")["source"].to_dict()
     assert out == {1: "dwr_calls_active", 2: "dwr_calls_historical"}
+
+
+def test_call_table_carries_reference_labels(tmp_tree):
+    """#122: division and calling-district names from co_pipeline_core.reference; the
+    archive's columns stay as committed."""
+    from co_pipeline_core import reference
+
+    from admin_calls import schema
+
+    assert pipeline.run(mode="demo", log=lambda m: None) == pipeline.EX_OK
+    df = pd.read_csv(config.CANONICAL_CSV, dtype={"location_wdid": str})
+    assert list(df.columns) == schema.TABLE_COLUMNS
+    div = reference.load("waterdivision").set_index("division")["divisionName"]
+    wd = reference.load("waterdistrict").set_index("waterDistrict")["waterDistrictName"]
+    assert (df["division_name"] == df["division"].map(div)).all()
+    assert (df["location_water_district"]
+            == df["location_wdid"].map(reference.water_district_of_wdid)).all()
+    named = df["location_water_district"].isin(wd.index)
+    assert (df.loc[named, "location_water_district_name"]
+            == df.loc[named, "location_water_district"].map(wd)).all()
+    # compact WDIDs such as 6499999 (a state-line point, district 64) are named too
+    assert named.mean() > 0.9
+    assert not set(schema.REFERENCE_COLUMNS) & set(schema.ARCHIVE_COLUMNS)
