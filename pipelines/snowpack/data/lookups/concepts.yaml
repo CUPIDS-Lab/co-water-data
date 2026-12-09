@@ -40,13 +40,17 @@
        P=provisional). A recent-date disagreement between sources is usually a
        provisional/revision lag, not an error. Full flag definitions: NRCS NWCC docs."
     - "% OF NORMAL = SUM-OF-STATIONS. `audit.basin_percent_normal` reports basin SWE as
-       100 × Σ(current SWE) / Σ(day-of-year median SWE) over the stations reporting
-       both, using the NRCS 1991–2020 normals period for the median (falling back to
-       the full record where 1991–2020 is not covered). This mirrors the NRCS basin
-       construction but is computed from THIS liberated record, not read off the NRCS
-       basin report — `reconcile_basin_pct_normal` is the accuracy check against the
-       published figure. The percent is only meaningful in snow season (~Nov–Jun);
-       off-season it is a degenerate 0/0."
+       100 × Σ(current SWE) / Σ(NRCS median SWE) over the stations with both. The
+       median is NRCS's own published 1991–2020 median for the date, fetched from AWDB
+       (`centralTendencyType=MEDIAN`, one request per refresh; issue #223), not
+       recomputed from this record. Stations NRCS publishes no median for (short
+       records, some long-record stations) are left out and listed. Basins come from
+       HUC codes, not NRCS's basin station lists, so this is still not the NRCS basin
+       report — `reconcile_basin_pct_normal` is the accuracy check against the
+       published figure. Snapshots up to and including 2026-12-09 used a median
+       recomputed from this record (`normal_basis` = baseline/full_record). The
+       percent is only meaningful in snow season (~Nov–Jun); off-season it is a
+       degenerate 0/0."
     - "SNOW-PILLOW CAVEATS (SNOTEL). Pillow SWE can be affected by bridging (snow
        forming a self-supporting arch over the pillow), wind scour/loading, and
        freeze. These are usually flagged/edited (qcFlag) but treat anomalous jumps

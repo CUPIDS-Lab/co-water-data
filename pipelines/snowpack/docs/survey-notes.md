@@ -61,7 +61,7 @@ SWE is the backbone of Colorado water supply: April-1 SWE and **basin percent of
 
 Two layers, both optional and non-blocking:
 
-1. **Basin % of normal vs. NRCS (the signature check):** `audit.reconcile_basin_pct_normal(expected_pct)` compares our computed basin percent of normal to the figure published in the NRCS Colorado Snow Survey / NWCC basin report for the same date. Tolerance ±10 points (methodology and the exact normals baseline differ).
+1. **Basin % of normal vs. NRCS (the signature check):** `audit.reconcile_basin_pct_normal(expected_pct)` compares our computed basin percent of normal to the figure published in the NRCS Colorado Snow Survey / NWCC basin report for the same date. Tolerance ±10 points (the station medians are NRCS's own since #223, but basin definitions differ).
 2. **Cross-source co-location (automatic):** `audit.reconcile_cross_source()` joins co-located SNOTEL↔snow-course pairs on shared dates and reports agreement within 25 % / 2 in. A *looser* check by design (nearby-not-identical sites).
 
 ```python

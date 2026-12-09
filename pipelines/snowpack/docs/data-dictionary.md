@@ -71,7 +71,7 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 
 ## Derived products (not columns)
 
-- **Basin percent of normal** — `audit.basin_percent_normal` writes `data/audit/basin-percent-normal-*.md` + `.json`: per-basin `100 × Σ current SWE / Σ day-of-year-median SWE` (NRCS 1991–2020 baseline), the headline snowpack metric. Reconciled against the NRCS basin report by `audit.reconcile_basin_pct_normal`.
+- **Basin percent of normal** — `audit.basin_percent_normal` writes `data/audit/basin-percent-normal-*.md` + `.json`: per-basin `100 × Σ current SWE / Σ median SWE`, the headline snowpack metric. The median is **NRCS's own published 1991–2020 median** for the date (issue #223), fetched from AWDB in one request per refresh (`data` endpoint, `elements=WTEQ`, `centralTendencyType=MEDIAN`, all SNOTEL stations, the 7 days up to the as-of date; `snowpack.medians`). The raw response is saved under `data/original/nrcs_median/`, listed in the manifest, and has its own row in `provenance.csv` (`source = nrcs_median`). Stations NRCS gives no median for are left out of the sums and listed, with the reason `no NRCS median`, in the report and the run summary (`summary-latest.md`). Reconciled against the NRCS basin report by `audit.reconcile_basin_pct_normal`.
 - **Dated snapshots (as published)** — see the next section.
 - **CDSS climate-station crosswalk** — [`../climate-stations/data/lookups/snotel_crosswalk.csv`](../../climate-stations/data/lookups/snotel_crosswalk.csv) (#80) maps each CDSS climate station from the NRCS network to its `site_id` here (`awdb_triplet`). The CDSS `SnowSWE`/`SnowDepth` at those stations re-serves this pipeline's data (SNOTEL dates shifted one day later), so it is not an independent check. `in_snowpack_seed` marks the triplets in `sites.csv`.
 - **Snow-course survey-date repairs** — `data/audit/survey_date_repairs.csv` (#222): one row per snow-course value dated from its survey period, with `period_date`, `collection_date_reported`, `days_from_period`, the published `datetime`, `value` and `repair` (`dated_by_period:missing` / `far` / `collision`). It also lists any value that still shares a day with another survey (`collision_unresolved`, the later one is published; none in the 2026-12-09 data) and any value with neither a date nor a usable period (`undatable`, not published; none). Counts are in `survey_date_repairs.json` and the run summary (`summary-latest.md`).
@@ -81,6 +81,8 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 
 **As published vs. as revised.** `snowpack.csv` and the `data/audit/basin-percent-normal*` reports are rebuilt from the current AWDB record on every refresh, so they show the record **as revised**: NRCS replaces provisional SNOTEL values (`qaFlag=P`) and may update a station's history. A story's "X% of median" was computed from the record **as published** on its date. The snapshots keep the as-published figures: on each full live refresh the pipeline writes one dated pair and never touches it again (exclusive-create; the monthly workflow commits new files and refuses to change committed ones). To check a story, use the latest snapshot on or before its publication date, and compare `as_of_date` with the date the story describes. A snapshot records what *this pipeline* computed; it is not the NRCS basin report (see `reconcile_basin_pct_normal`). Snapshots exist only from the first refresh after this feature landed and only on refresh dates (monthly, the 1st); they cannot be back-filled.
 
+**Two methods for the median (issue #223).** Snapshots dated **up to and including 2026-12-09** used a median the pipeline **recomputed** from its own record (the median of whatever 1991–2020 years a station had for that month-day); `normal_basis` is `baseline` or `full_record`. Those snapshots also count stations NRCS publishes no median for (short records), which moved some basins by up to 16 points. **Later snapshots** use **NRCS's published median** from AWDB; `normal_basis` is `nrcs_median`, and stations without an NRCS median are left out of the basin sums. Committed snapshots are never rewritten, so compare `normal_basis` before comparing two snapshots.
+
 `basin_pct_normal_<YYYY-MM-DD>.csv` — one row per basin, plus `STATEWIDE`:
 
 | Column | Type | Description |
@@ -88,12 +90,12 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 | `snapshot_date` | date | UTC date of the refresh that wrote the file (also in the file name). |
 | `as_of_date` | date | Data date the figures describe: the latest SNOTEL SWE date in the record. Usually a day or two before `snapshot_date`. |
 | `basin` | string | Colorado major-river basin (from `sites.csv`), or `STATEWIDE`. |
-| `stations` | int | SNOTEL stations with both a current value and a positive median. |
+| `stations` | int | SNOTEL stations with both a current value and a positive median. With `nrcs_median`, stations NRCS gives no median for are not counted. |
 | `current_swe_in` | float | Σ current SWE over those stations, in inches (0.01). |
-| `normal_swe_in` | float | Σ day-of-year **median** SWE over the same stations, in inches (0.01). |
+| `normal_swe_in` | float | Σ **median** SWE over the same stations, in inches (0.01): NRCS's published medians (`nrcs_median`) or, up to 2026-12-09, medians recomputed from the record. |
 | `pct_of_normal` | int | `100 × current / normal`, rounded. This is "percent of median". |
-| `normals_period` | string | Baseline years for the median: `1991-2020`. |
-| `normal_basis` | string | `baseline` (medians from `normals_period`) or `full_record` (no station had data for that day in the baseline window, so the full record was used). |
+| `normals_period` | string | Normals period of the median: `1991-2020`. |
+| `normal_basis` | string | Where the median comes from. `nrcs_median`: NRCS's published median, served by AWDB (snapshots after 2026-12-09). Up to and including 2026-12-09, recomputed from the pipeline's record: `baseline` (over `normals_period`) or `full_record` (no station had data for that day in the baseline window, so the full record was used). |
 | `run_id` | string | Pipeline run id: UTC start time, plus `-gh<run id>-<attempt>` in GitHub Actions. |
 
 `station_swe_<YYYY-MM-DD>.csv` — one row per SNOTEL station with a value in the 7 days up to `as_of_date`. Same `snapshot_date`, `as_of_date`, `normals_period`, `normal_basis`, `run_id` columns, plus:
@@ -103,7 +105,7 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 | `site_id` / `site_name` / `basin` | string | Station triplet, name, and basin (joins to `sites.csv`). |
 | `current_date` | date | Date of the station's current value (≤ `as_of_date`). |
 | `current_swe_in` | float | Station SWE on `current_date`, in inches. |
-| `normal_swe_in` | float | Station's median SWE for `as_of_date`'s month-day over `normals_period`; empty if it has no record for that day. |
+| `normal_swe_in` | float | With `nrcs_median`: NRCS's published median for `current_date` (AWDB serves a median only with a day's value, so a station whose latest value is a few days old is compared with the median for that day); **empty when NRCS publishes no median** for the station ("no NRCS median"). Up to 2026-12-09: the median of the record for `as_of_date`'s month-day over `normals_period`; empty if the station had no record for that day. |
 | `pct_of_normal` | int | Station percent of median; empty when the median is zero or missing (such stations are left out of the basin sums). |
 
 ## Known issues / limitations
@@ -116,7 +118,8 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 - **Temperature & snow density not pulled** (declared only).
 - **Seed is active stations**; discontinued stations (even deeper history) are one flag away (`build_sites_seed.py --all`).
 - **% of normal is in-season only** (Nov–Jun); off-season it is a degenerate 0/0.
-- **The pipeline's day-of-year normal is not always NRCS's.** It takes the median of whatever 1991–2020 years a station has, so it also computes a "normal" for stations NRCS publishes no median for (short records). On 2026-12-08 that moved some basins by up to 16 points (statewide was 84% either way). Tracked in [#223](https://github.com/CUPIDS-Lab/co-water-data/issues/223).
+- **Fixed: the normal is now NRCS's published median** ([#223](https://github.com/CUPIDS-Lab/co-water-data/issues/223)). The pipeline used to take the median of whatever 1991–2020 years a station had, so it also computed a "normal" for stations NRCS publishes no median for (short records). On 2026-12-08 that moved some basins by up to 16 points (statewide was 84% either way). Basin % of normal now divides by NRCS's own medians from AWDB and leaves those stations out. Snapshots up to and including 2026-12-09 keep the old method (`normal_basis` `baseline`/`full_record`).
+- **Basins are HUC-derived.** Each station's basin comes from its HUC (`stations.huc_to_basin`), which can differ from the station lists in NRCS's basin reports, so a basin figure can still differ from NRCS's report even with NRCS's medians.
 
 
 ---
