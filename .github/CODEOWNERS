@@ -20,6 +20,9 @@
 # Liberation pipelines are the engineer's + developer's shared ground.
 /pipelines/                 @brianckeegan   # -> data-engineer + software-developer
 
+# The journalism-corpus scaffold (cejcorpus, #5): code + the coding instruments.
+/corpus/                    @brianckeegan   # -> software-developer + subject-matter expert
+
 # Design memos carry the research methodology: SME / methodology owner.
 /context/                   @brianckeegan   # -> subject-matter expert
 
