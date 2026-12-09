@@ -148,3 +148,12 @@ refinements — **(E)** deferred-sensitivity disposition, **(F)** context-rich f
 **(G)** notebook hygiene in the scaffold, **(H)** a novice-legibility pass on template
 instructions. Details, files, and acceptance criteria in
 `audits/revision-plans/2026-06-18-data-project-skill-revision-plan.md`.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- The recommendations in §6 target the `data-project` skill's own repository, not this one (see the companion skill revision plan).
+- The "Track mode" this report describes (a `ROADMAP.md` checklist projected onto issues by `seed-github.sh`) was retired in [#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90): issues are now the source of truth.

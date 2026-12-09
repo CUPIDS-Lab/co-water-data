@@ -14,7 +14,7 @@ Because this project measures the work of named journalists, we add one project-
 
 ## Scope
 
-This code applies within all project spaces — the repository, issues and pull requests, the wiki, chat and meetings, and shared data systems — and also applies when an individual is officially representing the project or CUPIDS Lab in public spaces. Because our work touches contributors, participants, journalists, and collaborating organizations (CEJ, CU Libraries) who are not on the team, we extend the same care to interactions with them.
+This code applies within all project spaces — the repository, issues and pull requests, chat and meetings, and shared data systems — and also applies when an individual is officially representing the project or CUPIDS Lab in public spaces. Because our work touches contributors, participants, journalists, and collaborating organizations (CEJ, CU Libraries) who are not on the team, we extend the same care to interactions with them.
 
 ## Enforcement responsibilities
 

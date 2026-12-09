@@ -1,0 +1,44 @@
+[
+ {
+  "DATE": "2025-01-02",
+  "STATION": "USS0005M07S",
+  "PRCP_ATTRIBUTES": ",,T",
+  "TMAX": "38",
+  "WESD": "1.4",
+  "TMAX_ATTRIBUTES": ",,T",
+  "TMIN": "24",
+  "PRCP": "0.00",
+  "SNWD_ATTRIBUTES": ",,T",
+  "SNWD": "2.0",
+  "WESD_ATTRIBUTES": ",,T",
+  "TMIN_ATTRIBUTES": ",,T"
+ },
+ {
+  "DATE": "2025-01-03",
+  "STATION": "USS0005M07S",
+  "PRCP_ATTRIBUTES": ",,T",
+  "TMAX": "46",
+  "WESD": "1.3",
+  "TMAX_ATTRIBUTES": ",,T",
+  "TMIN": "29",
+  "PRCP": "0.00",
+  "SNWD_ATTRIBUTES": ",,T",
+  "SNWD": "2.0",
+  "WESD_ATTRIBUTES": ",,T",
+  "TMIN_ATTRIBUTES": ",,T"
+ },
+ {
+  "DATE": "2025-01-04",
+  "STATION": "USS0005M07S",
+  "PRCP_ATTRIBUTES": ",,T",
+  "TMAX": "40",
+  "WESD": "1.2",
+  "TMAX_ATTRIBUTES": ",,T",
+  "TMIN": "15",
+  "PRCP": "0.00",
+  "SNWD_ATTRIBUTES": ",,T",
+  "SNWD": "2.0",
+  "WESD_ATTRIBUTES": ",,T",
+  "TMIN_ATTRIBUTES": ",,T"
+ }
+]

@@ -1,52 +1,61 @@
 # Project management — how we track work on Colorado Environmental Data Hub
 
-This document explains how Colorado Environmental Data Hub tracks its work so that anyone joining can see what is planned, what is in flight, and who owns it. The short answer that always holds: we keep the assignable checklist in `ROADMAP.md` and the human handoff memo in `NEXT-STEPS.md`, and those two files are enough to run the project on their own. Everything below describes the GitHub layer that mirrors them for the team.
+This document explains how the Hub tracks its work, so anyone joining can see what is planned, what is in flight, and who owns it. The short answer: **plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues), and the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) is the view across them.** There is no roadmap or next-steps file.
+
+## Issues are the source of truth
+
+Until 2026-12-09 the plan lived in `docs/planning/ROADMAP.md` and `NEXT-STEPS.md`, and a script (`.github/seed-github.sh`) projected that checklist onto issues. The two copies drifted, and the Markdown copy could not be assigned, discussed, linked from a PR, or closed by one. So the direction is now reversed ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90); decision log, 2026-12-09):
+
+- **Every plan, roadmap item, next step and follow-up is an issue.** One issue per actionable item, with a definition of done that a reviewer can check.
+- **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
+- **Design memos in `context/`** (architecture, methodology, source inventory) stay as design documents. Their open work points to issues.
+- **Agents and contributors file issues rather than writing planning docs.** If you find work you won't do now, search open and closed issues, then open one (see "Filing an issue" below). Do not add a "Roadmap", "Next steps" or TODO section to a README.
+
+The retired files are in git history if you need them (`git log --all -- docs/planning/ROADMAP.md`). The `seed-github.sh` script and its `engagement-sync.json` manifest were retired with them, because re-running the script would overwrite issue bodies from a file that no longer exists.
 
 ## The flow: issue → milestone → board
 
-Each task is one GitHub Issue, because an issue is the smallest unit a person can be assigned and held accountable for, and a single task per issue keeps that accountability legible. Issues for a given work batch are grouped under a **milestone** — there are now **four**: **L1-L2: catalog hardening & pipeline** (#2–#5, #42), **Water data liberation** (epic #7 + the three built water pipelines #9–#11), **Climate data liberation** (#44 — now **closed/complete**), and **L3-L4: collaboration & responsible-data** (#31–#36 plus the reservoir publish-gating blockers #38–#41, #43), grown as the project climbed and added pipelines — so "what does this batch still owe" is one click away and closing the milestone marks it done. Issues then surface on the **Colorado Environmental Data Hub** Project board, which is where the team plans and tracks across views — board, table, and roadmap — rather than reading raw issue lists.
+Each task is one issue, because an issue is the smallest unit a person can be assigned and held accountable for. Large efforts are **epics** whose pieces are linked as GitHub sub-issues (for example #7 for the water pipelines, #104 for DWR data liberation, #89 for the L5 publication layer, #77 for Spring 2027 course readiness).
 
-The tracked batches are the *actionable-now* slices of the roadmap: (1) harden the source catalog (verify the `needs_followup` sources, record NREL's 2025 rename to the National Laboratory of the Rockies so both `nrel.gov` and `nlr.gov` match (#75, reversing #3), add the `match_hosts`/`match_keywords` citation-match fields) and stand up the L2 reproducible pipeline; and (2) operationalize the L3/L4 scaffolds — onboard the team, name the CEJ contact, secure a fair-use/ToS review, fill the codebook + calibration, validate the LLM detector, and run the QA gates before the first Dataverse publish. The deferred L5 concerns (OKF bundle, Datasette + Quarto site, agent-discovery) stay as roadmap text until the project climbs to them.
+Issues for one batch of work share a **milestone**, so "what does this batch still owe" is one click away and closing the milestone marks it done. The [milestone list](https://github.com/CUPIDS-Lab/co-water-data/milestones) is current; at the time of writing the open ones are *L1-L2: catalog hardening & pipeline*, *L3-L4: collaboration & responsible-data*, *Spring 2027 course readiness (INFO 4871/5871)* and *DWR data liberation*. *Water data liberation* and *Climate data liberation* are closed.
+
+Issues then surface on the **Colorado Environmental Data Hub** [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), where the team plans across views rather than reading raw issue lists.
+
+## Filing an issue
+
+1. Search [open and closed issues](https://github.com/CUPIDS-Lab/co-water-data/issues?q=is%3Aissue) first, so you don't file a duplicate.
+2. Use the **Task** form (`.github/ISSUE_TEMPLATE/task.yml`) for work, or the **Data issue** form for a problem in a dataset.
+3. Give it one `type:*` label (plus `blocking`, `good-first-issue` or `help-wanted` where they apply) and a milestone.
+4. Link where it came from: the parent epic, the audit or memo that found it, the PR that surfaced it.
+5. Close it from the PR that finishes it (`Closes #N`). If a PR does only part of the work, use `Refs #N` and say on the issue what remains.
 
 ## Label taxonomy
 
-Labels are kept deliberately few so an issue's chips read at a glance. **Planning metadata the board sorts by — priority, size, and level — lives in Project _fields_, not labels** (see "The board" below); labels carry only *what kind of work* it is plus a couple of at-a-glance flags. A label nobody trusts is worse than no label, so apply these consistently and resist re-adding planning dimensions as labels.
+Labels are kept deliberately few so an issue's chips read at a glance. Planning metadata the board sorts by (priority, size and level) lives in Project **fields**, not labels; labels carry only *what kind of work* it is plus a couple of at-a-glance flags. The set is declared in [`.github/labels.yml`](../../.github/labels.yml).
 
-- `type:*` (`type:data`, `type:docs`, `type:pipeline`, `type:governance`, `type:infra`) — the kind of work, so a specialist can find the issues that need their skills.
-- `blocking` — this task gates a real action (ingesting article text, publishing, or climbing a level); a `blocking` issue must be closed, or its risk explicitly accepted, before the project does the thing it guards, and before climbing.
-- `good-first-issue` — well-scoped and approachable; the unassigned data-quality tasks are flagged this way for incoming undergraduate contributors.
-- `help-wanted` — maintainers are actively seeking help on this.
+- `type:*` (`type:data`, `type:docs`, `type:pipeline`, `type:governance`, `type:infra`): the kind of work, so a specialist can find the issues that need their skills.
+- `blocking`: this task gates a real action (ingesting article text, publishing, or climbing a level). A `blocking` issue must be closed, or its risk explicitly accepted in writing, before the project does the thing it guards.
+- `good-first-issue`: well-scoped and approachable; the pool for incoming undergraduate contributors.
+- `help-wanted`: maintainers are actively seeking help on this.
 
-> **Priority, Size, and Level are Project fields, not labels** (retired as labels on 2026-06-23 to cut per-issue chip clutter — an issue went from ~5 chips to ~2). The board sorts and groups by them; `seed-github.sh` sets them per issue from the `ROADMAP.md` Priority/Size/Level columns. GitHub's unused default labels (`bug`, `enhancement`, `question`, `duplicate`, …) were removed at the same time in favor of this taxonomy. The full label set is now just the eight above (`type:*` ×5 + `blocking` + `good-first-issue` + `help-wanted`).
+Priority, Size and Level were retired as labels on 2026-06-23 to cut per-issue clutter, together with GitHub's unused default labels (`bug`, `enhancement`, `question`, …). Don't re-add them as labels.
 
-## Source of truth and idempotent sync
+## The board
 
-The `ROADMAP.md` checklist is the source of truth, and GitHub is a projection of it, so that the project's plan survives even when the board does not and never lives in only one place. Edit the checklist first, then re-run `data-project track` (or `.github/seed-github.sh`) to create-or-update the labels, milestone, issues, and Project items from it. The sync is **idempotent** — it matches existing issues by the hidden `<!-- data-project:task=… -->` marker (and `.github/engagement-sync.json`) and updates them rather than filing duplicates — so it is safe to run again after every roadmap edit; let Projects auto-sync assignees, labels, and milestones rather than maintaining the same value in two places.
+The `Colorado Environmental Data Hub` Project has these fields. Each value is tracked in exactly one place, which is what stops metadata drift:
 
-## The board (standardized setup)
+- **Status** (Todo / In progress / In review / Done): set automatically by the [`project-board-sync`](../../.github/workflows/README.md#project-board-sync) workflow from issue and PR events, with a daily full reconcile. A column a person sets by hand (for example *Blocked*) is left alone.
+- **Priority** (High / Medium / Low), **Size** (S / M / L) and **Level** (L0–L5): set by hand on the board when an issue is triaged. The Task form's dropdowns record the filer's suggestion.
+- **Iteration**: week-by-week cadence, once the team works in iterations.
 
-The `Colorado Environmental Data Hub` Project configures these custom fields, because tracking each value in exactly one place — and not duplicating it as a label — is what stops metadata drift and keeps the issue list legible:
+Assignees, labels, milestone and linked PRs are **not** duplicated as custom fields; the board reads them from the issue.
 
-- **Status** (Todo / In progress / Done) — the source of the board columns. The sync sets it to Todo on a *newly created* issue only, so re-syncs never reset a card you've moved.
-- **Priority** (High / Medium / Low) — set per issue by `seed-github.sh` from the ROADMAP Priority column.
-- **Size** (S / M / L) — set per issue by the sync from the ROADMAP Size column.
-- **Level** (L0–L5) — set per issue by the sync; lets the board group by escalation rung (the milestone gives the coarser L1-L2 / L3-L4 batches).
-- **Iteration** — week-by-week cadence for planning, once the team works in iterations.
-
-Setting a single-select field needs the Project/field/option GraphQL node ids (the `gh project item-edit --field NAME --value VAL` shorthand silently no-ops), so the sync resolves them once and edits each item by id; see `project_set_select` in `seed-github.sh`.
-
-Three saved views cover the common reads: **Board by Status** (day-to-day flow), **Table by Level** (planning a level's scope, bulk edits), and **Roadmap** (timeline over target dates). Enable the built-in workflows — auto-add matching repo issues, set Status→Done when an issue closes, and auto-archive — so the board maintains itself. Assignees, labels, milestone, and linked PRs are **not** duplicated as custom fields; Projects syncs those from the issue automatically. Once the layout is right, save it as an **org template** ("Make template" → "Use this template") so the next CUPIDS engagement starts standardized.
-
-## Power-user tips
-
-Drive the board from the terminal with the `gh project` CLI (list, item-add, item-edit) to script repetitive changes. On the **table view**, set one cell and copy/paste it across a selection to bulk-edit a field — for example, set `Priority` or `Iteration` for a whole batch in one motion. Add issues from any repository by pasting their links or searching with `#` in the board, so cross-team dependencies live on one board.
+Three saved views cover the common reads: **Board by Status** (day-to-day flow), **Table by Level** (planning a level's scope, bulk edits), and **Roadmap** (timeline over target dates). On the table view, set one cell and copy/paste it across a selection to bulk-edit a field. Setting a single-select field from a script needs the Project, field and option node IDs (the `gh project item-edit --field NAME --value VAL` shorthand silently does nothing).
 
 ## Access and scopes
 
-Automating any of the above needs the right token scopes, and the most common failure is that Projects v2 lives at org/user scope, not repo scope — so a token that can file issues still cannot touch the board. See `.github/ACCESS.md` for the exact scopes each path needs (`gh` refresh, classic PAT, fine-grained PAT, or GitHub App) and the preflight that downgrades gracefully rather than failing when a scope is missing. When a CI workflow needs to reach a Project or the wiki, supply a PAT or App token as a repository secret and reference it by its secrets name (for example secrets.PROJECTS_TOKEN); the default Actions token cannot modify org Projects or push the wiki.
+Projects v2 live at org scope, not repo scope, so a token that can file issues still cannot touch the board. The `project-board-sync` workflow needs a `PROJECT_TOKEN` repository secret and does nothing until one exists. See [`.github/ACCESS.md`](../../.github/ACCESS.md) for the exact scopes for each credential type.
 
-## Long-form docs live in the wiki
+## Where documentation lives
 
-Narrative and how-to documentation that outgrows the README lives in this repository's wiki, a separate git repo with its own `Home` and `_Sidebar`, so the front-door docs stay short while deeper material has room. By default only repository collaborators can edit the wiki, which is why it stays opt-in; the seed pages live in `.github/wiki-seeds/` and are pushed to `<repo>.wiki.git` once the wiki's first page exists. Point readers there for context, and keep the plan itself in `ROADMAP.md`.
-
-We track work in `ROADMAP.md` and `NEXT-STEPS.md`. Those two files are always present and always current, and they are sufficient on their own; the GitHub layer above is a convenience for shared, assignable tracking, not a replacement for the Markdown record.
+Front-door documentation is the repository itself: [`README.md`](../../README.md), [`AGENTS.md`](../../AGENTS.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the `docs/` tree. The GitHub wiki was retired on 2026-12-09 ([#88](https://github.com/CUPIDS-Lab/co-water-data/issues/88)): it duplicated the README, drifted out of date three times, and is a separate repository that the project's automation cannot update. Put narrative and how-to material in the repo (`README.md` or `docs/`), not a wiki.

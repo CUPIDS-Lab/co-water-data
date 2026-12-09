@@ -14,7 +14,10 @@ against the live API)::
 ``measType`` → canonical ``(variable, concept, unit)`` via ``schema.MEAS_MAP`` —
 units differ by measure (``degF`` temps, ``in`` precip/snow/SWE/evap, ``mJ/m^2``
 solar, ``kPa`` vapor pressure, ``KM`` wind run), so harmonization is per concept.
-``flagA``..``flagD`` carry CDSS quality flags → ``qa_flag``.
+``flagA``..``flagD`` carry CDSS quality flags → ``qa_flag`` as position-tagged
+tokens (``"A:T C:N"``), because the same letter means different things in
+different positions (for GHCN-Daily rows, ``T`` is a trace in flagA but SNOTEL as
+the source in flagC). ``climate_stations.qaflags`` decodes them (issue #81).
 
 Sentinel cleaning is **per variable**. A value ``<= -999`` is the missing/sentinel
 encoding → NA for any measure. For non-negative-domain measures (precip, snow,
@@ -62,9 +65,9 @@ def parse(path: Path, artifact: Artifact) -> pd.DataFrame:
         # variant from upstream visible rather than silently overwritten.)
         unit = r.get("measUnit") or unit
         flag = " ".join(
-            str(r.get(k)).strip() for k in ("flagA", "flagB", "flagC", "flagD")
-            if r.get(k) not in (None, "", "None")
-        ).strip()
+            f"{k[-1]}:{str(r.get(k)).strip()}" for k in ("flagA", "flagB", "flagC", "flagD")
+            if r.get(k) not in (None, "", "None") and str(r.get(k)).strip()
+        )
         station_num = r.get("stationNum")
         site_id = str(station_num) if station_num is not None else artifact.metadata.get("site_id")
         records.append({

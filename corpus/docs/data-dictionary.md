@@ -20,6 +20,7 @@ governance items (#32-#36, #83) clear. Access tiers are those in
 | `verification_status` | `auto`, `auto_promoted`, `human_confirmed`, `adjudicated` |
 | `disambiguation_status` | `confirmed`, `probable`, `unresolved` |
 | `byline_type` | `person`, `staff`, `wire` |
+| `round` | `training`, `calibration`, `live`, `adjudication` |
 
 `attribution_strength` is the 1-based position of `citation_type` in the order above (1 = strongest evidence).
 
@@ -166,10 +167,10 @@ Human coding: gold standard and double-coding (architecture 8). Access tier: **r
 |---|---|---|---|---|
 | `coding_id` | TEXT | yes |  | Surrogate key. |
 | `article_id` | TEXT | yes | -> `articles.article_id` | Coded article. |
-| `source_id` | TEXT | yes | -> `data_sources.source_id` | Catalog source the judgment is about. |
+| `source_id` | TEXT | no | -> `data_sources.source_id` | Catalog source the judgment is about; null = the coder found no catalog source cited in the article. |
 | `coder_id` | TEXT | yes |  | Pseudonymous coder ID (not a name). |
 | `citation_type` | TEXT | no | enum `citation_type` | Coded type; null means 'no citation of this source'. |
-| `round` | TEXT | yes |  | training / calibration / live / adjudication. |
+| `round` | TEXT | yes | enum `round` | Coding round (codebook Part D). |
 | `is_gold` | INTEGER | no | 0 / 1 | 1 if this row is the adjudicated gold-standard label. |
 | `codebook_version` | TEXT | no |  | Codebook version the coder used. |
 | `notes` | TEXT | no |  | Rationale (no personal data). |
