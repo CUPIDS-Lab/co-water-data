@@ -49,6 +49,10 @@ endpoints:
 # day): the last `anonymous_days` days. --start/--end override both.
 anonymous_days: 30
 
+# Full-history backfill (--backfill, #153): each station batch from its earliest
+# parameterPorStart, asked this many water years at a time (one window per request).
+backfill_years: 5
+
 # Series published elsewhere (the seed builder marks them out of scope, so no series
 # has two copies in the Hub). Paths are relative to pipelines/.
 siblings:

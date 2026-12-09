@@ -29,3 +29,14 @@ What the DWR REST groundwater endpoints return, established with light probing. 
 ## Anonymous limits
 
 1,000 calls and 600,000 rows a day per IP, shared with every other process on that IP; 403 `"Error: Exceeded Daily Data Limit"` when hit. A large page (division 1 wells is 12 MB of JSON) can take minutes to arrive. A 50,000-row two-year `wellmeasurements` page did not arrive within 25 minutes.
+
+## USGS cross-walk (USGS Water Data OGC API, checked 2026-12-09, #155)
+
+- **DWR's `usgsSiteId`:** 20,847 of the 23,000 wells carry one. 20,832 are 15-digit USGS site numbers (20,828 distinct; four ids sit on two wells each). The other 15 are `RGDSSP01`…`RGDSSP15`, Rio Grande Decision Support System ids, not USGS sites; the cross-walk leaves them out.
+- **`monitoring-locations`** accepts a comma-separated `id=USGS-…` list (200 per request keeps the URL near 4 KB), `skipGeometry=true` and a `properties=` list, so a request can leave out coordinates and the station name. 20,774 of the 20,828 ids are listed (54 are not: typos or retired sites). Site types: `GW` 20,658, `GW-TH` (test hole) 111, one each of `GW-CR`, `GW-IW`, `LA-EX`, `SB-GWD`, `SB-TSM`.
+- **`field-measurements-metadata`** with `parameter_code=72019` (depth to water below land surface) gives each site's span of USGS field measurements: 20,719 sites have one. It has no row count.
+- **The USGS station name of a well is a local well number** such as `NB03400429CBB1`: township, range, section and three quarter letters. It is never requested.
+- **A 15-digit site number encodes the location.** Its first 13 digits are the latitude (`DDMMSS`) and longitude (`DDDMMSS`) given when the site was set up. Compared locally with DWR's full-precision coordinates (nothing written): for the 20,115 rounded (non-network) wells that carry one, the median distance is 46 m and 96.6% are within 250 m; for the 717 network wells, 65 m and 78.2%. So `usgsSiteId` in `wells.csv` locates a rounded well to well inside its 0.01° cell. The audit counts these wells. GOVERNANCE.md publishes USGS site numbers as authoritative IDs; #186 asks the maintainer to confirm that for an ID that encodes a location.
+- **Spans.** Of 20,723 DWR wells whose USGS id has a 72019 record, USGS's record starts before DWR's `porStart` at 111 wells and ends after DWR's `porEnd` at 526; DWR's record runs past USGS's at 1,031 (later measurements by DWR or others).
+- **Calls and time:** 210 requests (105 batches x 2 collections), 2 min 41 s with `USGS_API_KEY` and the 0.5 s pause.
+- **DWR's copy of USGS measurements is complete.** A random sample of 200 rounded wells with a single USGS id and a USGS 72019 record (156 `dataSource` USGS, 43 `USGS 2004a`, 1 DWR): USGS's `field-measurements` held 2,852 measurement days and DWR's `porCount` 2,855. They matched exactly at 184 wells; USGS had more at 10 (27 days in all), DWR more at 6 (30 days). 2,859 of the 2,860 USGS values were Approved. Four USGS requests, no DWR calls.

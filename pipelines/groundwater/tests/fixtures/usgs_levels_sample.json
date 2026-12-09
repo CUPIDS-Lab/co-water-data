@@ -1,0 +1,135 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370425107044900",
+    "parameter_code": "72019",
+    "begin": "1975-10-25T12:00:00+00:00",
+    "end": "1982-08-04T12:00:00+00:00"
+   },
+   "id": "1236ebcf-28b4-4a7c-ae25-0ea81c7d8afd",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370441107342201",
+    "parameter_code": "72019",
+    "begin": "1974-06-01T12:00:00+00:00",
+    "end": "1982-08-04T12:00:00+00:00"
+   },
+   "id": "1929d2cb-035a-4626-b61a-8b75aafc2420",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-380258108544400",
+    "parameter_code": "72019",
+    "begin": "1974-09-01T12:00:00+00:00",
+    "end": "1982-08-03T12:00:00+00:00"
+   },
+   "id": "3fc08101-43de-4d45-9f0c-e4f47baa5777",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370110106480200",
+    "parameter_code": "72019",
+    "begin": "1973-08-06T12:00:00+00:00",
+    "end": "1987-07-31T12:00:00+00:00"
+   },
+   "id": "5e612a12-2e98-4b0f-a204-b33b7e4dc41d",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370938107185401",
+    "parameter_code": "72019",
+    "begin": "1983-05-26T12:00:00+00:00",
+    "end": "1983-11-11T12:00:00+00:00"
+   },
+   "id": "70d7614b-6f01-45dd-9ad8-8ab004990740",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370630107104000",
+    "parameter_code": "72019",
+    "begin": "1975-10-27T12:00:00+00:00",
+    "end": "1982-08-04T12:00:00+00:00"
+   },
+   "id": "7e6d219e-6aa0-4c91-a7c7-93967f27d8a2",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370934107404100",
+    "parameter_code": "72019",
+    "begin": "1975-08-04T12:00:00+00:00",
+    "end": "1985-08-16T12:50:00+00:00"
+   },
+   "id": "a1795c57-79da-4598-90bf-65d209b5d3b2",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370620107442800",
+    "parameter_code": "72019",
+    "begin": "1975-10-01T12:00:00+00:00",
+    "end": "1982-08-05T12:00:00+00:00"
+   },
+   "id": "af58ff04-c1bd-4b09-b51e-73b51724a7b4",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-373235108440400",
+    "parameter_code": "72019",
+    "begin": "1963-09-01T12:00:00+00:00",
+    "end": "1982-08-03T12:00:00+00:00"
+   },
+   "id": "c7ad663a-6432-43ee-b8a5-13f60eb4c58c",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370122107522700",
+    "parameter_code": "72019",
+    "begin": "1973-08-01T12:00:00+00:00",
+    "end": "1985-09-24T19:20:00+00:00"
+   },
+   "id": "d6d61a4e-7a5a-4942-ac65-92fd27bc3524",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_id": "USGS-370908106581101",
+    "parameter_code": "72019",
+    "begin": "1972-08-25T12:00:00+00:00",
+    "end": "1982-09-02T12:00:00+00:00"
+   },
+   "id": "ee438ad4-e98b-40fa-a6cf-77042414a5ed",
+   "geometry": null
+  }
+ ],
+ "numberReturned": 11,
+ "links": [
+  {
+   "type": "application/geo+json",
+   "rel": "self",
+   "title": "This document as GeoJSON",
+   "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/field-measurements-metadata/items?f=json&skipGeometry=true&limit=10000&monitoring_location_id=USGS-370110106480200,USGS-370122107522700,USGS-370425107044900,USGS-370441107342201,USGS-370620107442800,USGS-370630107104000,USGS-370908106581101,USGS-370934107404100,USGS-370938107185401,USGS-373235108440400,USGS-380258108544400,USGS-371145105523001&parameter_code=72019&properties=monitoring_location_id,parameter_code,begin,end"
+  }
+ ]
+}
