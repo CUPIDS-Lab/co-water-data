@@ -12,6 +12,7 @@ pipeline needs no workflow edit.
 | [`corpus-ci.yml`](corpus-ci.yml) | PRs / pushes touching `corpus/**`, `pipelines/_core/**`, or the source catalog | Offline tests (incl. a dry-run of every `nb-00`…`nb-09` notebook), the README test-count check, `python -m cejcorpus.pipeline --dry-run`, and a check that `--live` is still refused. The corpus is **not** in the pipeline matrix or the monthly refresh: its ingest is gated on #32–#36 and #83 (#5). |
 | [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) | daily `cron: 37 18 * * *` (11:37 MST / 12:37 MDT) + manual dispatch | Snapshots DWR's active administrative calls (one anonymous request) and commits the day's new `pipelines/admin-calls/data/processed/snapshots/active_calls_<date>.csv` to `main` through `persist-snapshots.sh` (#96). Append-only; no secret needed (`CDSS_API_KEY` is used if set). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
+| [`repo-hygiene.yml`](repo-hygiene.yml) | every PR + pushes to `main` | Fails if unresolved merge-conflict markers (`<<<<<<<` / `>>>>>>>`) are committed in any tracked text file. |
 
 ## The pipeline contract
 

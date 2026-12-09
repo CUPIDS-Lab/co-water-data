@@ -1,0 +1,30 @@
+# Fail any PR or push that commits unresolved merge-conflict markers. Many agents and
+# people merge main into long-lived branches here; one marker set slipped into
+# corpus/README.md on 2026-12-09. Cheap, runs on every change, no secrets.
+name: repo-hygiene
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conflict-markers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No merge-conflict markers in tracked text files
+        run: |
+          # A line that is exactly ======= is legal Markdown (setext heading), so only
+          # flag it when a <<<<<<< or >>>>>>> marker is also present in the same file.
+          hits=$(git grep -nIE '^(<<<<<<<|>>>>>>>)( |$)' -- . ':!*.lock' || true)
+          if [ -n "$hits" ]; then
+            echo "$hits"
+            echo "::error::Unresolved merge-conflict markers are committed (see above)."
+            exit 1
+          fi
+          echo "no conflict markers"
