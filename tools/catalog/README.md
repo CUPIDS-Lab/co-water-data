@@ -13,7 +13,7 @@ Standard-library helpers for the curated source catalog
   `archive_snapshots` (Wayback URL timestamp = `captured`), no bare umbrella
   host such as `epa.gov`, every link resolves to a source).
 - `test_catalog.py`: the known-good and known-bad URLs plus validator checks.
-- `match_cases.json`: the 39 known-good and known-bad citation URLs. Both this
+- `match_cases.json`: the 49 known-good and known-bad citation URLs. Both this
   directory's tests and the corpus tests (`corpus/tests/test_dictionary.py`) run them.
 - `pyproject.toml`: packaging only (`co-catalog-tools`, no dependencies), so the
   corpus pipeline can install `catalog_match` as a uv path dependency.

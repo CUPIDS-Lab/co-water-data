@@ -188,7 +188,7 @@ TABLES: dict[str, Table] = {t.name: t for t in (
         _c("byline_order", "INTEGER", "1-based position in the byline."),
         RUN_ID,
     ), primary_key=("article_id", "journalist_id")),
-    Table("data_sources", "The 56-source catalog, loaded read-only from "
+    Table("data_sources", "The source catalog, loaded read-only from "
           "the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json.", "public", (
         _c("source_id", "TEXT", "Catalog `id`.", pk=True, nullable=False),
         _c("name", "TEXT", "Catalog `name`.", nullable=False),

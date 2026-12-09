@@ -37,7 +37,7 @@ CONFIG_PATH = PROJECT_DIR / "config.yaml"
 CONFIG_EXAMPLE_PATH = PROJECT_DIR / "config.example.yaml"
 ENV_PATH = PROJECT_DIR / ".env"
 ENV_EXAMPLE_PATH = PROJECT_DIR / ".env.example"
-# The curated 56-source catalog is a read-only planning input (never edited in place).
+# The curated source catalog is a read-only planning input (never edited in place).
 # Each vintage is a new dated file, colorado_environmental_data_sources.<YYYY-MM-DD>.json;
 # read the newest one (docs/reference/DATA-DICTIONARY.md). tools/catalog owns the
 # vintage-naming rule, so the corpus and catalog-ci always pick the same file (#130).

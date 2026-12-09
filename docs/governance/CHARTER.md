@@ -18,7 +18,7 @@ Agree on the terms and the measures before collecting or joining data, because t
 
 - **Environmental journalist** — a person bylined on environmental coverage in a Colorado outlet, classified by `coverage_tier` (**dedicated** beat / **frequent** / **occasional** one-off). The boundary is contested: CEJ's working sense of "environmental journalist" is narrower (a beat) than the data-driven net (anyone bylined once); the `coverage_tier` flag makes the gap explicit rather than absorbing it silently.
 - **Data citation** — a journalistic reference to a public dataset, classified into the six `citation_type` values (defined in the codebook with ≥2 worked examples each).
-- **Data source** — an entry in the 56-source catalog: an authoritative Colorado environmental dataset with provenance tier (federal/state/local), theme, and `enclosure`/`erosion` flags.
+- **Data source** — an entry in the source catalog: an authoritative Colorado environmental dataset with provenance tier (federal/state/local), theme, and `enclosure`/`erosion` flags.
 - **Joint indicators** everyone reports against: citation counts by source, by outlet, by `coverage_tier`, and by year; catalog coverage and verification status; per-dataset link-rot / archival rate.
 
 ## What the data can plausibly support

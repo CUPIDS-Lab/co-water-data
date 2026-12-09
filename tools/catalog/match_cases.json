@@ -87,6 +87,30 @@
     ],
     "https://www.waterqualitydata.us/": [
       "water-fed-epa-wqp"
+    ],
+    "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncdc.noaa.gov/cdo-web/datasets": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncei.noaa.gov/access/billions/state-summary/CO": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://services.arcgis.com/ewjSqmSyHJnkfBLL/arcgis/rest/services/Weld_Oil_and_Gas_Location_Assessment_open_data/FeatureServer/37": [
+      "minerals-local-county-gis"
+    ],
+    "https://maps.garfield-county.com/arcgis/rest/services/CD/oilgas/MapServer/13": [
+      "minerals-local-garfield-county"
+    ],
+    "https://www.douglasco.gov/building-division/wildfire-mitigation/": [
+      "fire-local-douglas-county"
+    ],
+    "https://projects-web.engr.colostate.edu/ALP/ALP_13_Boulder.htm": [
+      "wind-local-csu-alp"
+    ],
+    "https://opendata.mesacounty.us/": [
+      "landuse-local-mesa-county"
     ]
   },
   "known_bad": [
@@ -98,6 +122,8 @@
     "https://evilnlr.gov/",
     "https://www.nytimes.com/2025/12/01/climate/nrel-rename.html",
     "https://www.colostate.edu/",
+    "https://www.douglasco.gov/",
+    "https://www.noaa.gov/",
     "mailto:someone",
     ""
   ]
