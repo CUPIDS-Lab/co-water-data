@@ -79,7 +79,6 @@ Update each of these (grep the count phrases afterward to confirm none are stale
 - [ ] `CHANGELOG.md` — a `### Added` entry.
 - [ ] `docs/responsible-data/data-management-plan.md` — the "(N present)" liberated-datasets bullet.
 - [ ] `docs/responsible-data/data-card.md` — add it to the Datasets list + Composition.
-- [ ] `.github/wiki-seeds/Home.md` — the built-pipelines sentence.
 
 (Acceptance for the whole set: `grep -rIn "N are built\|N present"` shows the new
 count everywhere, and the new pipeline is named in each file.)
@@ -88,8 +87,7 @@ count everywhere, and the new pipeline is named in each file.)
 
 ```bash
 git add pipelines/<name> README.md AGENTS.md CHANGELOG.md \
-        docs/responsible-data/data-management-plan.md docs/responsible-data/data-card.md \
-        .github/wiki-seeds/Home.md
+        docs/responsible-data/data-management-plan.md docs/responsible-data/data-card.md
 git commit -m "Add <name> pipeline (#NN)"   # body ends with: Closes #NN
 git push -u origin data/<name>-pipeline
 gh pr create --base main --title "Add <name> pipeline (#NN)" --body "...Closes #NN"
