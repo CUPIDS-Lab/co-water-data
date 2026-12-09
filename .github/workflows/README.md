@@ -11,7 +11,8 @@ pipeline needs no workflow edit.
 | [`catalog-ci.yml`](catalog-ci.yml) | PRs / pushes touching `catalog/**` (the vintages or their code) | Validates the newest source-catalog vintage against the `DATA-DICTIONARY.md` schema and runs the Stage-A URL-matcher tests. Standard library only. |
 | [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) | daily `cron: 37 18 * * *` (11:37 MST / 12:37 MDT) + manual dispatch | Snapshots DWR's active administrative calls (one anonymous request) and commits the day's new `pipelines/admin-calls/data/processed/snapshots/active_calls_<date>.csv` to `main` through `persist-snapshots.sh` (#96). Append-only; no secret needed (`CDSS_API_KEY` is used if set). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `CUPIDS_TOKEN` secret (or `PROJECT_TOKEN`). |
-| [`repo-hygiene.yml`](repo-hygiene.yml) | every PR + pushes to `main` | Fails if unresolved merge-conflict markers (`<<<<<<<` / `>>>>>>>`) are committed in any tracked text file. |
+| [`repo-hygiene.yml`](repo-hygiene.yml) | every PR + pushes to `main` | Fails if unresolved merge-conflict markers (`<<<<<<<` / `>>>>>>>`) are committed in any tracked text file, or if the wiki pages no longer build from `README.md`. |
+| [`wiki-sync.yml`](wiki-sync.yml) | pushes to `main` touching `README.md` or the diagrams + manual dispatch | Regenerates the wiki's Home, Pipelines and _Sidebar pages from `README.md` (`.github/scripts/build_wiki.py`) and pushes them to the wiki, which is a read-only mirror (#88). Needs the `WIKI_TOKEN` secret (a classic PAT with `repo`); without it the pages are only uploaded as an artifact. |
 
 ## The pipeline contract
 

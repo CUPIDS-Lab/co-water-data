@@ -1,0 +1,57 @@
+# Mirror the README onto the GitHub wiki (#88). The repository is the source of
+# truth; the wiki's Home, Pipelines and _Sidebar pages are generated from README.md
+# by .github/scripts/build_wiki.py and overwritten on every run.
+#
+# Pushing a wiki needs a classic PAT (or GitHub App token) with `repo` scope stored
+# as the WIKI_TOKEN repository secret: the Actions default token and fine-grained
+# PATs cannot push wikis (.github/ACCESS.md). Without the secret the job builds the
+# pages, uploads them as an artifact, and skips the push with a warning.
+name: wiki-sync
+
+on:
+  push:
+    branches: [main]
+    paths: ["README.md", "docs/diagrams/*.svg", ".github/scripts/build_wiki.py", ".github/workflows/wiki-sync.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the wiki pages from README.md
+        run: python3 .github/scripts/build_wiki.py "${{ runner.temp }}/wiki-pages"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wiki-pages
+          path: ${{ runner.temp }}/wiki-pages
+      - name: Push the pages to the wiki
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+          PAGES: ${{ runner.temp }}/wiki-pages
+          WIKI_DIR: ${{ runner.temp }}/wiki
+        run: |
+          if [ -z "$WIKI_TOKEN" ]; then
+            echo "::warning::WIKI_TOKEN is not set, so the wiki was not updated. The pages are in the wiki-pages artifact."
+            exit 0
+          fi
+          git clone --quiet "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$WIKI_DIR"
+          cd "$WIKI_DIR"
+          # The wiki holds only generated pages: remove any other Markdown page.
+          git ls-files '*.md' | xargs -r git rm --quiet
+          cp "$PAGES"/*.md .
+          git add -- *.md
+          if git diff --cached --quiet; then
+            echo "wiki already matches README.md"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Sync wiki from README.md at ${GITHUB_SHA::7}"
+          git push --quiet origin HEAD
