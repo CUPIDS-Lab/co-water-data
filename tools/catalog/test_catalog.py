@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from catalog_match import (
     load_catalog,
     match_url,
     split_url,
+    vintage_of,
 )
 from validate_catalog import validate
 
@@ -64,7 +66,27 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(validate(CATALOG), [])
 
     def test_latest_vintage_is_dated_file(self):
-        self.assertRegex(latest_catalog_path().name, r"\.\d{4}-\d{2}-\d{2}\.json$")
+        self.assertRegex(latest_catalog_path().name, r"\.\d{4}-\d{2}-\d{2}(\.\d+)?\.json$")
+
+    def test_same_day_vintages_sort_by_sequence(self):  # #84
+        stem = "colorado_environmental_data_sources."
+        self.assertEqual(vintage_of(Path(stem + "2026-12-09.2.json")), "2026-12-09.2")
+        self.assertIsNone(vintage_of(Path(stem + "2026-12-09.1.json")))   # the first has no suffix
+        self.assertIsNone(vintage_of(Path(stem[:-1] + ".json")))         # the undated 2026-06-17 file
+        with tempfile.TemporaryDirectory() as d:
+            for label in ("2026-12-09", "2026-12-09.2", "2026-12-09.10", "2026-06-17.3"):
+                (Path(d) / f"{stem}{label}.json").write_text("{}")
+            self.assertEqual(latest_catalog_path(Path(d)).name, stem + "2026-12-09.10.json")
+
+    def test_at_risk_federal_sources_carry_archive_snapshots(self):  # #84
+        by_id = {s["id"]: s for s in CATALOG["sources"]}
+        for sid in ("pollution-fed-epa-envirofacts-tri", "pollution-fed-epa-echo",
+                    "pollution-fed-epa-ejscreen-removed", "pollution-state-enviroscreen"):
+            with self.subTest(source=sid):
+                snaps = by_id[sid].get("archive_snapshots", [])
+                self.assertTrue(snaps)
+                self.assertEqual(by_id[sid]["erosion_flag"].get("reviewed"), CATALOG["compiled_date"])
+        self.assertTrue(CATALOG.get("uncatalogued_archive_snapshots"))   # NOAA NCEI
 
     def test_nrel_and_nlr_both_map_to_one_source(self):  # #75
         wtk = next(s for s in CATALOG["sources"] if s["id"] == WTK)
@@ -110,6 +132,17 @@ class TestValidator(unittest.TestCase):
         self.assertTrue(any("license_class" in e for e in errors), errors)
         self.assertTrue(any("auth" in e for e in errors), errors)
         self.assertTrue(any("missing rate_limit" in e for e in errors), errors)
+
+    def test_flags_bad_archive_snapshot(self):
+        good = {"url": "https://www.epa.gov/ghgreporting",
+                "archive_url": "https://web.archive.org/web/20250115195109/https://www.epa.gov/ghgreporting",
+                "captured": "2025-01-15T19:51:09Z", "role": "baseline",
+                "method": "existing_capture", "checked": "2026-12-09"}
+        self.assertEqual(self.mutate(lambda s: s.update(archive_snapshots=[good])), [])
+        bad = dict(good, captured="2025-01-16T00:00:00Z", role="backup")
+        errors = self.mutate(lambda s: s.update(archive_snapshots=[bad]))
+        self.assertTrue(any("does not match archive_url timestamp" in e for e in errors), errors)
+        self.assertTrue(any("role" in e for e in errors), errors)
 
     def test_flags_source_count_mismatch(self):
         cat = copy.deepcopy(CATALOG)

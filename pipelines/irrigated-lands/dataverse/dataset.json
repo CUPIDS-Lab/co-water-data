@@ -1,0 +1,163 @@
+{
+  "datasetVersion": {
+    "license": {
+      "name": "CC BY 4.0",
+      "uri": "http://creativecommons.org/licenses/by/4.0/"
+    },
+    "metadataBlocks": {
+      "citation": {
+        "displayName": "Citation Metadata",
+        "fields": [
+          {
+            "typeName": "title",
+            "typeClass": "primitive",
+            "multiple": false,
+            "value": "Colorado Irrigated Lands: Parcel Attributes, Acreage by Crop and Irrigation Method, and an Archive Record of the CDSS Geodatabases"
+          },
+          {
+            "typeName": "alternativeURL",
+            "typeClass": "primitive",
+            "multiple": false,
+            "value": "https://github.com/CUPIDS-Lab/co-water-data"
+          },
+          {
+            "typeName": "author",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "authorName": {
+                  "typeName": "authorName",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Keegan, Brian"
+                },
+                "authorAffiliation": {
+                  "typeName": "authorAffiliation",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "CUPIDS Lab"
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "datasetContact",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "datasetContactName": {
+                  "typeName": "datasetContactName",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Keegan, Brian"
+                },
+                "datasetContactEmail": {
+                  "typeName": "datasetContactEmail",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "accounts@brianckeegan.com"
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "dsDescription",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "The Colorado Decision Support Systems (CDSS) irrigated-lands geodatabases for the South Platte (Division 1), Arkansas (Division 2), Rio Grande (Division 3) and Republican River basins, liberated into tidy CSVs: one row per irrigated parcel per mapped year (1936 to 2024, depending on the basin) with crop, irrigation method, acres, water district and the ditch and well identifiers that serve it; acres summed by year, water district, crop and irrigation method; and an archive record of each upstream zip (URL, size, SHA-256, Last-Modified, retrieval time). DWR replaces these geodatabases in place, so the archive record and acreage summary are kept as dated, append-only snapshots whenever the upstream bytes change. Parcel geometry and parcel identifiers are not published, and the zips themselves are not redistributed (some also hold well-owner names). Some years map only part of a division; the audit lists them. Built by the co-water-data project (issue #103)."
+                }
+              },
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "State of Colorado data disclaimer, required verbatim by the State's Terms of Service (https://dwr.state.co.us/Tools/TermsOfUse.htm): The data presented here may have been modified, processed, or incorporated into other data, products, or analyses, and may differ from the original source data obtained from the State of Colorado. The State of Colorado has not verified the appropriateness or accuracy of the data's use for this purpose.\n\nTHE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.\n\nThe source data is subject to change as corrections, modifications, and updates are made. Use of the data is at one's own risk."
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "subject",
+            "typeClass": "controlledVocabulary",
+            "multiple": true,
+            "value": [
+              "Earth and Environmental Sciences"
+            ]
+          },
+          {
+            "typeName": "keyword",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Colorado"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "irrigated lands"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "irrigation"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "crop type"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "land use"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "buy and dry"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Colorado Division of Water Resources"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

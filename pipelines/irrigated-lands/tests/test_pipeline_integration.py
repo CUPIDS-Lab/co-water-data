@@ -1,0 +1,55 @@
+"""End to end, offline: fixture geodatabases -> three validated tables -> audit."""
+import json
+
+import pandas as pd
+
+from irrigated_lands import config, fetch, pipeline, schema
+
+
+def test_demo_run_builds_every_table(demo_frames):
+    for t in schema.TABLES:
+        assert list(demo_frames[t].columns) == schema.COLUMNS[t]
+        assert (demo_frames[t]["run_id"] != "").all()
+    prov = pd.read_csv(config.PROVENANCE_CSV)
+    assert set(prov["source"]) == {"div1", "div2", "republican"}
+    assert (prov["extraction_quality"] == "clean").all()
+    assert not config.SNAPSHOTS.exists() or not list(config.SNAPSHOTS.glob("*.csv"))
+
+
+def test_parcels_take_the_layer_year_and_join_ids(demo_frames):
+    p = demo_frames["irrigated_parcels"]
+    assert len(p) == 40
+    assert (p["cal_year"] == p["layer"].str[-4:]).all()
+    # two Republican rows carry CAL_YEAR 0 / no district upstream; kept, counted
+    odd = p[p["source_cal_year"] != p["cal_year"]]
+    assert len(odd) == 2 and set(odd["region"]) == {"republican"}
+    assert p["sw_wdids"].str.fullmatch(r"(\d{7}(;\d{7})*)?").all()
+
+
+def test_acres_summary_adds_up_and_carries_names(demo_frames):
+    p, a = demo_frames["irrigated_parcels"], demo_frames["irrigated_acres"]
+    assert a["parcels"].astype(int).sum() == len(p)
+    assert abs(a["acres"].astype(float).sum() - p["acres"].astype(float).sum()) < 0.1
+    named = a[a["water_district"] != ""]
+    assert (named["water_district_name"] != "").all() and (named["division_name"] != "").all()
+
+
+def test_archive_record_matches_the_manifest(demo_frames):
+    arch = demo_frames["gis_archive"].set_index("archive")
+    man = fetch.read_manifest()
+    for name, m in man.items():
+        assert arch.loc[name, "sha256"] == m["sha256"]
+        assert int(arch.loc[name, "bytes"]) == m["bytes"]
+    assert arch.loc["div2", "first_year"] == "1954" and arch.loc["div2", "last_year"] == "2024"
+
+
+def test_snapshot_pair_is_written_once_per_change(sandbox):
+    assert pipeline.run(mode="demo", snapshot=True, snapshot_date="2026-12-09",
+                        log=lambda *_: None) == pipeline.EX_OK
+    names = sorted(p.name for p in config.SNAPSHOTS.glob("*.csv"))
+    assert names == ["gis_archive_2026-12-09.csv", "irrigated_acres_2026-12-09.csv"]
+    # same bytes next month: nothing new
+    pipeline.run(mode="demo", snapshot=True, snapshot_date="2027-01-09", log=lambda *_: None)
+    assert sorted(p.name for p in config.SNAPSHOTS.glob("*.csv")) == names
+    report = json.loads((config.AUDIT / "audit.json").read_text())
+    assert report["changed_since_last_snapshot"] == []

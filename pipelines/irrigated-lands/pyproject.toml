@@ -1,0 +1,41 @@
+[project]
+name = "co-irrigated-lands"
+version = "0.1.0"
+description = "Colorado irrigated lands: dated, checksummed records of the CDSS irrigated-lands geodatabases, with person-free parcel attributes and acreage summaries by year, district, crop and irrigation method (issue #103 of the Colorado Environmental Data Hub)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "co-pipeline-core",          # shared plumbing — path dep (see tool.uv.sources)
+    "pandas>=2.2",
+    "pyogrio>=0.10",             # reads the FileGDB zips; the wheel bundles GDAL
+    "pyyaml>=6.0",
+    "requests>=2.32",
+    "requests-cache>=1.2",
+    "tenacity>=8.5",
+    # notebook runtime — the thin notebook orchestrates the package
+    "jupyterlab>=4.2",
+    "ipykernel>=6.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "ruff>=0.5", "nbstripout>=0.8"]
+publish = ["pyDataverse>=0.3"]   # Dataverse deposit kit
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/irrigated_lands"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../_core/src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.uv.sources]
+co-pipeline-core = { path = "../_core", editable = true }

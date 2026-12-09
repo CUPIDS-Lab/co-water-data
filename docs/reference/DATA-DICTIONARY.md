@@ -6,12 +6,12 @@ Documentation is half the work: a dataset without this file is a private spreads
 
 ## Dataset: `colorado_environmental_data_sources` (the source catalog)
 
-- **Files (vintages):** each vintage is a separate, never-edited file in `docs/planning/`, named `colorado_environmental_data_sources.<compiled_date>.json`. **Current: [`colorado_environmental_data_sources.2026-12-09.json`](../planning/colorado_environmental_data_sources.2026-12-09.json)** (schema 1.1). The first vintage, `colorado_environmental_data_sources.json` (compiled 2026-06-17, schema 1.0), keeps its original undated name and is retained unchanged as a dated record; do not cite it for current facts. Code should read the newest dated file (`tools/catalog/catalog_match.py: latest_catalog_path()`), not a hard-coded name.
+- **Files (vintages):** each vintage is a separate, never-edited file in `docs/planning/`, named `colorado_environmental_data_sources.<compiled_date>.json`. A second (third, …) vintage compiled on the same day adds a sequence number: `colorado_environmental_data_sources.<compiled_date>.<n>.json` with `n` ≥ 2, and records that label in the container's `vintage` field (1.2+). Sort vintages by `(compiled_date, n)`, not by file name (`catalog_match.latest_catalog_path()` does). **Current: [`colorado_environmental_data_sources.2026-12-09.2.json`](../planning/colorado_environmental_data_sources.2026-12-09.2.json)** (schema 1.2), the second vintage of 2026-12-09; [`colorado_environmental_data_sources.2026-12-09.json`](../planning/colorado_environmental_data_sources.2026-12-09.json) (schema 1.1) is the first. The first vintage, `colorado_environmental_data_sources.json` (compiled 2026-06-17, schema 1.0), keeps its original undated name and is retained unchanged as a dated record; do not cite it for current facts. Code should read the newest dated file (`tools/catalog/catalog_match.py: latest_catalog_path()`), not a hard-coded name.
 - **Grain (unit of observation):** one record per **data source** (an authoritative system/portal that publishes Colorado environmental data). `source_count = 56`.
-- **Source / provenance:** hand-compiled discovery audit by the CUPIDS Lab / CEJ team, first **compiled 2026-06-17**; re-verified and extended **2026-12-09** (#75, #42, #86, #4, #2, #92). Each source was located and characterized from agency websites; the narrative behind it (with citations and risk analysis) is in `context/source-inventory.md`. Each vintage carries a `changelog` block listing what changed and why.
+- **Source / provenance:** hand-compiled discovery audit by the CUPIDS Lab / CEJ team, first **compiled 2026-06-17**; re-verified and extended **2026-12-09** (#75, #42, #86, #4, #2, #92); archive provenance for at-risk federal sources added the same day (vintage 2026-12-09.2, #84). Each source was located and characterized from agency websites; the narrative behind it (with citations and risk analysis) is in `context/source-inventory.md`. Each vintage carries a `changelog` block listing what changed and why.
 - **Input license:** the catalog itself is released under this repo's MIT License / open data. Each *source's* own license is recorded per record in `license` (verbatim) and `license_class` (controlled).
 - **Sensitivity:** Public — open government/agency metadata. No personal or restricted data.
-- **Update cadence:** a new dated vintage whenever sources are re-verified, added or corrected. Treat `enclosure_flag`/`erosion_flag` as **point-in-time** assessments (last reviewed June 2026; the 2026-12-09 vintage changed only the WIND Toolkit erosion note).
+- **Update cadence:** a new dated vintage whenever sources are re-verified, added or corrected. Treat `enclosure_flag`/`erosion_flag` as **point-in-time** assessments (last reviewed June 2026; the 2026-12-09 vintage changed only the WIND Toolkit erosion note; vintage 2026-12-09.2 re-reviewed the four EPA/EnviroScreen records, which carry `erosion_flag.reviewed`).
 - **Validation:** `python3 tools/catalog/validate_catalog.py` checks the newest vintage against this schema; CI (`.github/workflows/catalog-ci.yml`) runs it and the matcher tests on every change.
 
 ### Schema versions
@@ -20,6 +20,7 @@ Documentation is half the work: a dataset without this file is a private spreads
 | --- | --- | --- |
 | `1.0` | 2026-06-17 | First structured release: 16 fields per source. |
 | `1.1` | 2026-12-09 | Additive (no field removed or renamed): `license_class`, `terms_of_use`, `auth`, `auth_note`, `rate_limit`, `limits_url`, `match_hosts`, `match_keywords`; `links.download` declared; container fields `previous_vintage`, `optional_fields`, `changelog`. |
+| `1.2` | 2026-12-09.2 | Additive: optional per-source `archive_snapshots`; optional `erosion_flag.reviewed` / `enclosure_flag.reviewed`; container fields `vintage` and `uncatalogued_archive_snapshots`; `previous_vintage` gains `vintage` (#84). |
 
 Bump the minor version for additive changes and the major version for any removal, rename or change of meaning.
 
@@ -29,18 +30,20 @@ Bump the minor version for additive changes and the major version for any remova
 | --- | --- | --- |
 | `title` | string | Human title of the catalog. |
 | `description` | string | One-line description of the catalog's purpose. |
-| `compiled_date` | date (`YYYY-MM-DD`) | When this vintage was compiled; matches the file name. |
-| `previous_vintage` | object | `{file, compiled_date, schema_version}` of the vintage this one supersedes. (1.1+) |
+| `compiled_date` | date (`YYYY-MM-DD`) | When this vintage was compiled; matches the date in the file name. |
+| `vintage` | string | The vintage label in the file name: `<compiled_date>` or `<compiled_date>.<n>` for the n-th vintage of a day. Absent before 1.2, where it equals `compiled_date`. (1.2+) |
+| `previous_vintage` | object | `{file, compiled_date, schema_version}` of the vintage this one supersedes, plus `vintage` from 1.2. (1.1+) |
 | `project` | string | Owning project: "CU Environmental Data Hub (CUPIDS / CEJ)". |
-| `schema_version` | string | Catalog schema version (`1.1`). |
+| `schema_version` | string | Catalog schema version (`1.2`). |
 | `themes` | array | Controlled vocabulary of the 6 themes (see below). |
 | `tiers` | array | Controlled vocabulary of the 3 provenance tiers (see below). |
-| `metadata_fields` | array[string] | Every field name a source record may carry (24 in 1.1), in record order. |
-| `optional_fields` | array[string] | The subset of `metadata_fields` a record may omit (`terms_of_use`, `auth_note`, `limits_url`). (1.1+) |
-| `flag_legend` | object | Definitions of `enclosure_flag`, `erosion_flag`, `verification_status`, `license_class`, `auth`, `rate_limit`, `match_hosts`. |
+| `metadata_fields` | array[string] | Every field name a source record may carry (24 in 1.1, 25 in 1.2), in record order. |
+| `optional_fields` | array[string] | The subset of `metadata_fields` a record may omit (`terms_of_use`, `auth_note`, `limits_url`; `archive_snapshots` from 1.2). (1.1+) |
+| `flag_legend` | object | Definitions of `enclosure_flag`, `erosion_flag`, `verification_status`, `license_class`, `auth`, `rate_limit`, `match_hosts` (and `archive_snapshots` from 1.2). |
 | `data_integrity_caveat` | string | Free-text data-integrity note. In 1.1 it records the NREL → National Laboratory of the Rockies correction (#75); in the 2026-06-17 vintage it wrongly calls that rename spurious. |
 | `source_count` | int | Number of records in `sources` (56). Must equal `len(sources)`. |
 | `changelog` | array[object] | One entry per vintage: `{vintage, schema_version, issues, changes}`. (1.1+) |
+| `uncatalogued_archive_snapshots` | array[object] | Archive captures of at-risk series that have no source record yet: `{series, agency, note, archive_snapshots}`. In 2026-12-09.2 it holds NOAA NCEI Colorado climate series (#84). (1.2+) |
 | `sources` | array[object] | The source records; schema below. |
 
 ### Variables (one `sources[]` record — the analytic grain)
@@ -68,7 +71,8 @@ Bump the minor version for additive changes and the major version for any remova
 | `match_hosts` | array[string] | host rules | see *Matching rules* | Hosts and host+path prefixes that identify a citation of this source (Stage A, #4). Include legacy and renamed hosts that older articles cite. (1.1+) | never empty |
 | `match_keywords` | array[string] | — | free text | Agency, system and dataset names and acronyms for the prose detector (Stage B candidate generation). Case-sensitive acronyms are kept as written. (1.1+) | never empty |
 | `enclosure_flag` | object | — | `{status, note}` | Is the data privatized/paywalled/login-gated/vendor-mediated? | always present |
-| `erosion_flag` | object | — | `{status, note}` | Is the data at risk of removal/decommission/degradation? | always present |
+| `erosion_flag` | object | — | `{status, note}` (+ `reviewed` 1.2+) | Is the data at risk of removal/decommission/degradation? | always present |
+| `archive_snapshots` | array[object] | — | see *Nested objects* | Internet Archive Wayback captures of this source's pages and Colorado extracts, recorded when the source is at risk (#84). (1.2+) | optional; absent = none recorded |
 | `verification_status` | string (enum) | — | `verified` · `needs_followup` | Whether the record's URLs/access were confirmed live. | never null |
 | `verification_note` | string | — | free text | What was checked and when, or what still needs checking. | may be empty when verified |
 
@@ -76,7 +80,11 @@ Bump the minor version for additive changes and the major version for any remova
 
 **`links`** — `landing_page` (string URL), `documentation` (string URL), `api` (string URL), `download` (string URL: a bulk-download page or data hub), `notes_url` (string URL: a related page). All `https://`. `landing_page` is required from 1.1; the others are optional, and absent keys mean "no such URL recorded" (not "no such resource exists").
 
-**`enclosure_flag` / `erosion_flag`** — each is `{ "status": <value>, "note": <string> }`.
+**`enclosure_flag` / `erosion_flag`** — each is `{ "status": <value>, "note": <string> }`, plus an optional `"reviewed": <YYYY-MM-DD>` (1.2+) on a flag re-assessed after June 2026.
+
+**`archive_snapshots[]`** (1.2+) — one Wayback capture per entry:
+`{ "url": <the page or extract captured>, "archive_url": "https://web.archive.org/web/<YYYYMMDDhhmmss>/<url>", "captured": <UTC timestamp, YYYY-MM-DDThh:mm:ssZ, equal to the archive_url timestamp>, "role": <baseline | pre_removal | latest>, "method": <existing_capture | save_page_now>, "checked": <YYYY-MM-DD> }`.
+`baseline` is the last capture before 2025-01-20 (the End-of-Term 2024 crawl window; End-of-Term captures are served through the Wayback Machine, and the availability API does not say which crawl made a capture). `pre_removal` is the last capture before a page was taken down. `latest` is the newest capture when `checked`. `existing_capture` means the capture was found with the Wayback availability API (`https://archive.org/wayback/available?url=…&timestamp=…`); `save_page_now` means this project submitted it.
 
 **`terms_of_use`** — `{ "url": <https URL>, "retrieved": <YYYY-MM-DD>, "note": <string> }`.
 
@@ -101,7 +109,7 @@ Bump the minor version for additive changes and the major version for any remova
 - **`license_class`** (6): `public-domain` (U.S. federal works and explicit public-domain dedications) · `cc0` · `cc-by` (any version; the version is in `license`) · `terms-of-use` (public access under the publisher's own stated terms or disclaimer, which may impose duties such as a verbatim disclaimer; not an open license) · `restricted` (access withheld, paid, or use-limited) · `verify` (no license or terms found yet; **treat as restricted**).
 - **`auth`** (5): `none` · `optional_key` (works anonymously; a free key or token raises limits) · `required_key` (the API refuses requests without a key) · `account` (sign-in to a web application, no API key) · `request_only` (data only through a records or data request).
 
-### Distribution (current vintage, 2026-12-09)
+### Distribution (current vintage, 2026-12-09.2; unchanged from 2026-12-09)
 
 - **By tier:** federal 25 · state 15 · local_regional 16.
 - **By theme** (sources may carry >1 theme): land_use 22 · water 16 · pollution 13 · minerals 9 · fire 8 · wind 5.
@@ -119,6 +127,6 @@ Bump the minor version for additive changes and the major version for any remova
 - **2 of 56 sources are `needs_followup`** (`wind-local-met-towers`, `minerals-local-county-gis`): both now have live links, but the records' substance (specific CU/CSU/Xcel towers; county mining/aggregate overlays) is not yet confirmed (#2, #85). Filter on `verification_status == "verified"` for anything load-bearing.
 - **22 sources are `license_class: verify`.** Most are state and local portals that say "public" without naming a license or terms. Treat them as restricted until the publisher's terms are found.
 - **Some colorado.gov and county sites refuse automated clients** (HTTP 403 from bot protection, e.g. `dwr.colorado.gov`, `cdphe.colorado.gov`, `larimer.gov`). A 403 from a script is not a dead link; check in a browser before marking a source dead.
-- **Flags are point-in-time.** `enclosure_flag` and `erosion_flag` reflect the federal/state data landscape as of **June 2026** (active 2025-2026 removals: EPA EJScreen removed Feb 2025; GHGRP proposed for near-elimination; USGS WaterServices to be decommissioned 2027-02-22). Re-assess on each vintage; snapshot at-risk sources to the Wayback / End-of-Term archive when a removal banner or 404 appears.
+- **Flags are point-in-time.** `enclosure_flag` and `erosion_flag` reflect the federal/state data landscape as of **June 2026** (active 2025-2026 removals: EPA EJScreen removed Feb 2025; GHGRP proposed for near-elimination; USGS WaterServices to be decommissioned 2027-02-22). Re-assess on each vintage; snapshot at-risk sources to the Wayback / End-of-Term archive when a removal banner or 404 appears. Vintage 2026-12-09.2 records 38 existing Wayback captures for EPA Envirofacts/TRI/GHGRP, ECHO, EJScreen (and its PEDP reconstruction), the CEJST input to EnviroScreen, EnviroScreen and NOAA NCEI Colorado climate series (#84). Four Colorado extracts had no capture and were not submitted, because Save Page Now could not be reached from the compiling environment: the TRI basic data file `2023_CO`, the GHGRP `pub_dim_facility` rows for CO, and the NCEI Climate at a Glance Colorado temperature and precipitation CSVs. NOAA NCEI has no source record yet, so its captures sit in the container field `uncatalogued_archive_snapshots`.
 - **56 structured vs. ~70 discussed.** `context/source-inventory.md` discusses ~70 sources in prose; only 56 are structured in this JSON. The remainder (watershed coalitions, additional county portals, tribal data) are expansion candidates (#85), not omissions of fact. Note EnviroScreen explicitly excludes tribal-jurisdiction areas.
 - **What this data supports.** The catalog supports *description and comparison* (coverage by theme/tier, enclosure/erosion risk) well; it is a curated discovery inventory, **not** an exhaustive census and not a basis for prediction.
