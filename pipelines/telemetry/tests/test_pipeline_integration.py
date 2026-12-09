@@ -35,3 +35,28 @@ def test_limit_reached_exits_5(sandbox, monkeypatch):
         return {"limit reached": True}
     monkeypatch.setattr(pipeline, "retrieve_live", fake_live)
     assert pipeline.run(mode="live", log=lambda *_: None) == pipeline.EX_LIMIT
+
+
+def test_backfill_plans_full_history_requests(sandbox, monkeypatch):
+    """--backfill (#153): the inventory plus water-year windows reaching each batch's
+    earliest series; --start is a floor."""
+    import datetime as dt
+
+    from dwr_telemetry import fetch
+
+    seen = []
+
+    def fake_fetch_all(reqs, **_):
+        seen.extend(reqs)
+        return {"rows": 0, "zero": [], "errors": [], "skipped": [], "limit_reached": False}
+
+    monkeypatch.setattr(fetch, "fetch_all", fake_fetch_all)
+    info = pipeline.retrieve_live(backfill=True, end=dt.date(2026, 12, 9), log=lambda *_: None)
+    daily = [r for r in seen if r.endpoint == "daily"]
+    assert seen[0].endpoint == "datatypes" and all(r.name.startswith("backfill-") for r in daily)
+    starts = {r.params["startDate"][-4:] for r in daily}
+    assert min(starts) < "1990" and "full period of record" in info["window"]
+    seen.clear()
+    pipeline.retrieve_live(backfill=True, start=dt.date(2020, 1, 1), end=dt.date(2026, 12, 9),
+                           log=lambda *_: None)
+    assert min(int(r.params["startDate"][-4:]) for r in seen if r.endpoint == "daily") >= 2020
