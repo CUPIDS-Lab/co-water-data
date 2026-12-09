@@ -33,6 +33,17 @@ def test_rate_and_volume_rows_share_a_priority(fixtures_dir):
     assert not net.duplicated(["wdid", "admin_number", "order_number", "unit"]).any()
 
 
+def test_well_permit_number_is_published_with_the_name_dropped(fixtures_dir):
+    # GOVERNANCE.md "Authoritative ID numbers are published" (#103): the well's
+    # permit number is kept on its rights; its name is still dropped.
+    net, st = dwr_netamount.parse([fixtures_dir / "netamount_sample.json"], vintage=V)
+    tx, _ = dwr_transaction.parse([fixtures_dir / "transaction_sample.json"], vintage=V)
+    for df in (net, tx):
+        assert set(df.loc[df["wdid"] == "0603342", "permit"]) == {"37316-F"}
+        assert df.loc[df["wdid"] == "0600501", "permit"].isna().all()   # a ditch has none
+    assert st.loc[st["wdid"] == "0603342", "structure_name"].isna().all()
+
+
 def test_transaction_parses_to_contract(fixtures_dir):
     tx, st = dwr_transaction.parse([fixtures_dir / "transaction_sample.json"], vintage=V)
     assert list(tx.columns) == schema.TRANSACTION_COLUMNS
