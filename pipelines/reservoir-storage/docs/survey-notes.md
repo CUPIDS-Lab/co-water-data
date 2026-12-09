@@ -41,12 +41,12 @@ rows*, not a schema change, and makes cross-source comparison a `groupby`.
 
 Reservoir storage is the headline number for Colorado water reporting (drought,
 Colorado River shortage, runoff). Federal access tools are eroding (see
-`context/source-inventory.md`); immutable originals + archived endpoints are the
+`docs/context/source-inventory.md`); immutable originals + archived endpoints are the
 insurance, and a tidy, documented CSV is what a newsroom can actually cite.
 
 ## Prior work / corroboration
 
-- The Hub's own `context/source-inventory.md` (Theme 1 — Water) catalogued these
+- The Hub's own `docs/context/source-inventory.md` (Theme 1 — Water) catalogued these
   sources and their access methods.
 - USGS NWIS (the streamflow sibling, #10) corroborates some reservoir gauges.
 - The Bureau of Reclamation's UC Region "current status" pages give an independent
@@ -85,7 +85,7 @@ The request machinery is correct; these specifics are the first-run confirmation
 
 ## Reconciliation — confirming our numbers against the agencies
 
-**Status: passing (2026-12-09, [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** This is the pre-publication gate in `data-bulletproofing-checklist.md`. The pipeline runs it on every live refresh and exits 2 on any mismatch; the reviewed result is committed at `data/audit/reconcile.json`, and the full record of the first run is [`audits/qa/2026-12-09-reservoir-reconciliation.md`](../../../audits/qa/2026-12-09-reservoir-reconciliation.md).
+**Status: passing (2026-12-09, [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** This is the pre-publication gate in `data-bulletproofing-checklist.md`. The pipeline runs it on every live refresh and exits 2 on any mismatch; the reviewed result is committed at `data/audit/reconcile.json`, and the full record of the first run is [`docs/audits/qa/2026-12-09-reservoir-reconciliation.md`](../../../docs/audits/qa/2026-12-09-reservoir-reconciliation.md).
 
 Reconciliation catches the bugs where the pipeline runs but the *values* are wrong: wrong units, a parsing slip, the wrong station, a day-alignment error, a reservoir quietly dropped.
 

@@ -16,7 +16,7 @@ The catalog exists because Colorado's environmental data is fragmented across do
 
 ## Provenance & collection
 
-The catalog was hand-compiled from authoritative federal, state, and local sources and audited in `context/source-inventory.md`; each entry records its provenance tier and a `verification_status`. Liberated datasets come from public agency APIs (reservoir storage from CO DWR/CDSS + USBR Reclamation RISE), reachable and re-released so the pipeline regenerates them. Detailed field provenance lives in the dictionaries.
+The catalog was hand-compiled from authoritative federal, state, and local sources and audited in `docs/context/source-inventory.md`; each entry records its provenance tier and a `verification_status`. Liberated datasets come from public agency APIs (reservoir storage from CO DWR/CDSS + USBR Reclamation RISE), reachable and re-released so the pipeline regenerates them. Detailed field provenance lives in the dictionaries.
 
 ## Composition
 

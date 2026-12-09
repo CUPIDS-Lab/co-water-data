@@ -1,4 +1,4 @@
-# audits/
+# docs/audits/
 
 Point-in-time, dated project records — what was checked or decided at a given moment, kept as a durable trail. Organized **by document type**:
 
@@ -36,4 +36,4 @@ related:
 ---
 ```
 
-> History: `audits/` and a separate top-level `retro/` were merged here on 2026-06-23, and the front-matter convention was applied to every file (the 2026-06-22 audit had none). See `docs/reference/decision-log.md`.
+> History: `audits/` and a separate top-level `retro/` were merged here on 2026-06-23, and the front-matter convention was applied to every file (the 2026-06-22 audit had none). The folder moved from the top-level `audits/` to `docs/audits/` on 2026-12-09 (#184); records written before then cite the old paths. See `docs/reference/decision-log.md`.

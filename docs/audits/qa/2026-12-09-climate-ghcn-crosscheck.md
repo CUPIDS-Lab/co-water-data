@@ -16,7 +16,7 @@ basis: "Issue #81: an independent cross-check for climate-stations. Compares CDS
 related:
   - pipelines/climate-stations/scripts/ghcn_crosscheck.py
   - pipelines/climate-stations/data/lookups/qa_flags.csv
-  - audits/qa/2026-06-23-pipelines-qa.md
+  - docs/audits/qa/2026-06-23-pipelines-qa.md
 tags: [audit, quality, climate-stations, ghcn, cross-check]
 ---
 
