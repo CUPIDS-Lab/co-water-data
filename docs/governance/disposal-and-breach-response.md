@@ -1,6 +1,6 @@
 # Disposal and breach-response procedures — Colorado Environmental Data Hub
 
-> **Status: DRAFT, not in force.** Written for #83. It takes effect only when the project manager (the PI, per `ROLES.md`) signs it off in the table at the end. The notification steps in §B5 also need review by CU's Office of University Counsel. Until then, **no journalist record or article text may be ingested** (`ROADMAP.md` blocking items), and no unredacted DWR record with personal columns may be fetched (`GOVERNANCE.md` §Personal information in public agency records, rule 4).
+> **Status: DRAFT, not in force.** Written for #83. It takes effect only when the project manager (the PI, per `ROLES.md`) signs it off in the table at the end. The notification steps in §B5 also need review by CU's Office of University Counsel. Until then, **no journalist record or article text may be ingested** (the `blocking` issues #32–#35 and #83), and no unredacted DWR record with personal columns may be fetched (`GOVERNANCE.md` §Personal information in public agency records, rule 4).
 
 `GOVERNANCE.md` requires a disposal procedure before any Sensitive-tier record is ingested, and `responsible-data-checklist.md` requires a breach-response path. This document supplies both. It covers every class of data that is not Public:
 

@@ -64,8 +64,8 @@ The parser is fixture-tested against **real** (trimmed) API responses (`tests/te
 - **⚠️ CDSS anonymous limits (since 2025-12-10).** A keyless pull returns `"Error: Exceeded Daily Data Limit"`. Use a CDSS API key (`dwr_api.json` / `$CDSS_API_KEY`), read by `config._load_cdss_api_key`. A burst of large full-history requests can still trip a transient 403 — the tenacity back-off + `CLIMATE_RATE_LIMIT` handle it.
 - **Curated seed, not exhaustive.** `data/lookups/stations.csv` is a **40-station** active cross-section (8 per network) — a dated snapshot regenerable via `scripts/build_stations_seed.py`. Scale to "all active CO climate stations" with `--all` (≈ thousands; a station-filter change, not a refactor).
 - **`FrostDate` unconfirmed.** A valid measType but returned no rows in the sampled stations; its unit/semantics are not verified. The parser passes it through with NO sentinel cleaning; `concept` caveats flag it. Verify before use.
-- **Raw flags, not decoded.** `flagA..flagD` are preserved verbatim; a per-network approved/estimated/filled decoder is future work.
-- **Datasette / Dataverse publication** is roadmap (declared in `pyproject.toml [publish]`), not yet wired.
+- **Raw flags, not decoded.** `flagA..flagD` are preserved verbatim; a per-network approved/estimated/filled decoder is tracked in #81.
+- **Publication.** The Dataverse deposit kit is in `dataverse/` (#53; first publish #79). Datasette is declared in `pyproject.toml [publish]` but not wired (#89).
 
 ## How to add a measure / scale the seed
 

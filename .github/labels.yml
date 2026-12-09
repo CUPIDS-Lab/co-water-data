@@ -1,12 +1,14 @@
-# Declarative label set consumed by seed-github.sh (create-or-update; never deletes).
+# Declarative label set for this repo (the record of what each label means).
 # Each entry: name (the label, which carries the meaning on its own — never rely on color alone),
 # color (6-digit hex, no leading '#'), description (what the label asserts).
-# Edit here and re-run the seed script to reconcile labels in the repo.
+# To apply an edit, update the label in the repo to match, e.g.:
+#   gh label create "type:docs" --color 1d76db --description "..." --force
+# (seed-github.sh, which used to read this file, was retired on 2026-12-09, #90.)
 
 # NOTE: priority, size, and level are NOT labels — they are GitHub Project
-# single-select FIELDS (Priority / Size / Level), set per issue by seed-github.sh
-# (project_upsert_item). They were retired as labels on 2026-06-23 to cut the
-# per-issue chip clutter; see PROJECT-MANAGEMENT.md. Do not re-add them here.
+# single-select FIELDS (Priority / Size / Level), set on the board. They were
+# retired as labels on 2026-06-23 to cut the per-issue chip clutter; see
+# docs/planning/PROJECT-MANAGEMENT.md. Do not re-add them here.
 
 - name: type:data
   color: 0e8a16

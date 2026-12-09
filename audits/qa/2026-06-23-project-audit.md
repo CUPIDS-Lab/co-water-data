@@ -76,3 +76,18 @@ Severity legend: **HIGH** (misleads a reader or risks data/credential loss) · *
 8. **[LOW]** Fix streamflow 19↔21 tests and "eight/nine" basins; declutter `context/`. — A4, B5
 
 The phased plan, with file-level edits and acceptance criteria, is in `audits/revision-plans/2026-06-23-project-revision-plan.md`.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- A1–A3 (undercount, Data Card, README framing): resolved by PR [#52](https://github.com/CUPIDS-Lab/co-water-data/pull/52).
+- A4 (streamflow basin count, rename drift): resolved by [#87](https://github.com/CUPIDS-Lab/co-water-data/issues/87) (PR [#110](https://github.com/CUPIDS-Lab/co-water-data/pull/110)).
+- A6 (no Dataverse deposit yet): [#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36) (reservoir) and [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79) (streamflow, snowpack, climate-stations).
+- B1, B3 (empty L4 checklists, one audit for four pipelines): resolved by [#56](https://github.com/CUPIDS-Lab/co-water-data/issues/56) (`audits/qa/2026-06-23-pipelines-qa.md`).
+- B2 (climate-stations registration): resolved by PR [#53](https://github.com/CUPIDS-Lab/co-water-data/pull/53).
+- B4 (shared working tree): resolved by the `AGENTS.md` shared-tree rules (PR [#51](https://github.com/CUPIDS-Lab/co-water-data/pull/51)).
+- B5 (`context/` clutter, duplicate catalog): resolved by PR [#52](https://github.com/CUPIDS-Lab/co-water-data/pull/52) and PR [#68](https://github.com/CUPIDS-Lab/co-water-data/pull/68).
+- C1–C3 (issue states, milestones, untracked work): resolved by PR [#57](https://github.com/CUPIDS-Lab/co-water-data/pull/57), which filed [#54](https://github.com/CUPIDS-Lab/co-water-data/issues/54), [#55](https://github.com/CUPIDS-Lab/co-water-data/issues/55) and [#56](https://github.com/CUPIDS-Lab/co-water-data/issues/56); `PROJECT-MANAGEMENT.md` was rewritten for issues-first tracking in [#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90).

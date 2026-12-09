@@ -206,6 +206,8 @@ Design notes for the dictionary: (i) Many EPA tools share `www.epa.gov` and diff
 
 ### SECTION 7 — PHASED IMPLEMENTATION PLAN
 
+> **Tracked in issues (2026-12-09, [#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)).** Phase 0 → [#5](https://github.com/CUPIDS-Lab/co-water-data/issues/5) (stubs), [#4](https://github.com/CUPIDS-Lab/co-water-data/issues/4) (dictionary), [#34](https://github.com/CUPIDS-Lab/co-water-data/issues/34) (codebook); Phase 1, the pilot and its exit thresholds → [#82](https://github.com/CUPIDS-Lab/co-water-data/issues/82), with [#35](https://github.com/CUPIDS-Lab/co-water-data/issues/35) (LLM precision) and [#34](https://github.com/CUPIDS-Lab/co-water-data/issues/34) (α); Phases 2–3 → [#120](https://github.com/CUPIDS-Lab/co-water-data/issues/120); Phase 4 (publication) → [#89](https://github.com/CUPIDS-Lab/co-water-data/issues/89). This section stays as the original design rationale; progress is tracked on the issues, not here.
+
 **Phase 0 — Setup (weeks 1–2).** Stand up the repo, SQLite schema, Datasette/R2/Quarto, Prefect, and Alpine LLM access. Load the 56-source catalog into `data_sources` and build the domain/keyword dictionary. Draft the codebook v0.1. *Milestone:* a coder can open Datasette and see empty, documented tables; dictionary unit-tested against a handful of known data-portal URLs.
 
 **Phase 1 — Pilot: Colorado Sun, water theme, 2014–present (weeks 3–8).** Chosen because the Sun is digital-native (clean HTML, no hard paywall, rich hyperlinks), water has the densest catalog coverage (USGS NWIS, SNOTEL, DWR/CDSS, Water Quality Portal), and the Sun republishes Aspen Journalism water work (tests syndication handling). Execute the full pipeline end-to-end on this slice: retrieve (sitemaps + Media Cloud), extract (trafilatura), detect (Stage A + B), hand-code a gold standard, archive links.
@@ -223,6 +225,9 @@ Design notes for the dictionary: (i) Many EPA tools share `www.epa.gov` and diff
 **Phase 4 — Publication & maintenance (ongoing).** Publish the Datasette instance + Quarto site with full documentation; tag a versioned release; define a refresh cadence (e.g., quarterly re-crawl of active outlets) and a correction process. Re-run reliability checks each semester as new coders join.
 
 ## Recommendations (staged, with thresholds)
+
+> **Tracked in issues (2026-12-09, [#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)).** Start with Phase 0–1 → [#5](https://github.com/CUPIDS-Lab/co-water-data/issues/5), [#82](https://github.com/CUPIDS-Lab/co-water-data/issues/82); LLM precision gate → [#35](https://github.com/CUPIDS-Lab/co-water-data/issues/35); re-calibrating effort from measured pilot rates → [#82](https://github.com/CUPIDS-Lab/co-water-data/issues/82). This section stays as the original design rationale; progress is tracked on the issues, not here.
+
 1. **Start now on Phase 0–1 only.** Prove the pipeline on Colorado Sun water coverage before any expansion. The single most important early metric is **Stage-B LLM precision**; if it cannot clear ~0.90 with quote-span verification and closed-set constraint, keep LLM output as human-review *candidates* rather than authoritative labels.
 2. **Anchor on the highest-precision signal.** Make Stage-A URL/domain matching (with body-only extraction + boilerplate stoplist) the backbone; use the LLM to extend recall into prose, not to be the system of record.
 3. **Archive every cited URL at coding time.** This is cheap insurance that makes the whole database defensible against link rot.
