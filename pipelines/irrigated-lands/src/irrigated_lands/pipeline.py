@@ -4,11 +4,15 @@ Stages
 ------
 1. retrieve   ``fetch.fetch_all`` (live: five zips from the DNR file server, about
               1.2 GB, streamed to a temp dir outside the repo, hashed, extracted,
-              deleted; no key) | offline fixtures (``--mode demo``)
+              deleted; no key) and ``parcel_uses.fetch_all`` (Divisions 4-7 from DWR
+              REST, about 42 calls; ``CDSS_API_KEY`` optional) | offline fixtures
+              (``--mode demo``)
 2. audit-raw  ``audit.profile_raw``
 3. clean      ``clean.run`` → irrigated_parcels.csv, irrigated_acres.csv,
-              gis_archive.csv, provenance.csv (every row stamped with ``run_id``)
-4. audit      archive, coverage, consistency, fields left unread (informational)
+              gis_archive.csv, parcel_uses.csv, parcel_use_acres.csv, provenance.csv
+              (every row stamped with ``run_id``)
+4. audit      archive, coverage, consistency, REST pull and cross-check, fields left
+              unread (informational)
 5. publish    ``summary-latest.md`` + the dated snapshot pair when some zip's
               sha256 changed (live runs; or ``--snapshot``), append-only under
               ``data/processed/snapshots/``
@@ -26,11 +30,12 @@ from pathlib import Path
 
 from co_pipeline_core.provenance import sha256_file
 
-from irrigated_lands import audit, clean, config, fetch, schema, snapshots, sources
+from irrigated_lands import audit, clean, config, fetch, parcel_uses, schema, snapshots, sources
 
 EX_OK, EX_EMPTY, EX_NO_RAW = 0, 1, 3
 
 FIXTURES = config.PROJECT_DIR / "tests" / "fixtures" / "gis"
+REST_FIXTURES = config.PROJECT_DIR / "tests" / "fixtures" / "rest"
 #: what the demo records as the fixtures' Last-Modified (Division 1's real one)
 FIXTURE_LAST_MODIFIED = "2026-01-22T19:33:24Z"
 
@@ -46,6 +51,7 @@ def _seed_demo() -> None:
                 "last_modified": FIXTURE_LAST_MODIFIED}
         manifest[art.name] = fetch.archive_zip(art, fx, info, "fixture")
     fetch.write_manifest(manifest)
+    parcel_uses.seed_demo(REST_FIXTURES)
 
 
 def _raw_files() -> list[Path]:
@@ -74,6 +80,7 @@ def retrieve(*, mode: str, fresh: bool) -> int:
     config.ORIGINAL.mkdir(parents=True, exist_ok=True)
     if mode == "live":
         fetch.fetch_all()
+        parcel_uses.fetch_all()
     else:
         _seed_demo()
     return len(_raw_files())
@@ -124,7 +131,7 @@ def run(*, mode: str = "live", fresh: bool = True, snapshot: bool | None = None,
             note = "no zip changed since the latest snapshot; none written"
         log(f"      snapshot: {note}")
 
-    log("[4/5] audit · archive, coverage, consistency, fields left unread")
+    log("[4/5] audit · archive, coverage, consistency, REST cross-check, fields left unread")
     text = audit.summary(frames, changed=changed, snapshot_note=note)
 
     log("[5/5] publish · summary-latest.md")
@@ -136,7 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m irrigated_lands.pipeline",
                                 description="Colorado irrigated lands archive refresh.")
     p.add_argument("--mode", choices=["live", "demo"], default="live",
-                   help="live = the DNR file server (default); demo = offline fixtures")
+                   help="live = the DNR file server and DWR REST (default); "
+                        "demo = offline fixtures")
     fresh = p.add_mutually_exclusive_group()
     fresh.add_argument("--fresh", dest="fresh", action="store_true",
                        help="clear data/original and data/processed first (default; "

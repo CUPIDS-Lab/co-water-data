@@ -12,7 +12,7 @@ Issue [#100](https://github.com/CUPIDS-Lab/co-water-data/issues/100) of the DWR 
 1. **Relational, with a units column.** Each table keeps DWR's columns and a declared key (`schema.TABLES`); `co_pipeline_core.clean` (one `variable` per unit) is not used. Provenance, `personal_info`, `reference` and the raw profiler are.
 2. **Scope is a seed, not a hand list.** `data/lookups/series.csv` = every station x parameter in `telemetrystationdatatypes`, with a `scope` set by rule (`seed.assign_scope`). Regenerate it only with `scripts/build_series_seed.py` and log it in `docs/reference/decision-log.md`. `tests/test_seed.py` fails if a sibling starts publishing an in-scope series.
 3. **Mixed personal-information rule.** Well-type stations lose `stationName` and get 0.01° coordinates **in the fetch step, before the page is written** (`privacy.minimize_payload`); the session keeps no disk cache. `measMadeBy` / `measRemarks` are never requested. `clean` re-applies the rule; the audit gates on it (exit 2).
-4. **Key-dependent window.** Without `CDSS_API_KEY`: the last 30 days. With it: from the start of the previous water year. A 403 stops the fetch and the run exits 5.
+4. **Key-dependent window.** Without `CDSS_API_KEY`: the last 30 days. With it: from the start of the previous water year. A 403 stops the fetch and the run exits 5. `--backfill` replaces the window with each station batch's full period of record, in windows of `backfill_years` (five) water years per request (`sources.plan_backfill`). It is a one-off keyed pull, not part of the monthly refresh.
 
 ## Quickstart
 
@@ -31,7 +31,7 @@ uv run python scripts/build_series_seed.py                    # regenerate the s
 | `data/lookups/sources.yaml` | Endpoints, `fields=` lists, batch size, the anonymous window, sibling seed paths, RISE sources |
 | `data/lookups/series.csv` + `manifest.csv` | The committed seed and its provenance (checksummed, with the sibling seeds' checksums) |
 | `src/dwr_telemetry/config.py` | Paths, generic User-Agent, rate limit, key loader |
-| `src/dwr_telemetry/sources.py` | `Request` + planners (inventory, daily batches of 50 stations, archive), water years, default windows |
+| `src/dwr_telemetry/sources.py` | `Request` + planners (inventory, daily batches of 50 stations, full-history backfill, archive), water years, default windows |
 | `src/dwr_telemetry/fetch.py` | Plain session (Token header, no cache), paging, 404 = zero records, 403 = stop, minimize-then-save, `manifest.json`, `fetch_log.json` |
 | `src/dwr_telemetry/privacy.py` | The #93 rule on raw JSON records |
 | `src/dwr_telemetry/parsers.py` | Page → frame; rejects truncated pages and unrequested fields |
@@ -53,11 +53,11 @@ uv run python scripts/build_series_seed.py                    # regenerate the s
 
 ## Test coverage
 
-Offline, from trimmed real responses (2026-12-09: seven stations covering every scope, one well; three days of daily values; six field measurements; slices of the rating and shift tables). `test_sources` (URL contract, batching, windows), `test_fetch` (paging, 404/403, minimize before write, no cache, Token header), `test_clean` (in-scope filter, X/Y order, new series, reference codes), `test_seed` (scope rules, checksum, no sibling overlap), `test_pipeline_integration` (demo end to end, units, reference joins, exit 5), `test_personal_info` (GOVERNANCE.md rule 6), `test_disclaimer` (#92).
+Offline, from trimmed real responses (2026-12-09: seven stations covering every scope, one well; three days of daily values; six field measurements; slices of the rating and shift tables). `test_sources` (URL contract, batching, windows, backfill plan), `test_fetch` (paging, 404/403, minimize before write, no cache, Token header), `test_clean` (in-scope filter, X/Y order, new series, reference codes), `test_seed` (scope rules, checksum, no sibling overlap), `test_pipeline_integration` (demo end to end, units, reference joins, exit 5), `test_personal_info` (GOVERNANCE.md rule 6), `test_disclaimer` (#92).
 
 ## Known limitations
 
-- Daily aggregates only; DWR's raw 15-minute and hourly series (`telemetrytimeseriesraw`, `telemetrytimeserieshour`) are not pulled.
-- The monthly refresh without a key covers 30 days; a full keyed history (parameters back to the 1980s at some stations) is a separate backfill.
+- Daily aggregates only; DWR's raw 15-minute and hourly series (`telemetrytimeseriesraw`, `telemetrytimeserieshour`) are not pulled. Whether to pull them is a maintainer decision in #153 (`docs/survey-notes.md` has the sizes).
+- The monthly refresh without a key covers 30 days. `--backfill` pulls the full keyed history (202 requests, about 480 calls, at most 13.7 million rows). It was not run on 2026-12-09 because the shared key's daily limit was spent (#153).
 - Rating-table rows with a blank `ratingTableName` cannot be tied to a station.
 - The Dataverse deposit is draft-only in CI; publishing a DOI is a human step (#36).

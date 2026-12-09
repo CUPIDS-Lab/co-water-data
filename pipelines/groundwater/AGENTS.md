@@ -8,7 +8,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 
 1. **Never fetch personal columns.** Each table's `fields=` list (`sources.WELL_FIELDS`, `LEVEL_FIELDS`, `LOG_WELL_FIELDS`, `PICK_FIELDS`) is wrapped in `personal_info.check_fields`. Left out: `wellName` (often the owner's surname), `contact`, `section`, quarters, footage (`coordinatesNs`… / `coordsns`…), `locationNumber` / `locnum`, and the picks' free-text `comment`. Never request a page without `fields=`.
 2. **Coordinates.** A water-level well with `publicationName` set is on a DWR published monitoring network: identified by its data source, it keeps full precision (`monitoring_network = True`, blank `coord_precision_deg`). Every other water-level well and every geophysical-log well is rounded to 0.01°. Never grant the exception from a name or an inferred owner.
-3. **Residual risk.** The audit reports, for each well table, rows over 0.01° outside the exception (must be 0) and the cells holding exactly one rounded well.
+3. **Residual risk.** The audit reports, for each well table, rows over 0.01° outside the exception (must be 0) and the cells holding exactly one rounded well. The lone-well count is informational: the maintainer accepted 0.01° rounding as-is for those wells on 2026-12-09 (9,530 water-level wells and 3,944 log wells then; decision log), so it does not need sign-off before a deposit.
 
 `tests/test_personal_info.py` enforces 1 and 2 offline.
 
@@ -17,10 +17,10 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 | Mode | Fetches | Calls | Key |
 |---|---|---|---|
 | `demo` | nothing (fixtures) | 0 | no |
-| `live` (monthly CI) | wells and log wells per division; levels and picks modified in the last `recent_days` (720), one 30-day `min-modified`/`max-modified` window at a time | about 65 | no |
+| `live` (monthly CI) | wells and log wells per division; levels and picks modified in the last `recent_days` (720), one 30-day `min-modified`/`max-modified` window at a time; the USGS cross-walk | about 65 DWR + 210 USGS | no |
 | `history` | `live` + every well's full level history and every picked log well's picks (one request each) | about 29,000 | yes |
 
-`wellmeasurements` and `geoplogpicks` accept only `wellId` or a `modified` window within two years, which is why the monthly run can't hold the full record. `history` is resumable (`--no-fresh --vintage <date>`) because pages already on disk are skipped; `--network-only` limits it to the ~1,800 monitoring-network wells, `--wells 1,2,3` to a sample.
+`wellmeasurements` and `geoplogpicks` accept only `wellId` or a `modified` window within two years, which is why the monthly run can't hold the full record. `history` is resumable (`--no-fresh --vintage <date>`) because pages already on disk are skipped; `--network-only` limits it to the ~1,800 monitoring-network wells, `--wells 1,2,3` to a sample. `--levels-base <water-levels.csv>` merges the run's measurements onto a previous history vintage (latest `modified` wins; base rows keep their own `snapshot_date` and `run_id`), so a monthly run can publish the full record once CI can read the last history deposit.
 
 ## Layout
 
@@ -32,13 +32,15 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 | `src/groundwater/clean.py` | Latest row per key, DWR division / district names on the two well tables (`with_reference_names`, from `co_pipeline_core.reference`, #122), coordinate rounding with the network exception, stamps, validation, CSVs + `provenance.csv` |
 | `src/groundwater/schema.py` | Published column lists and pandera contracts |
 | `src/groundwater/audit.py` | Summary with the personal-information checks, coverage, sources, networks, join-key counts |
+| `src/groundwater/usgs.py` | The USGS cross-walk (#155): request URLs (no geometry, a `properties=` list), parsers, `build_crosswalk`, span comparison |
 | `src/groundwater/pipeline.py` | CLI |
 | `docs/survey-notes.md` | What the endpoints allow (checked 2026-12-09) |
 
 ## Design decisions
 
 - **Keys:** `wellId` for wells and log wells; `wellId` + `measurementDate` for levels; `wellId` + `aquifer` for picks. When the monthly window and a history pull both hold a row, the most recently `modified` wins.
-- **Harmonization:** `receipt` / `permit` join to `pipelines/well-permits/`, `wdid` to structures and `pipelines/water-rights/`, `usgsSiteId` to USGS groundwater sites. The audit counts how many wells carry each. Building the USGS cross-walk table itself is a follow-up.
+- **Harmonization:** `receipt` / `permit` join to `pipelines/well-permits/`, `wdid` to structures and `pipelines/water-rights/`, `usgsSiteId` to USGS groundwater sites through `usgs-crosswalk.csv`. The audit counts how many wells carry each.
+- **USGS cross-walk (#155):** rebuilt on every live run (about 210 USGS calls, under 3 minutes) into `data/processed/`, not committed as a seed: USGS end dates move monthly, so a committed copy would be stale by the next refresh. It describes USGS's record and does not copy USGS values: DWR's `water-levels.csv` is the one copy of USGS-measured levels (a 200-well sample matched USGS's measurement days at 184 wells). Requests set `skipGeometry=true` and name their columns; the USGS station name (a local well number encoding township, range, section and quarters) is never requested. DWR's 15 `RGDSSP..` values are not USGS ids and are left out.
 - **`measurementBy` and `dataSource` are kept**: they hold agencies and report citations, not private people (all 23,000 wells checked 2026-12-09).
 - **`snapshot_date` is the UTC date of the run.** Raw pages for each run sit under their own date folder.
 
@@ -47,7 +49,8 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 - The anonymous limit (1,000 calls a day per IP, shared) rules out `history` without a key.
 - Division 1's wells page is about 12 MB of JSON. DWR answers a modified-date query in time that grows with the window, not the page: on 2026-12-09 a 30-day window returned in seconds while the two-year window did not return within 25 minutes, even 10 rows at a time. Hence `window_days: 30` in `sources.yaml`, and 10,000-row measurement pages (`page_sizes`).
 - A failed request is recorded in `data/audit/fetch_errors.json` and the run still publishes what it got, but exits **2** (partial), so the monthly CI fails rather than shipping an empty table silently.
-- The USGS cross-walk (fetching USGS groundwater levels for `usgsSiteId` wells) is not built here.
+- USGS's own level values are not pulled (see the cross-walk decision above); the 526 wells whose USGS record runs past DWR's are listed by comparing `usgs_levels_end` with `porEnd`.
+- `usgsSiteId` locates a rounded well to about 50 m. It is published under GOVERNANCE.md's authoritative-ID rule; the audit counts those wells, and #186 asks the maintainer to confirm the rule for this case.
 
 ## References
 

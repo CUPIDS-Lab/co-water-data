@@ -13,6 +13,9 @@ Stages
 
 Window: ``--start`` / ``--end`` (YYYY-MM-DD), else with ``CDSS_API_KEY`` from the start
 of the previous water year to today, else the last ``anonymous_days`` days.
+``--backfill`` (#153; needs the key): each series' full period of record, in windows
+of ``backfill_years`` water years (``sources.plan_backfill``); ``--start`` is then a
+floor and ``--end`` the last day. Resumable with ``--no-fresh``.
 
 Exit codes
 ----------
@@ -81,14 +84,23 @@ def window(start: _dt.date | None, end: _dt.date | None, *, keyed: bool,
     return start or d_start, end or d_end
 
 
-def retrieve_live(*, start=None, end=None, archive: bool = False, log=print) -> dict:
+def retrieve_live(*, start=None, end=None, archive: bool = False, backfill: bool = False,
+                  log=print) -> dict:
     keyed = bool(config.cdss_api_key())
-    first, last = window(start, end, keyed=keyed)
     scoped = seed.in_scope()
+    if backfill:
+        last = end or _dt.datetime.now(_dt.UTC).date()
+        daily = sources.plan_backfill(scoped, last, since=start)
+        window_text = (f"full period of record{f' from {start}' if start else ''} to {last} "
+                       f"({len(daily):,} daily requests)")
+    else:
+        first, last = window(start, end, keyed=keyed)
+        daily = sources.plan_daily(scoped, first, last)
+        window_text = f"{first} to {last}"
     info = {"CDSS key": "yes" if keyed else "no (anonymous limits)",
-            "window": f"{first} to {last}",
+            "window": window_text,
             "in-scope series": f"{len(scoped):,} at {scoped['abbrev'].nunique():,} stations"}
-    reqs = [sources.plan_inventory()] + sources.plan_daily(scoped, first, last)
+    reqs = [sources.plan_inventory()] + daily
     if archive:
         reqs += sources.plan_archive()
         info["archive"] = "discharge measurements, rating tables, shift curves"
@@ -100,16 +112,16 @@ def retrieve_live(*, start=None, end=None, archive: bool = False, log=print) -> 
 
 
 def run(*, mode: str = "live", fresh: bool = True, start=None, end=None, archive: bool = False,
-        log=print) -> int:
+        backfill: bool = False, log=print) -> int:
     """Run all stages; return a process exit code (see the module docstring)."""
-    log(f"[1/5] retrieve · mode={mode} fresh={fresh} archive={archive}")
+    log(f"[1/5] retrieve · mode={mode} fresh={fresh} archive={archive} backfill={backfill}")
     if fresh:
         _clear(config.ORIGINAL)
         _clear(config.PROCESSED)
         (config.AUDIT / "fetch_log.json").unlink(missing_ok=True)
     config.ORIGINAL.mkdir(parents=True, exist_ok=True)
     if mode == "live":
-        info = retrieve_live(start=start, end=end, archive=archive, log=log)
+        info = retrieve_live(start=start, end=end, archive=archive, backfill=backfill, log=log)
     else:
         _seed_demo()
         info = {"mode": "demo (offline fixtures)", "limit reached": False}
@@ -169,9 +181,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--archive", action="store_true",
                    help="also snapshot discharge measurements, rating tables and shift curves "
                         "(about 575,000 rows; use CDSS_API_KEY)")
+    p.add_argument("--backfill", action="store_true",
+                   help="every in-scope series' full period of record, in windows of "
+                        "backfill_years water years (#153; use CDSS_API_KEY)")
     p.set_defaults(fresh=True)
     a = p.parse_args(argv)
-    return run(mode=a.mode, fresh=a.fresh, start=a.start, end=a.end, archive=a.archive)
+    return run(mode=a.mode, fresh=a.fresh, start=a.start, end=a.end, archive=a.archive,
+               backfill=a.backfill)
 
 
 if __name__ == "__main__":
