@@ -25,7 +25,7 @@ Extracted incrementally (issue [#54](https://github.com/CUPIDS-Lab/co-water-data
 module per PR, proving each on one pipeline before rolling it to the rest:
 
 - [x] `provenance` — per-extract sidecar dataclass + `sha256_file` + `write` (config-free)
-- [x] `config` — shared config helpers (paths, run settings)
+- [x] `config` — shared config helpers: the User-Agent (`co-water-data/<pipeline> (CUPIDS Lab; <repo URL>)`, plus a contact only if `CO_WATER_CONTACT` is set), the `sources.yaml` reader, and the CDSS API-key loader
 - [x] `schema` — `normalize_long` (day-floor timestamps, collapse duplicate keys to latest, long-form contract)
 - [x] `fetch` — session + retry/backoff + throttled progress + per-artifact manifest; `make_session(..., cdss_api_key=)` sends the CDSS key in the `Token` header (CDSS host only) and keeps credentials out of the request cache
 - [x] `clean` — cleanup orchestration

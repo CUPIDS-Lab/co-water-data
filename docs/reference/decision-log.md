@@ -9,6 +9,13 @@ A running, dated record of design and data decisions and *why* they were made �
 - **Why:** ids are authoritative where they exist. For SNOTEL, CDSS coordinates are often rounded to 0.01° (about 1 km), and all 115 legacy codes matched a same-name SNOTEL within 0.93 km, so 2 km leaves margin without reaching a different site. The three GHCN-id records cover 1936–2000 with dates matching the discontinued snow courses, so pointing them at the SNOTEL would misdescribe them. A live check on 2026-12-09 found CDSS SNOTEL SWE on day *d* equals AWDB `WTEQ` on *d − 1* (Apishapa 150/150 days; Beartown 723/731, the rest being AWDB revisions CDSS did not pick up), while snow courses match on the survey date; AWDB also carries the NRCS flags and the full record.
 - **Consequences:** use the snowpack series for SWE/depth at any crosswalked site; CDSS SNOTEL dates must be shifted back a day before any comparison. 78 AWDB stations (5 SNOTEL, 73 snow courses) have no CDSS record. The crosswalk is a dated snapshot of two catalogs: rerun the builder when either changes, and record a changed row count here.
 
+## 2026-12-09 — Read the User-Agent contact from `CO_WATER_CONTACT`, not committed code (#87)
+
+- **Context:** the shared User-Agent and three seed builders hard-coded a maintainer's personal email address and the old repository name `co-environmental-data`.
+- **Decision:** the User-Agent is `co-water-data/<pipeline> (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data)`. A contact is appended (`; <contact>`) only when the `CO_WATER_CONTACT` environment variable is set, the same variable the streamflow seed builder already used.
+- **Why:** the repository URL already identifies the client and gives API operators a way to reach the project. A personal address in committed code is copied into every fork and request log, and changes when maintainers change.
+- **Consequences:** CI and local runs send no email by default. A maintainer who wants agencies to have a direct contact sets `CO_WATER_CONTACT` in their shell or a git-ignored `.env`.
+
 ## 2026-12-09 — Snowpack: commit dated basin %-of-normal snapshots to git, append-only (#78)
 
 - **Context:** stories quote snowpack as "X% of median" on the day they run. NRCS revises provisional SNOTEL values, and the monthly refresh rebuilds `data/processed/` from the current API, so a later run cannot reproduce the figure a story used. The refresh workflow had `contents: read` and kept outputs only as 90-day artifacts.
