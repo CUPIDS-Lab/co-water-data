@@ -109,13 +109,15 @@ def _save(path: Path, content: bytes) -> None:
 
 
 def record(manifest: dict, req: Request, page: int, path: Path, rows: int, url: str,
-           retrieved_at: str) -> None:
-    """Add one saved page to the raw manifest."""
+           retrieved_at: str, pages: int | None = None) -> None:
+    """Add one saved page to the raw manifest (``pages``: the request's page count)."""
     rel = str(path.relative_to(config.ORIGINAL))
     manifest[rel] = {"endpoint": req.endpoint, "request": req.name, "page": page, "url": url,
                      "fields": req.fields, "rows": rows, "retrieved_at": retrieved_at,
                      "bytes": path.stat().st_size, "sha256": sha256_file(path),
                      "license": req.license}
+    if pages is not None:
+        manifest[rel]["pages"] = pages
 
 
 def fetch_request(sess, req: Request, manifest: dict, *, force: bool = False) -> int:
@@ -127,6 +129,10 @@ def fetch_request(sess, req: Request, manifest: dict, *, force: bool = False) ->
     while page <= pages:
         path = req.page_path(page)
         rel = str(path.relative_to(config.ORIGINAL)) if path.is_relative_to(config.ORIGINAL) else ""
+        if path.exists() and not force and rel in manifest and "pages" in manifest[rel]:
+            # a resumed hourly run passes thousands of saved pages: no need to read them
+            pages, rows, page = int(manifest[rel]["pages"]), rows + int(manifest[rel]["rows"]), page + 1
+            continue
         if path.exists() and not force and rel in manifest:
             doc = check_payload(path.read_bytes())
         else:
@@ -136,42 +142,58 @@ def fetch_request(sess, req: Request, manifest: dict, *, force: bool = False) ->
             content = privacy.minimize_payload(resp.content)   # before anything is written
             doc = check_payload(content)
             _save(path, content)
-            record(manifest, req, page, path, len(doc["ResultList"]), url, _now())
+            record(manifest, req, page, path, len(doc["ResultList"]), url, _now(),
+                   pages=int(doc.get("PageCount") or 1))
         pages = int(doc.get("PageCount") or 1)
         rows += len(doc["ResultList"])
         page += 1
     return rows
 
 
-def write_manifest(manifest: dict) -> None:
-    config.MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    config.MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+def write_manifest(manifest: dict, path: Path | None = None) -> None:
+    path = path or config.MANIFEST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
 
-def read_manifest() -> dict:
-    return json.loads(config.MANIFEST.read_text()) if config.MANIFEST.exists() else {}
+def read_manifest(path: Path | None = None) -> dict:
+    path = path or config.MANIFEST
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
-def fetch_all(requests: list[Request], *, force: bool = False, log=print) -> dict:
-    """Download ``requests`` in order; refresh ``manifest.json`` and ``fetch_log.json``.
+def fetch_all(requests: list[Request], *, force: bool = False, log=print,
+              manifest_path: Path | None = None, record_zero: bool = False) -> dict:
+    """Download ``requests`` in order; refresh the manifest and ``fetch_log.json``.
 
-    Returns ``{"rows", "zero", "errors", "limit_reached"}``. A 403 stops the run (the
-    remaining requests are listed as ``skipped``); any other failure is logged and the
-    rest continue.
+    Returns ``{"rows", "zero", "errors", "skipped", "limit_reached", "stopped_at"}``. A
+    403 stops the run (the request it stopped at is ``stopped_at``; the rest are listed
+    as ``skipped``); any other failure is logged and the rest continue.
+    ``manifest_path`` selects another manifest (the hourly tree's); with
+    ``record_zero`` a zero-record request is written to it too, so a resumed run
+    does not ask again.
     """
     sess = session()
-    manifest = read_manifest()
-    result = {"rows": 0, "zero": [], "errors": [], "skipped": [], "limit_reached": False}
+    manifest = read_manifest(manifest_path)
+    result = {"rows": 0, "zero": [], "errors": [], "skipped": [], "limit_reached": False,
+              "stopped_at": None}
     log(f"      fetching {len(requests)} request(s)")
     for i, req in enumerate(requests):
+        if record_zero and f"{req.endpoint}/{req.name}#zero" in manifest:
+            result["zero"].append({"endpoint": req.endpoint, "request": req.name, "url": req.url})
+            continue                   # answered "zero records" on an earlier run
         try:
             result["rows"] += fetch_request(sess, req, manifest, force=force)
         except ZeroRecords:
             result["zero"].append({"endpoint": req.endpoint, "request": req.name, "url": req.url})
+            if record_zero:
+                manifest[f"{req.endpoint}/{req.name}#zero"] = {
+                    "endpoint": req.endpoint, "request": req.name, "page": 0, "url": req.url,
+                    "rows": 0, "zero": True, "retrieved_at": _now()}
         except LimitReached as err:
             result["limit_reached"] = True
             result["errors"].append({"endpoint": req.endpoint, "request": req.name,
                                      "url": req.url, "error": str(err), "at": _now()})
+            result["stopped_at"] = req.name
             result["skipped"] = [f"{r.endpoint}/{r.name}" for r in requests[i + 1:]]
             log(f"  ✗ {req.endpoint}/{req.name}: {err}; stopping")
             break
@@ -181,7 +203,7 @@ def fetch_all(requests: list[Request], *, force: bool = False, log=print) -> dic
                                      "at": _now()})
             log(f"  ✗ {req.endpoint}/{req.name}: {type(err).__name__}: {err}")
         finally:
-            write_manifest(manifest)   # keep what was saved even if the run stops
+            write_manifest(manifest, manifest_path)   # keep what was saved if the run stops
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     log_path = config.AUDIT / "fetch_log.json"
     previous = json.loads(log_path.read_text()) if log_path.exists() else []

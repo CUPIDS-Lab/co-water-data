@@ -87,11 +87,13 @@ if not DRY_RUN:
 
 
 def skip(path: Path) -> bool:
-    """Don't deposit build/cache junk into an archival dataset."""
+    """Don't deposit build/cache junk into an archival dataset. The hourly values
+    (``telemetry_hourly/``, about 23 GB, #153) are deposited as their own dataset."""
     parts = set(path.parts)
     return (path.name == ".gitkeep" or path.name.startswith(".")
             or path.suffix in {".pyc", ".pyo"}
-            or "__pycache__" in parts or ".ipynb_checkpoints" in parts)
+            or "__pycache__" in parts or ".ipynb_checkpoints" in parts
+            or "telemetry_hourly" in parts)
 
 
 def upload_file(api, pid, path: Path, category, label, restrict):

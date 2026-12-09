@@ -2,6 +2,23 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Telemetry: hourly values for every series, retrieved in water-year x division batches, published one file per water year (#153)
+
+- **Context:** #153 asked whether to pull DWR's sub-daily telemetry. The maintainer chose hourly values for all 2,555 in-scope series and no 15-minute raw values. The full hourly record is about 326 million rows (water years 1985 to 2026). On 2026-12-09 the shared key passed about 2.45 million rows before DWR's daily limit; the keyed limit is not published.
+- **Decision:**
+  - `--hourly` pulls in batches of one water year x one DWR division, newest water year first, with one request per parameter for at most 50 stations. Each request runs from October 1 to the next October 1 (the endpoint includes that midnight; `clean` drops it).
+  - It is resumable page by page with its own raw tree and manifest, which a daily `--fresh` run never clears. A 403 exits 5 with the resume command.
+  - Publication: `telemetry_hourly/wy<YYYY>.csv`, one CSV per complete water year, split by division if a year would pass Harvard Dataverse's 2.5 GiB per-file limit. The files go in a Dataverse dataset of their own.
+- **Why:**
+  - One parameter a request returns only rows we keep. The daily planner's union of parameters would return 25% more rows over the full record (407 against 326 million), and rows, not calls, are what the limit binds: about 70 calls carry a day's 2.4 million rows.
+  - Newest first puts the most-used years in the data soonest: WY2026 in about 9 keyed days, the last ten years in about 68.
+  - A water year is a natural, immutable partition once it ends. The largest so far (WY2026, about 1.5 GB at 71 bytes a row) fits the Dataverse limit with room for several years' growth in series.
+  - About 23 GB in all is too much to add to the daily dataset.
+- **Consequences:**
+  - The full record takes about 136 keyed days at the observed limit, and 63 GB of raw pages plus 23 GB of CSV on the machine that runs it. A higher keyed limit shortens it in proportion.
+  - Nothing has been pulled yet beyond the two probe calls behind the test fixture.
+  - The current water year is pulled only on request, and no monthly hourly refresh is wired.
+
 ## 2026-12-09 — Rename the project the Colorado Water Data Hub
 
 - **Context:** the project was named the Colorado Environmental Data Hub (2026-06-17 entry below) when it planned to cover six environmental themes and a news-citation corpus. On 2026-12-09 the maintainer narrowed the scope to water supply, weather and water governance and dropped the corpus.

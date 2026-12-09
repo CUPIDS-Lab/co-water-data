@@ -25,6 +25,9 @@ LOOKUPS = DATA / "lookups"
 
 REST_DIR = ORIGINAL / "dwr_rest"              # one JSON response per request (page)
 MANIFEST = ORIGINAL / "manifest.json"         # sha256 + request of every raw file
+# Hourly values (#153): their own raw tree and manifest, which a daily --fresh run keeps.
+HOURLY_DIR = REST_DIR / "hourly"
+HOURLY_MANIFEST = HOURLY_DIR / "manifest.json"
 PROVENANCE_CSV = PROCESSED / "provenance.csv"
 SOURCES_YAML = LOOKUPS / "sources.yaml"
 SERIES_CSV = LOOKUPS / "series.csv"            # the committed seed (scripts/build_series_seed.py)
