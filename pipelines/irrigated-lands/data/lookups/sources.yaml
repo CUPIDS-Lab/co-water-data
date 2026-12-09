@@ -17,6 +17,13 @@
 # data/original/, and deletes the zip (GOVERNANCE.md rule 1). PARCEL_ID and MASTER_ID
 # are DWR's own parcel ID numbers and are read and published as-is (GOVERNANCE.md
 # "Authoritative ID numbers are published"; maintainer decision 2026-12-09, #103).
+#
+# Divisions 4-7 (District 47 is in Division 6) have no geodatabase on the file server
+# (#161; the names tried are in AGENTS.md). Their parcels come from the DWR REST
+# endpoint structures/parcelusets instead (`rest` below): one row per parcel per
+# surface-water structure per mapped year. The endpoint needs `wdid`, but accepts a
+# wildcard, so `wdid=<2-digit water district>*` returns a whole district in one call.
+# `fields` leaves out structureName (code refuses it) and, for now, parcelId (#193).
 
 gis:
   base_url: "https://dnrftp.state.co.us/CDSS/GIS"
@@ -51,3 +58,16 @@ gis:
       file: Republican_Shapefiles.zip
       title: "Republican River basin irrigated lands, shapefiles"
       extract: false
+
+rest:
+  base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
+  endpoint: "structures/parcelusets"
+  license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+  # every water district of these divisions, from the shared DWR reference lookup
+  divisions: [4, 5, 6, 7]
+  # pulled and compared with the Division 1 geodatabase in the audit, not published:
+  # the REST rows must equal the geodatabase's parcels prorated over their ditches
+  crosscheck_districts: [3]
+  fields: [wdid, calYear, landUse, irrigType, acresProrated, acresTotal, assocSwWdid,
+           assocGwWdid, modified]
+  page_size: 100000

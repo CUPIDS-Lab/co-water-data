@@ -7,6 +7,8 @@
   year, division, water district, crop and irrigation method, with DWR division and
   district names from the shared reference lookups (#94).
 - ``gis_archive.csv``: one row per upstream zip from ``manifest.json``.
+- ``parcel_uses.csv`` and ``parcel_use_acres.csv`` (#161): Divisions 4-7 from the DWR
+  REST pages (``parcel_uses``). Not built if a configured district was not pulled.
 
 Every row carries ``run_id``. A failure is logged to
 ``data/audit/extraction_errors.json``; the rest continue.
@@ -19,7 +21,7 @@ import json
 import pandas as pd
 from co_pipeline_core import provenance, reference
 
-from irrigated_lands import config, fetch, schema, sources
+from irrigated_lands import config, fetch, parcel_uses, schema, sources
 
 
 def _join_ids(df: pd.DataFrame, cols: list[str]) -> pd.Series:
@@ -103,10 +105,23 @@ def run(*, run_id: str, write: bool = True) -> dict[str, pd.DataFrame]:
             retrieved_at=meta.get("retrieved_at", ""), sha256=meta["sha256"],
             extraction_quality=quality, extraction_notes=notes,
             parser_module="irrigated_lands.parsers", source_license=art.license))
+    for m in sorted(parcel_uses.read_manifest().values(),
+                    key=lambda m: (m["water_district"], m["page"])):
+        if m["purpose"] != "publish":
+            continue
+        prov.append(provenance.ProvenanceRecord(
+            source=f"rest_wd{m['water_district']:02d}", vintage="current",
+            source_url=m["url"], retrieved_at=m["retrieved_at"], sha256=m["sha256"],
+            extraction_quality="clean",
+            extraction_notes=(f"page {m['page']}; rows={m['rows']}"
+                              + ("" if m["file"] else "; zero records (HTTP 404)")),
+            parser_module="irrigated_lands.parcel_uses", source_license=m["license"]))
     for table, build in (
             ("irrigated_parcels", lambda: pd.concat(parcels, ignore_index=True)),
             ("irrigated_acres", lambda: build_acres(out["irrigated_parcels"], run_id)),
-            ("gis_archive", lambda: build_archive(manifest, run_id))):
+            ("gis_archive", lambda: build_archive(manifest, run_id)),
+            ("parcel_uses", lambda: parcel_uses.build_parcel_uses(parcel_uses.load(), run_id)),
+            ("parcel_use_acres", lambda: parcel_uses.build_acres(out["parcel_uses"], run_id))):
         try:
             out[table] = schema.validate(table, build())
         except Exception as err:  # noqa: BLE001
