@@ -67,6 +67,14 @@ def audit_processed(csv: Path | None = None) -> str:
           "| column | blank |", "|---|--:|"]
     L += [f"| {c} | {n:,} |" for c, n in blanked.items()]
 
+    from co_pipeline_core import personal_info
+
+    wells = df[df["coord_precision_deg"].notna()].drop_duplicates("location_wdid")
+    cells = personal_info.single_well_cells(wells, lat="location_latitude",
+                                            lon="location_longitude", id_column="location_wdid")
+    L += ["", (f"Calling structures treated as wells: **{len(wells)}** (coordinates rounded "
+               f"to 0.01°); 0.01° cells holding exactly one of them: **{cells}**.")]
+
     report = "\n".join(L) + "\n"
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     (config.AUDIT / f"summary-{_ts()}.md").write_text(report)

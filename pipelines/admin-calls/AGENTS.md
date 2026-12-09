@@ -24,7 +24,7 @@ uv run python -m admin_calls.archive                       # today's snapshot (a
 
 | Path | Responsibility |
 |---|---|
-| `src/admin_calls/schema.py` | `RAW_TO_COLUMN` (DWR → snake_case), `CALL_COLUMNS`, `LONG_COLUMNS` (call table), `ARCHIVE_COLUMNS`, `CALL_TYPES`, the #93 `WELL_NAME` rule, pandera `CanonicalCalls`, `admin_number_dates`. |
+| `src/admin_calls/schema.py` | `RAW_TO_COLUMN` (DWR → snake_case), `CALL_COLUMNS`, `LONG_COLUMNS` (call table), `ARCHIVE_COLUMNS`, `CALL_TYPES`, the #93 rule (`WELL_NAME`, `redact_well_names`: blank well names, round a calling well's coordinates via `co_pipeline_core.personal_info`), pandera `CanonicalCalls`, `admin_number_dates`. |
 | `src/admin_calls/sources.py` | `Artifact`, `Source`, `DwrCallsHistorical`, `DwrCallsActive`, `build_url` (always `fields=`, never a key). |
 | `src/admin_calls/fetch.py` | The core session (Token header to `dwr.state.co.us` only), `live_get` (cache bypassed, for the archive), retry (not on 403), paging via `pageIndex`, manifest. |
 | `src/admin_calls/parsers/dwr_calls.py` | Response envelope → call frame (types, local dates, `is_active`, well-name rule). One parser for both endpoints. |
@@ -43,7 +43,7 @@ uv run python -m admin_calls.archive                       # today's snapshot (a
 - **Snapshots are dated by Mountain time** (DWR administers on local days) and carry DWR's `ResultDateTime`, a `run_id`, and the SHA-256 of the raw response. The job runs at 18:37 UTC (11:37 MST / 12:37 MDT), after DWR's usual 08:00 call changes.
 - **Snapshots are person-free CSVs, not raw JSON**, in the repo's snapshot location (`data/processed/snapshots/`, #78), so the #93 rule applies before anything is committed. The raw response's hash is kept so the snapshot can be tied to it.
 - **The key goes in the `Token` header**, through the shared core's `make_session(cdss_api_key=…)` (#105/#108); URLs never carry it.
-- **A generic User-Agent** without a person's name or email (`config.USER_AGENT`), unlike the core default.
+- **A fixed, generic User-Agent** (`config.USER_AGENT`): the repository URL, never a person's name or email.
 - **403 is not retried**: on DWR REST it means the anonymous daily limit is spent.
 - **Local-date day grain** for `set_date` / `released_date` (first ten characters of DWR's offset timestamp), as in climate-stations.
 
@@ -60,6 +60,10 @@ Parser against trimmed real responses (types, local dates, open calls, missing v
 - Reach is not modeled (see `docs/call-analysis-recipes.md`); `analysisservices/callanalysisbywdid` is the per-structure answer and is not pulled here.
 - The history shows each call's latest edit only; the as-published record begins with the first snapshot (2026-12-08).
 - `AUTHORIZED DIVERSION` and `NONCONSUMPTIVE CALL` are named but not defined in DWR's documentation.
+
+## Personal information (#93)
+
+GOVERNANCE.md rules 1–3 and 6 apply: `fields=` names the 25 columns (none personal); a structure whose name contains WELL is treated as a well (the call record has no `structureType`), so its name is blanked and, as the calling structure, its coordinates are rounded to 0.01° (`coord_precision_deg`); `tests/test_personal_info.py` is the rule-6 test. Replace the name heuristic with a `structureType` lookup once the structures pipeline (#97) lands.
 
 ## Out-of-scope uses
 

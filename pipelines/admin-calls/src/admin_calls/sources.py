@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pandas as pd
+from co_pipeline_core import personal_info
 
 from admin_calls import config
 
@@ -51,7 +52,9 @@ def build_url(endpoint: str, *, page_size: int | None = None, page_index: int | 
         q["pageSize"] = page_size
     if page_index and page_index > 1:
         q["pageIndex"] = page_index
-    q["fields"] = ",".join(cfg["fields"])
+    # GOVERNANCE.md rule 1: name the columns; check_fields raises on a personal one.
+    # Mixed: calling structures are mostly ditches, occasionally wells (#93).
+    q["fields"] = ",".join(personal_info.check_fields(cfg["fields"], mixed=True))
     return f"{cfg['base_url'].rstrip('/')}/{endpoint}?{urlencode(q, safe=',')}"
 
 

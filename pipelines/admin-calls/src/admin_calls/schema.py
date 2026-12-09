@@ -71,6 +71,7 @@ CALL_COLUMNS = [
     "location_stream_mile",
     "location_latitude",
     "location_longitude",
+    "coord_precision_deg",      # 0.01 when the calling structure is a well (rounded, #93 rule 3)
     "priority_wdid",            # WDID of the structure holding the calling right
     "priority_structure_name",
     "priority_admin_number",    # DWR administration number of the calling right (seniority)
@@ -104,23 +105,40 @@ SOURCE_SLUGS = ("dwr_calls_historical", "dwr_calls_active")
 STRUCTURE_NAME_COLUMNS = ("location_structure_name", "priority_structure_name",
                           "bounding_structure_name")
 
-#: Personal-information rule (#93): a well's structure name is often its owner's
-#: name, while ditch, canal and reservoir names are public landmarks. The call record
-#: carries no structure type, so a name containing the word WELL is blanked (the WDID
-#: stays). "WELLS NORTH D" or "BAGWELL D" do not match; "SMITH WELL" does.
+#: Personal-information rule (#93, GOVERNANCE.md rules 2–3): a well's structure name
+#: is often its owner's name, while ditch, canal and reservoir names are public
+#: landmarks. The call record carries no ``structureType``, so a structure whose name
+#: contains the word WELL is treated as a well: its name is blanked (the WDID stays)
+#: and, for the calling structure, its coordinates are rounded to 0.01 degree.
+#: "WELLS NORTH D" or "BAGWELL D" do not match; "SMITH WELL" does.
 WELL_NAME = re.compile(r"\bWELL\b", re.IGNORECASE)
 
 _DATE = r"^\d{4}-\d{2}-\d{2}$"
 _WDID = r"^\d{7}$"
 
 
+def is_well_name(names: pd.Series) -> pd.Series:
+    """True where a structure name contains the word WELL."""
+    return names.astype("string").str.contains(WELL_NAME, na=False).astype(bool)
+
+
 def redact_well_names(df: pd.DataFrame) -> pd.DataFrame:
-    """Return a copy with well-like structure names blanked (#93); WDIDs are kept."""
+    """Apply the #93 rule to call rows; returns a copy.
+
+    The calling structure's coordinates are rounded to 0.01 degree on well rows, with
+    ``coord_precision_deg`` = 0.01 there and blank elsewhere
+    (``co_pipeline_core.personal_info.generalize_coords``); then every well-like
+    structure name is blanked. WDIDs are kept."""
+    from co_pipeline_core import personal_info
+
     out = df.copy()
+    if {"location_latitude", "location_longitude"} <= set(out.columns):
+        well = is_well_name(out["location_structure_name"])
+        out = personal_info.generalize_coords(out, lat="location_latitude",
+                                              lon="location_longitude", exempt=~well)
     for col in STRUCTURE_NAME_COLUMNS:
         if col in out.columns:
-            hit = out[col].astype("string").str.contains(WELL_NAME, na=False)
-            out.loc[hit, col] = pd.NA
+            out.loc[is_well_name(out[col]), col] = pd.NA
     return out
 
 
@@ -140,6 +158,7 @@ if _HAVE_PANDERA:
         location_stream_mile: Series[float] = pa.Field(nullable=True)
         location_latitude: Series[float] = pa.Field(ge=36.5, le=41.5, nullable=True)
         location_longitude: Series[float] = pa.Field(ge=-109.5, le=-101.5, nullable=True)
+        coord_precision_deg: Series[float] = pa.Field(isin=[0.01], nullable=True)
         priority_wdid: Series[str] = pa.Field(str_matches=_WDID, nullable=True)
         priority_structure_name: Series[str] = pa.Field(nullable=True)
         priority_admin_number: Series[float] = pa.Field(gt=0, nullable=True)
