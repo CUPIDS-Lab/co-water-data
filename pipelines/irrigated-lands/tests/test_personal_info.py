@@ -1,0 +1,43 @@
+"""GOVERNANCE.md §Personal information in public agency records, rule 6 (#93), from
+pipelines/_core/templates/test_personal_info.py. A geodatabase can't select columns,
+so the zip is read outside the repository for the configured columns only (rule 1);
+PARCEL_ID and MASTER_ID (parcel identifiers) and the well layers' WELL_NAME are never
+read. No row is a well and no table carries coordinates, so the coordinate rule does
+not apply."""
+from pathlib import Path
+
+import pandas as pd
+from co_pipeline_core import personal_info
+
+from irrigated_lands import fetch, parsers, schema, sources
+
+FETCH_FIELDS = [sources.columns()]
+MIXED = False
+
+
+def test_fetch_column_lists_are_person_free():
+    for fields in FETCH_FIELDS:
+        personal_info.check_fields(fields, mixed=MIXED)
+        assert not set(parsers.PARCEL_IDS) & set(fields)
+
+
+def test_processed_schema_is_person_free(demo_frames):
+    for table in schema.TABLES:
+        personal_info.check_fields(schema.COLUMNS[table], mixed=MIXED)
+        personal_info.check_fields(demo_frames[table].columns, mixed=MIXED)
+
+
+def test_no_zip_is_written_under_data(demo_frames, sandbox):
+    assert not list(sandbox["DATA"].rglob("*.zip"))
+    assert {p.name for p in sandbox["PARCELS_DIR"].iterdir()} == {
+        "div1.csv", "div2.csv", "republican.csv"}
+    assert fetch.read_manifest()["div1"]["fields_not_read"]["PARCEL_ID"]
+
+
+def test_committed_snapshots_are_person_free():
+    snap_dir = Path(__file__).resolve().parents[1] / "data" / "processed" / "snapshots"
+    for prefix, table in (("gis_archive_", "gis_archive"), ("irrigated_acres_", "irrigated_acres")):
+        for path in snap_dir.glob(f"{prefix}*.csv"):
+            header = pd.read_csv(path, nrows=0).columns
+            assert list(header) == schema.COLUMNS[table], path.name
+            personal_info.check_fields(header, mixed=MIXED)

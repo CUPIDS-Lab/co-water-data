@@ -1,0 +1,32 @@
+# Generated pipeline outputs — reproducible from the source; keep dirs via .gitkeep.
+data/original/*
+data/processed/*
+# ...except the dated archive-record and acreage snapshots (#103): append-only and NOT
+# reproducible later (DWR replaces the geodatabases in place), so they are committed.
+!data/processed/snapshots/
+data/audit/*
+!data/**/.gitkeep
+
+# data/lookups/sources.yaml IS tracked (data/lookups/ is not ignored).
+
+# Dataverse deposit record (per-environment pid/URL of the draft; not committed).
+dataverse/.dataverse-deposit.json
+
+# Secrets (this pipeline needs no key, but never commit one)
+# The upstream zips are never written here (they hold well-owner names); belt and braces:
+*.zip
+!tests/fixtures/gis/*.zip
+dwr_api.json
+*.api.json
+
+# Caches / build
+*.requests-cache.sqlite*
+.requests-cache.sqlite*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.part
