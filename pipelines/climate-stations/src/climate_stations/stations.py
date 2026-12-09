@@ -11,12 +11,18 @@ import" — see AGENTS.md).
 ``dataSource`` (NOAA / CoCoRaHS / NRCS / CoAgMet / NCWCD); ``site_id_network`` is
 the network-native id (GHCN ``siteId``), the join key for the SNOTEL / GHCN
 crosswalk (relates to snowpack issue #11).
+
+``station_dimension`` is the published form of the seed (``data/processed/stations.csv``):
+the seed plus ``division_name`` / ``water_district_name``, joined from the shared DWR
+reference lookups (``co_pipeline_core.reference``, #94/#122) rather than a local code
+list. A station with a blank or ``0`` division / district stays unassigned (blank name).
 """
 from __future__ import annotations
 
 from urllib.parse import urlencode
 
 import pandas as pd
+from co_pipeline_core import reference
 
 from climate_stations import config
 
@@ -25,6 +31,45 @@ STATION_COLUMNS = [
     "division", "water_district", "county", "latitude", "longitude",
     "start_date", "end_date", "notes",
 ]
+
+#: The published station dimension: the seed plus the reference names (#122).
+DIMENSION_COLUMNS = [
+    *STATION_COLUMNS[:7], "division_name", "water_district_name", *STATION_COLUMNS[7:],
+]
+
+
+def with_reference_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Add ``division_name`` and ``water_district_name`` from the DWR reference lookups.
+
+    ``division`` joins ``waterdivision`` and ``water_district`` joins ``waterdistrict``
+    (district numbers are unique statewide). Blank or ``0`` codes, and codes the
+    reference does not know, get a blank name. Returns a copy in ``DIMENSION_COLUMNS``
+    order (columns the frame lacks are skipped)."""
+    out = df.copy()
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    division = pd.to_numeric(out["division"], errors="coerce").astype("Int64")
+    district = pd.to_numeric(out["water_district"], errors="coerce").astype("Int64")
+    out["division_name"] = division.map(dict(zip(div["division"], div["divisionName"],
+                                                 strict=True))).astype("string")
+    out["water_district_name"] = district.map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out[[c for c in DIMENSION_COLUMNS if c in out.columns]]
+
+
+def station_dimension(seed_csv=None) -> pd.DataFrame:
+    """The committed seed with reference names: the published ``stations.csv``."""
+    seed = pd.read_csv(seed_csv or config.STATIONS_CSV, dtype=str, keep_default_na=False)
+    return with_reference_names(seed.replace("", pd.NA))
+
+
+def write_station_dimension(out=None) -> pd.DataFrame:
+    """Write ``data/processed/stations.csv`` (the deliverable's station table)."""
+    df = station_dimension()
+    path = out or config.STATIONS_PROCESSED_CSV
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(path, index=False, lineterminator="\n")
+    return df
 
 
 def climate_stations_url(county: str | None = None, water_district: str | None = None,

@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — DWR reference names: joined at publish, in each table's own column style (#122)
+
+- **Context:** #122 asks the DWR pipelines to carry division and district names from the shared reference lookups (#94, `co_pipeline_core.reference`) instead of bare codes or vendored code lists. Structures, telemetry, dam safety, water supply indices and irrigated lands already do. Climate stations, streamflow, reservoir storage, water rights, well permits, groundwater and admin calls publish codes only. Some keep their station attributes in a committed seed (`climate-stations/data/lookups/stations.csv`), which changes only by regeneration.
+- **Decision:** (1) Join names when the published table is built, through `reference.load("waterdivision")` and `reference.load("waterdistrict")` (district numbers are unique statewide, so a district joins on its number alone); never edit a seed to add them. Where a pipeline keeps station attributes in a seed, publish a station table in `data/processed/` (seed + names). (2) Name the new columns in the table's own style: `divisionName` / `waterDistrictName` in tables that keep DWR's camelCase, `division_name` / `water_district_name` in snake_case tables. (3) A blank, `0` or unknown code gets a blank name, not a guess. (4) One PR per pipeline; each pipeline's tests join against `co_pipeline_core.reference`, not a local copy.
+- **Why:** names change rarely but do change; a single reference copy keeps every pipeline in step and makes the change one regeneration. Mixed column styles inside one table would be harder to read than a style that differs between pipelines.
+- **Consequences:** a consumer can filter by basin name without a lookup. Rebuilding a pipeline's processed output picks up any rename in the reference tables.
+
 ## 2026-12-09 — Groundwater: one pipeline, monitoring networks keep coordinates, two-year monthly window (#98)
 
 - **Context:** #98 asks for DWR's monitoring wells, their level history and the geophysical logs. DWR serves them as four REST endpoints: water-level wells (23,000), measurements, geophysical-log wells (about 6,100) and aquifer picks. The full well records carry `wellName` (often an owner's surname), `contact`, PLSS section and quarters, footage from section lines spelled `coordinatesNs`… and a `locationNumber` / `locnum` string that encodes the section and quarters. Measurements and picks can be filtered only by `wellId` or by a `modified` date within the last two years.
