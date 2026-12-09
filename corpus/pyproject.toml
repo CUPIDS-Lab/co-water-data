@@ -8,6 +8,7 @@ license = { text = "MIT" }
 authors = [{ name = "CUPIDS Lab" }]
 dependencies = [
     "co-pipeline-core",          # shared provenance helpers - path dep, see [tool.uv.sources]
+    "co-catalog-tools",          # the Stage-A URL matcher (tools/catalog, #130) - path dep
     "pandas>=2.2",
     "pandera[pandas]>=0.20",
     "pyyaml>=6.0",
@@ -33,7 +34,7 @@ build-backend = "hatchling.build"
 packages = ["src/cejcorpus"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "../pipelines/_core/src"]
+pythonpath = ["src", "../pipelines/_core/src", "../tools/catalog"]
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -42,3 +43,4 @@ src = ["src"]
 
 [tool.uv.sources]
 co-pipeline-core = { path = "../pipelines/_core", editable = true }
+co-catalog-tools = { path = "../tools/catalog", editable = true }

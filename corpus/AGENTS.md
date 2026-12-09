@@ -18,6 +18,10 @@ and `context/methodology.md`.
 - **The catalog is read-only.** `dictionary.from_catalog` reads
   the newest dated catalog vintage
   (`docs/planning/colorado_environmental_data_sources.<YYYY-MM-DD>.json`); it never edits it.
+- **One URL matcher.** Host canonicalization, rule matching, specificity, the umbrella-host
+  list and the choice of the newest vintage come from `catalog_match` in `tools/catalog/`
+  (path dependency `co-catalog-tools`, #130). Change them there, not in `cejcorpus`;
+  `tools/catalog/match_cases.json` holds the URL cases both test suites run.
 
 ## Conventions
 
