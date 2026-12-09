@@ -21,7 +21,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.2", "ruff>=0.5", "jupytext>=1.16", "nbstripout>=0.8"]
-publish = ["pyDataverse>=0.3"]                         # Dataverse deposit kit
 
 [build-system]
 requires = ["hatchling"]
