@@ -45,7 +45,8 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 | `src/reservoir/config.py` | Paths, HTTP defaults, `get_sources()`, reads `lookups/sources.yaml`. |
 | `src/reservoir/fetch.py` | Idempotent downloader (requests-cache + tenacity); RISE pagination; throttled progress reporting; writes `data/original/`. |
 | `src/reservoir/parsers/*.py` | Per-source response → tidy long (`dwr_cdss`, `reclamation_rise`, `northern_water`). |
-| `src/reservoir/clean.py` | Orchestrator: ingest all → concat → validate → write CSV + provenance. |
+| `src/reservoir/clean.py` | Orchestrator: ingest all → concat → screen → validate → write CSV + provenance. |
+| `src/reservoir/screen.py` | Plausibility screen: removes impossible values before the CSV is written; lists them in `data/audit/screened_out.csv` (#40). |
 | `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile`. |
 | `src/reservoir/stations.py` | Reservoir enumeration: build each source's catalog/station-list URL + parse it into the seed (`merge_into_seed`). |
 | `src/reservoir/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
@@ -93,6 +94,14 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 - **Concepts carry caveats.** `data/lookups/concepts.yaml` — especially the
   **vertical-datum** caveat on elevation and the **capacity-baseline** caveat on
   storage. Comparing across sources without them produces misinformation.
+- **Impossible values are screened out, not corrected.** `screen.screen` runs on the
+  combined frame inside `clean.run`: negative storage or release, elevations outside
+  3,000-12,500 ft, and elevations far from their own series (a 200 ft jump from the
+  31-day rolling median, or 1,000 ft from the series median) are removed from the CSV
+  and listed with their rule in `data/audit/screened_out.csv`
+  (counts in `screen_summary.json` and `summary-latest.md`). Many CDSS stations report
+  a **gage height** under `ELEV`; those values fall below 3,000 ft and are screened out,
+  so `elevation_ft` always means feet above sea level. See the decision log (2026-12-09).
 - **Errors durable, not fatal.** A failed parse appends to
   `data/audit/extraction_errors.json`; the run continues. `clean.run(fail_on_empty=True)`
   turns a zero-row result (silent regression) into a hard error.
@@ -103,7 +112,7 @@ All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,nor
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
 schema + composite-key uniqueness, and the enumeration helpers
-(`test_stations.py`). 35 tests; the suite runs offline with no network.
+(`test_stations.py`), and the plausibility screen (`test_screen.py`). 40 tests; the suite runs offline with no network.
 
 ## Known limitations
 
