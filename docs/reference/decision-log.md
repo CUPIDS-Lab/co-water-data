@@ -2,6 +2,17 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
+
+- **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.
+- **Decision (maintainer, 2026-12-09):** the vintages move to `catalog/vintages/` and the code to `catalog/`, so the catalog and its checks live in one top-level folder. `context/` moves to `docs/context/`. Each move is a separate PR, made with `git mv` so history follows. No stub files are left at the old paths.
+- **Why:** one folder per thing a reader looks for: the data pipelines in `pipelines/`, the catalog in `catalog/`, and documents in `docs/`. A vintage moved is not a vintage edited: its bytes are unchanged (sha256 checked), so the never-edit rule holds.
+- **Consequences:**
+  - Code finds the newest vintage in `catalog/vintages/` (`catalog_match.latest_catalog_path()`); `catalog-ci` triggers on `catalog/**`.
+  - Links to the old paths from issues and outside documents break; git history keeps them (`git log --follow`).
+  - Dated records keep the old paths: audits, earlier changelog and decision-log entries, and each vintage's `previous_vintage.file`, which records where the previous file was when it was written.
+  - `audits/` moves to `docs/audits/` later, in its own PR, once the agents writing into it have finished.
+
 ## 2026-12-09 — Reservoir: publish CDSS stage reported under ELEV as `gage_height_ft` (#133)
 
 - **Context:** 34 of 77 DWR stations with an `ELEV` series report a gage height (stage on a local datum, about -100 to +350 ft) for their whole record, and 17 more for part of it (Cheesman until 2012-09-11). The #40 screen removed every `ELEV` value below 3,000 ft: about 311,000 rows on the complete keyed build, and all the data of two reservoirs (Pomona, Spring Creek). CDSS metadata (`telemetrystationdatatypes`) gives no datum, and some stations also carry a separate `GAGE_HT` parameter.

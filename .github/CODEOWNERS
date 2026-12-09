@@ -14,7 +14,7 @@
 *                           @brianckeegan
 
 # Data lives with the data engineer: the immutable source catalog, schema.
-/data/                      @brianckeegan
+/catalog/                   @brianckeegan   # -> data-engineer
 /docs/reference/DATA-DICTIONARY.md   @brianckeegan   # -> subject-matter expert
 
 # Liberation pipelines are the engineer's + developer's shared ground.
