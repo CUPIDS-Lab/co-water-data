@@ -1,4 +1,4 @@
-"""End to end, offline: fixture geodatabases -> three validated tables -> audit."""
+"""End to end, offline: fixture geodatabases and REST pages -> five validated tables -> audit."""
 import json
 
 import pandas as pd
@@ -11,7 +11,11 @@ def test_demo_run_builds_every_table(demo_frames):
         assert list(demo_frames[t].columns) == schema.COLUMNS[t]
         assert (demo_frames[t]["run_id"] != "").all()
     prov = pd.read_csv(config.PROVENANCE_CSV)
-    assert set(prov["source"]) == {"div1", "div2", "republican"}
+    rest = prov[prov["source"].str.startswith("rest_")]
+    assert set(prov["source"]) - set(rest["source"]) == {"div1", "div2", "republican"}
+    # one record per district pulled, the 39 without a fixture as zero records (404)
+    assert len(rest) == 41
+    assert rest["extraction_notes"].str.contains("HTTP 404").sum() == 39
     assert (prov["extraction_quality"] == "clean").all()
     assert not config.SNAPSHOTS.exists() or not list(config.SNAPSHOTS.glob("*.csv"))
 

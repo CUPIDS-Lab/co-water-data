@@ -1,0 +1,52 @@
+{
+ "PageNumber": 1,
+ "PageCount": 1,
+ "ResultCount": 4,
+ "ResultDateTime": "2026-12-09T11:48:14.7394406-07:00",
+ "ResultList": [
+  {
+   "wdid": "0300766",
+   "calYear": 2020,
+   "landUse": "GRASS_PASTURE",
+   "irrigType": "FLOOD",
+   "acresProrated": 43.4401,
+   "acresTotal": 43.4401,
+   "assocSwWdid": "1",
+   "assocGwWdid": "0",
+   "modified": "2026-01-14T17:02:37.913"
+  },
+  {
+   "wdid": "0300766",
+   "calYear": 2020,
+   "landUse": "GRASS_PASTURE",
+   "irrigType": "FLOOD",
+   "acresProrated": 17.8692,
+   "acresTotal": 17.8692,
+   "assocSwWdid": "1",
+   "assocGwWdid": "0",
+   "modified": "2026-01-14T17:02:37.913"
+  },
+  {
+   "wdid": "0300766",
+   "calYear": 2020,
+   "landUse": "GRASS_PASTURE",
+   "irrigType": "FLOOD",
+   "acresProrated": 29.4198,
+   "acresTotal": 29.4198,
+   "assocSwWdid": "1",
+   "assocGwWdid": "0",
+   "modified": "2026-01-14T17:02:37.913"
+  },
+  {
+   "wdid": "0300905",
+   "calYear": 2020,
+   "landUse": "CORN",
+   "irrigType": "FLOOD",
+   "acresProrated": 23.8833,
+   "acresTotal": 47.7666,
+   "assocSwWdid": "2",
+   "assocGwWdid": "0",
+   "modified": "2026-01-14T17:02:37.913"
+  }
+ ]
+}
