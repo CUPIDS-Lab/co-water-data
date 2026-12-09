@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Admin calls: reference labels in the call table, not in the snapshots (#122)
+
+- **Context:** #122 adds DWR division and district names to every DWR pipeline. An admin call names its division but not the calling structure's water district, and the daily snapshots under `data/original/` are append-only files whose columns are fixed.
+- **Decision:** `admin-calls.csv` gains `division_name`, `location_water_district` (the first two digits of `location_wdid`, through `co_pipeline_core.reference.water_district_of_wdid`) and `location_water_district_name`, added in `schema.with_reference_names` at clean time. `ARCHIVE_COLUMNS` does not change.
+- **Why:** the labels are derived from the reference lookups and can be rebuilt at any time, so they belong in the processed table. Adding them to the snapshots would change the columns of a raw, append-only record.
+- **Consequences:** all 36,094 calls in the 2026-12-09 history get a division name and a district name. A district the reference table does not know gets a blank name.
+
 ## 2026-12-09 — Authoritative ID numbers are published, not dropped or hashed (#103, #93)
 
 - **Context:** the #93 rule dropped `parcelId` from every DWR dataset, on the reasoning that a parcel ID joins to county assessor ownership records, and the irrigated-lands pipeline (#103) dropped the geodatabases' `PARCEL_ID` and `MASTER_ID` under it. On #103 the parcel IDs were found to be DWR's own GIS sequence numbers, not assessor numbers; dropping them means a reader cannot follow one field from year to year. Some pipelines also left other agency IDs out of their `fields=` lists as "not needed" (water rights left out `permit`).

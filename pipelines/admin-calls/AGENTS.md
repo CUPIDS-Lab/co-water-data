@@ -25,11 +25,11 @@ uv run python scripts/build_structure_type_seed.py         # regenerate the well
 
 | Path | Responsibility |
 |---|---|
-| `src/admin_calls/schema.py` | `RAW_TO_COLUMN` (DWR → snake_case), `CALL_COLUMNS`, `LONG_COLUMNS` (call table), `ARCHIVE_COLUMNS`, `CALL_TYPES`, the #93 rule (`is_well`, `redact_well_names`: a WDID's `structureType` from the seed decides, `WELL_NAME` only as a fallback; blank well names, round a calling well's coordinates via `co_pipeline_core.personal_info`), pandera `CanonicalCalls`, `admin_number_dates`. |
+| `src/admin_calls/schema.py` | `RAW_TO_COLUMN` (DWR → snake_case), `CALL_COLUMNS`, `LONG_COLUMNS` (parsed frame), `TABLE_COLUMNS` (call table: `LONG_COLUMNS` + the #122 reference labels from `with_reference_names`), `ARCHIVE_COLUMNS` (no reference labels: snapshot columns never change), `CALL_TYPES`, the #93 rule (`is_well`, `redact_well_names`: a WDID's `structureType` from the seed decides, `WELL_NAME` only as a fallback; blank well names, round a calling well's coordinates via `co_pipeline_core.personal_info`), pandera `CanonicalCalls`, `admin_number_dates`. |
 | `src/admin_calls/sources.py` | `Artifact`, `Source`, `DwrCallsHistorical`, `DwrCallsActive`, `build_url` (always `fields=`, never a key). |
 | `src/admin_calls/fetch.py` | The core session (Token header to `dwr.state.co.us` only), `live_get` (cache bypassed, for the archive), retry (not on 403), paging via `pageIndex`, manifest. |
 | `src/admin_calls/parsers/dwr_calls.py` | Response envelope → call frame (types, local dates, `is_active`, well-name rule). One parser for both endpoints. |
-| `src/admin_calls/clean.py` | Ingest both → merge on `call_number` (later `modified` wins; tie → active) → validate → CSV + provenance. |
+| `src/admin_calls/clean.py` | Ingest both → merge on `call_number` (later `modified` wins; tie → active) → add the DWR reference labels (`schema.with_reference_names`, #122) → validate → CSV + provenance. |
 | `src/admin_calls/archive.py` | The daily snapshot: Mountain-time date, exclusive-create write, empty-list snapshot, staging `--out-dir`, `archive_index`, `load_archive`, CLI. |
 | `src/admin_calls/audit.py` | `profile_raw` (core), `audit_processed` (incl. call WDIDs missing from the seed), `calls_per_year`, `active_consistency`, `archive_report` (gaps), `variables_report`. |
 | `src/admin_calls/structure_types.py` | The WDID → `structureType` seed (#157): build from `structures` records, `batch_urls`, `write_seed`, `load`, `unseeded_wdids`. |

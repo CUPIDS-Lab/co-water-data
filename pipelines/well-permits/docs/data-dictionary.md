@@ -19,6 +19,8 @@ Source: DWR REST `wellpermits/wellpermit` (<https://dwr.state.co.us/Rest/GET/Hel
 | `permitCategoryDescr` | text | Permit category (Residential, General Purpose, Monitoring/Observation, Final Permit, Geoexchange System Loop Fields, ...) |
 | `division` | integer | DWR water division 1–7; blank for about 2,700 records |
 | `waterDistrict` | integer | DWR water district |
+| `divisionName` | text | DWR's name for `division` (`divisionName` in the shared reference table `waterdivision`, read through `co_pipeline_core.reference`, #122). Derived; blank when `division` is blank. |
+| `waterDistrictName` | text | DWR's name for `waterDistrict` (`waterDistrictName` in `waterdistrict`; district numbers are unique statewide). Derived; blank for a blank, `0` or unknown code. |
 | `county` | text | County |
 | `designatedBasinName` | text | Designated ground water basin (Eastern Plains), if any |
 | `managementDistrictName` | text | Ground water management district within a designated basin, if any |
@@ -63,6 +65,7 @@ Source: Socrata `4rcf-bncv` on data.colorado.gov (<https://data.colorado.gov/d/4
 | `designated_basin`, `management_district` | text | Designated basin and management district |
 | `date_issued`, `date_amended` | date | Issued and last amended |
 | `div`, `wd` | integer | Water division and water district |
+| `division_name`, `water_district_name` | text | DWR's names for `div` and `wd`, from the same reference tables (#122). Derived; blank for a blank, `0` or unknown code. |
 | `county`, `pm`, `township`, `range` | text | County and PLSS township/range |
 | `location_accuracy` | text | How the (unpublished) location was determined |
 | `priority_date` | date | Priority date of the right |

@@ -29,7 +29,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 | `src/groundwater/sources.py` | Person-free column lists; URL builder; `discover` (monthly) and `discover_history` (per well) |
 | `src/groundwater/fetch.py` | The only writer to `data/original/<source>/<vintage>/`; page walking; 404 = no records; 403 retried; URLs recorded in `_urls.json`; errors to `data/audit/fetch_errors.json` |
 | `src/groundwater/parsers/dwr_rest.py` | Page → typed frame with exactly the fetch columns; local measurement dates |
-| `src/groundwater/clean.py` | Latest row per key, coordinate rounding with the network exception, stamps, validation, CSVs + `provenance.csv` |
+| `src/groundwater/clean.py` | Latest row per key, DWR division / district names on the two well tables (`with_reference_names`, from `co_pipeline_core.reference`, #122), coordinate rounding with the network exception, stamps, validation, CSVs + `provenance.csv` |
 | `src/groundwater/schema.py` | Published column lists and pandera contracts |
 | `src/groundwater/audit.py` | Summary with the personal-information checks, coverage, sources, networks, join-key counts |
 | `src/groundwater/pipeline.py` | CLI |
