@@ -9,6 +9,13 @@ A running, dated record of design and data decisions and *why* they were made �
 - **Why:** a field nobody keeps current misleads more than it helps, and the milestone and `blocking` label already carry what the board needs to sort by.
 - **Consequences:** a maintainer deletes the three fields from the Project board in the web UI (the sync never touched them). Supersedes the 2026-06-23 "Cut label clutter" entry's field half; its label half stands.
 
+## 2026-12-09 — Reservoir seed: DWR codes out of `basin` (#122)
+
+- **Context:** `pipelines/reservoir-storage/data/lookups/reservoirs.csv` had one `basin` column holding a water-district number on 111 DWR rows, a hand-entered basin name on 7 DWR rows, and a basin name on every RISE row. The seed builder sent the CDSS key as an `apiKey` URL parameter and requested the telemetry catalog without `fields=`.
+- **Decision:** add `division` and `water_district` to the seed for DWR rows, filled from the CDSS telemetrystation record, and blank a numeric `basin`. `basin` now holds only a basin name. The builder gains `--codes-only`, which fills just those columns from one CDSS call, and was run that way. It now sends the key in the `Token` header and names its columns with `fields=`. The published `data/processed/reservoirs.csv` adds the names through `co_pipeline_core.reference`; there a DWR row without codes falls back to `reference.water_district_of_wdid` on a WDID id.
+- **Why:** a column with two meanings can't be filtered or joined safely. On all 118 DWR rows the old number equalled DWR's `waterDistrict`, so nothing was lost. `--codes-only` keeps this change from also moving every row's period of record and RISE coordinates. Those columns update on the next full metadata refresh.
+- **Consequences:** a consumer who read `basin` as a district number on DWR rows must use `water_district`. The 7 hand-entered DWR basin names are kept as they are. The 8 DWR ids that are WDIDs all agree with their `water_district`, and a test checks this.
+
 ## 2026-12-09 — Streamflow seed regenerated for DWR division and district (#122)
 
 - **Context:** #122 asks streamflow to carry DWR's `division` / `waterDistrict` for its DWR stations. The CDSS `surfacewaterstations` record has both; the seed builder dropped them, and it requested the catalogs without `fields=`.

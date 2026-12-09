@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pandas as pd
+from co_pipeline_core import reference
 
 from water_rights import config
 
@@ -54,11 +55,11 @@ class Artifact:
 
 def partitions(divisions: list[int] | None = None,
                water_districts: list[int] | None = None) -> list[tuple[str, int]]:
-    """``[("waterDistrict", 6), ...]`` if districts are given, else divisions (default all 7)."""
+    """``[("waterDistrict", 6), ...]`` if districts are given, else divisions (default:
+    every division in the shared DWR reference table, #122)."""
     if water_districts:
         return [("waterDistrict", int(d)) for d in water_districts]
-    cfg = config.load_sources_config()["common"]
-    divs = divisions or sorted(int(d) for d in cfg["divisions"])
+    divs = divisions or sorted(int(d) for d in reference.load("waterdivision")["division"])
     return [("division", int(d)) for d in divs]
 
 
