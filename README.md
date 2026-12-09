@@ -2,7 +2,7 @@
 
 Colorado's water data is scattered across state and federal websites, and some of it is disappearing. This project collects it into clean, documented tables and keeps them up to date every month. Every number keeps a record of exactly where it came from, so anyone can check it against the original.
 
-It also keeps a **catalog of 61 Colorado environmental data sources**, each rated for how likely it is to disappear or end up behind a login or paywall. So far, 59 of the 61 are at some risk, 4 are already gone or slated to go (EPA's EJScreen, EPA greenhouse-gas reporting, USGS's old water-data service, CSU's unmaintained Anemometer Loan Program wind data), and 20 are partly or fully behind logins, paywalls or records requests.
+It also keeps a **catalog of 57 Colorado environmental data sources**, each rated for how likely it is to disappear or end up behind a login or paywall. So far, 55 of the 57 are at some risk, 3 are already gone or slated to go (EPA's EJScreen, EPA greenhouse-gas reporting, USGS's old water-data service), and 21 are partly or fully behind logins, paywalls or records requests.
 
 A CUPIDS Lab (CU Public Interest Data Science Lab) project. New to the acronyms? Every one used here (DWR, CDSS, SWE, …) is spelled out in the [glossary](docs/reference/GLOSSARY.md).
 
@@ -30,7 +30,7 @@ flowchart LR
   T --> D["Harvard Dataverse<br/>(planned, with DOIs)"]
   subgraph Research["Research layer"]
     direction LR
-    K["Source catalog<br/>61 sources, risk-rated"] --> N["News-citation study<br/>(planned)"]
+    K["Source catalog<br/>57 sources, risk-rated"] --> N["News-citation study<br/>(planned)"]
   end
   C ~~~ K
 ```
