@@ -1,0 +1,31 @@
+# Survey notes — groundwater (checked 2026-12-09)
+
+What the DWR REST groundwater endpoints return, established with light probing. Every probe named its columns with `fields=`, except the help pages, which list column names without data.
+
+## `groundwater/waterlevels/wells`
+
+- **Filter required:** `wellId`, `division`, `waterDistrict`, `county`, `designatedBasin`, `managementDistrict`, `publicationName`, `modified` or `locationSearch`.
+- **23,000 wells**, 3 without coordinates. Division 1 holds 13,432; every division fits one 50,000-row page.
+- **`fields=` works**, and unknown names are ignored silently (`designatedBasinName` is not a column here; it is `designatedBasin`). The parser therefore reindexes to the expected list rather than trusting the response.
+- **Personal and precise-location columns in the full record:** `wellName` (often a surname), `contact` ("person(s) or entity associated with the well"), `section`, `q160`/`q40`/`q10`, `coordinatesNs`/`coordinatesEw` and directions (spelled differently from the permits' `coordsNs`), and `locationNumber` (the Bureau of Reclamation location string, which encodes the section and quarters). This PR adds the footage spellings and `locationNumber`/`locnum` to the GOVERNANCE.md rule-2 table and to `co_pipeline_core.personal_info`.
+- **`measurementBy`** holds agencies only (all wells): USGS 19,514 · DWR 3,305 · Thornton 90 · CSU 71 · SPDSS 18 · CCWCD 1 · RGWCD 1. **`dataSource`** has 25 values: agencies (USGS 15,966, DWR 2,292, RGWCD 15, ...) and report citations (`USGS 2004a` 3,954, `CCWCD 2005`, `CSU 2005`, `Smith 1964`, ...). No person's name as a data subject, so both are kept.
+- **`publicationName`** is set for 1,813 wells: the DWR basin water-level publications (NORTHERN HIGH PLAINS, DENVER BASIN, LOWER SOUTH PLATTE ALLUVIUM, CSU SUPPLEMENTAL NETWORK, WEST SLOPE, ...). These are the wells DWR itself publishes as monitoring networks; they are the monitoring-network exception for coordinates.
+
+## `groundwater/waterlevels/wellmeasurements`
+
+- **Only `wellId` or `modified` can filter it** (`division` is rejected), and **`min-modified` must be within the last two years** (`01/01/2020` → "must be within the last two years for this search").
+- Rows modified since 2024-12-19: about 53,000. The response time depends on the window, not the page size: the two-year window, asked 10 or 1,000 rows at a time, often didn't return within two minutes (once, 10,000 rows of three columns came back in 31 s), while a 30-day window (`min-modified` + `max-modified`, 686 rows for November 2026) returned in 2 s. The monthly run therefore asks 25 windows of 30 days.
+- Full history therefore costs one request per well: about 23,000 requests, beyond the anonymous 1,000 a day.
+- `measurementDate` comes with a local offset (`1983-05-26T00:00:00-06:00`); the parser keeps the local date.
+
+## `groundwater/geophysicallogs/wells`
+
+- Same filters as the wells endpoint (division works). About 6,100 wells, most in divisions 1 and 2 (division 2: 934; division 7: 1). `logType` is a comma-delimited code list (`,SP,R,C,`). Location columns `coordsns`/`coordsew`, `locnum`, `section`/quarters, and `wellName`, are left out.
+
+## `groundwater/geophysicallogs/geoplogpicks`
+
+- Only `wellId` or `modified` (two-year limit), like measurements. 286 picks modified since 2025-01-01. Carries a free-text `comment`, not fetched.
+
+## Anonymous limits
+
+1,000 calls and 600,000 rows a day per IP, shared with every other process on that IP; 403 `"Error: Exceeded Daily Data Limit"` when hit. A large page (division 1 wells is 12 MB of JSON) can take minutes to arrive. A 50,000-row two-year `wellmeasurements` page did not arrive within 25 minutes.

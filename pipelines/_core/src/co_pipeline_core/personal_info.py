@@ -81,7 +81,8 @@ ALWAYS_DROP: frozenset[str] = frozenset({
 WELL_ROW_DROP: frozenset[str] = frozenset({
     "structureName", "waterRightName",
     "utmX", "utmY", "coordsNs", "coordsNsDir", "coordsEw", "coordsEwDir",
-    "section", "q160", "q40", "q10",
+    "coordinatesNs", "coordinatesNsDir", "coordinatesEw", "coordinatesEwDir",
+    "section", "q160", "q40", "q10", "locationNumber", "locnum",
 })
 
 #: Kept but generalized to :data:`PRECISION_DEG` on well rows (rule 3).

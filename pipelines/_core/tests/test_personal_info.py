@@ -22,7 +22,8 @@ def test_check_fields_rejects_dropped_columns_in_any_spelling():
     ok = "receipt,permit,latitude,longitude,county,driller,drillerLic"
     assert pi.check_fields(ok) == ok.split(",")
     for bad in (["receipt", "contactName"], ["permit", "parcel_id"], ["CONTACT_ADDRESS"],
-                ["physicalWhatever"], ["wellId", "wellName"], ["utmX"], ["section"]):
+                ["physicalWhatever"], ["wellId", "wellName"], ["utmX"], ["section"],
+                ["coordinatesNsDir"], ["locationNumber"], ["locnum"]):
         with pytest.raises(pi.PersonalInfoError):
             pi.check_fields(bad)
     # a prefix match that is not personal: a dam's condition (#101)

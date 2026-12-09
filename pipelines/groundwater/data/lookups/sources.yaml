@@ -1,0 +1,21 @@
+# Non-secret source configuration for the groundwater pipeline (#98).
+# Column lists are NOT here: they live in src/groundwater/sources.py, where
+# tests/test_personal_info.py checks them against GOVERNANCE.md rule 2.
+base_url: https://dwr.state.co.us/Rest/GET/api/v2/groundwater/
+page_size: 50000
+# Measurement rows are slow to serve: a 50,000-row page outlasted a 25-minute
+# timeout on 2026-12-09.
+page_sizes:
+  levels: 10000
+divisions: [1, 2, 3, 4, 5, 6, 7]
+# wellmeasurements and geoplogpicks accept only wellId or a modified date, and
+# min-modified must be within the last two years (checked 2026-12-09).
+recent_days: 720
+# ...asked one window at a time: a 30-day window answers in seconds, the whole
+# two years in minutes or not at all (checked 2026-12-09).
+window_days: 30
+endpoints:
+  wells: waterlevels/wells/
+  levels: waterlevels/wellmeasurements/
+  log_wells: geophysicallogs/wells/
+  picks: geophysicallogs/geoplogpicks/
