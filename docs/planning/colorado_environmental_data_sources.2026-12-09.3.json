@@ -68,21 +68,19 @@
     "archive_snapshots": "Internet Archive Wayback captures of the source's pages and Colorado extracts: {url, archive_url, captured (UTC), role: baseline (last capture before 2025-01-20, the End-of-Term 2024 window) | pre_removal (last capture before the page was taken down) | latest (newest capture when checked), method: existing_capture | save_page_now, checked}."
   },
   "data_integrity_caveat": "CORRECTED 2026-12-09 (#75): the 2026-06-17 vintage called NREL's rename to the 'National Laboratory of the Rockies (NLR)' at nlr.gov spurious and quarantined the domain (#3). That was wrong. DOE renamed NREL the National Laboratory of the Rockies on 2025-12-01 (https://www.energy.gov/eere/articles/energy-department-renames-nrel-national-lab-rockies). NREL and NLR are one institution under two names; both nrel.gov and nlr.gov are valid hosts and both map to wind-fed-nrel-wtk. Verify provenance claims against the primary source, not against expectation.",
-  "source_count": 61,
+  "source_count": 57,
   "changelog": [
     {
       "vintage": "2026-12-09.3",
       "schema_version": "1.2",
       "issues": [
         "#159",
-        "#2",
-        "#85"
+        "#2"
       ],
       "changes": [
         "#159: new record water-fed-noaa-ncei (NOAA NCEI: Climate Data Online, GHCN-Daily, Climate at a Glance, Billion-Dollar Disasters), themes water and fire; no climate theme added (decision log). The 10 NCEI Wayback captures moved from uncatalogued_archive_snapshots (now empty) to the record, plus 3 more (Climate at a Glance baseline and latest; the Billion-Dollar archive landing page).",
-        "#2: the last two needs_followup records verified and narrowed to what was confirmed: wind-local-met-towers (NLR Flatirons M2 on MIDC; NCAR Foothills/Mesa Lab stations and the EOL archive; Xcel triaged) and minerals-local-county-gis (now Weld County's WOGLA oil and gas layer). Every record is now verified.",
-        "#85: new verified local records fire-local-douglas-county, wind-local-csu-alp, minerals-local-garfield-county and landuse-local-mesa-county. Local fire, minerals and wind now each have at least 2 verified records; the county-portal, watershed-coalition, conservancy-district and tribal-data gaps are triaged in the decision log.",
-        "source_count 56 -> 61."
+        "#2: wind-local-met-towers verified and narrowed to what was confirmed (NLR Flatirons Campus M2 on MIDC; NCAR Foothills/Mesa Lab stations and the EOL archive; Xcel triaged). minerals-local-county-gis stays needs_followup: out of scope after the 2026-12-09 scope change to water supply, weather and water governance.",
+        "source_count 56 -> 57."
       ]
     },
     {
@@ -1273,64 +1271,6 @@
       "verification_note": "Verified 2026-12-09 (#2): cfri.colostate.edu answers 200. The county OEM/CWPP datasets this record groups are not yet enumerated (thin cell, #85)."
     },
     {
-      "id": "fire-local-douglas-county",
-      "name": "Douglas County wildfire GIS layers: Wildfire Hazard Overlay District, Sheriff's Office fire perimeters, wildfire mitigation program",
-      "agency": "Douglas County, Colorado (GIS Services; Sheriff's Office Emergency Operations Center; Building Division)",
-      "tier": "local_regional",
-      "themes": [
-        "fire",
-        "land_use"
-      ],
-      "granularity": "Overlay-district polygons; fire-perimeter polygons; mitigation project areas",
-      "temporal_coverage": "Current; fire perimeters only while an event is active (the layer was empty on 2026-12-09)",
-      "access_method": [
-        "Dougco Hub open data portal",
-        "ArcGIS REST feature services"
-      ],
-      "formats": [
-        "ArcGIS REST (JSON)",
-        "GeoJSON",
-        "CSV",
-        "shapefile"
-      ],
-      "license": "Not stated on the Dougco Hub or in the layers' metadata (verify)",
-      "license_class": "verify",
-      "update_cadence": "Fire perimeters as needed during events; overlay and program layers irregular",
-      "auth": "none",
-      "rate_limit": null,
-      "links": {
-        "landing_page": "https://www.douglasco.gov/budget/open-data/",
-        "api": "https://services.arcgis.com/seTexOicoRXDvRsJ/arcgis/rest/services/WILDFIRE_HAZARD_OVERLAY_DIST_View/FeatureServer",
-        "download": "https://dcdata-dougco.opendata.arcgis.com/",
-        "notes_url": "https://www.douglasco.gov/building-division/wildfire-mitigation/"
-      },
-      "match_hosts": [
-        "douglasco.gov/budget/open-data",
-        "douglasco.gov/building-division/wildfire-mitigation",
-        "dcdata-dougco.opendata.arcgis.com",
-        "services.arcgis.com/setexoicorxdvrsj/arcgis/rest/services/wildfire_hazard_overlay_dist_view",
-        "services.arcgis.com/setexoicorxdvrsj/arcgis/rest/services/pio_fire_perimeter_view",
-        "services.arcgis.com/setexoicorxdvrsj/arcgis/rest/services/wildfire_mitigation_program_wfl1"
-      ],
-      "match_keywords": [
-        "Douglas County GIS",
-        "Dougco Hub",
-        "Wildfire Hazard Overlay District",
-        "Douglas County wildfire mitigation",
-        "Douglas County Sheriff's Office"
-      ],
-      "enclosure_flag": {
-        "status": "no",
-        "note": "Public hub and feature services; no login."
-      },
-      "erosion_flag": {
-        "status": "partial",
-        "note": "County ArcGIS Online platform dependency; event perimeters are removed after an event."
-      },
-      "verification_status": "verified",
-      "verification_note": "Added and verified 2026-12-09 (#85). The Dougco Hub (douglasco.gov/budget/open-data/, an ArcGIS Hub site of the org \"Douglas County, CO\") answers 200 and lists public wildfire layers: WILDFIRE_HAZARD_OVERLAY_DIST_View (modified 2026-12-09), PIO_Fire_Perimeter_view (\"daily fire perimeters ... provided by the Emergency Operations Center at the Douglas County Sheriff's Office\"; 0 features between events) and Wildfire Mitigation Program_WFL1. Personal information: that program's Cost Share Properties layer geocodes participating homeowners' addresses; do not cache or publish it (GOVERNANCE.md personal-information rule)."
-    },
-    {
       "id": "wind-fed-nrel-wtk",
       "name": "NREL/NLR WIND Toolkit (Wind Integration National Dataset)",
       "agency": "National Laboratory of the Rockies (NLR; National Renewable Energy Laboratory, NREL, until 2025-12-01) (DOE)",
@@ -1568,56 +1508,7 @@
         "note": "Federally funded research infrastructure (DOE, NSF). MIDC moved from nrel.gov to nlr.gov with the 2025 rename (#75); legacy midcdmz.nrel.gov links still match this record."
       },
       "verification_status": "verified",
-      "verification_note": "Verified 2026-12-09 (#2, #85). Live (HTTP 200): the MIDC Flatirons Campus M2 page (daily data from 1996-09-23; also lists the Flatirons M4 tower), the NCAR Foothills Lab / Mesa Lab weather page on archive.eol.ucar.edu (5-minute wind, temperature, pressure, rain), and the EOL Field Data Archive and Data Policy. The record was narrowed to these towers. Xcel Energy: no public Xcel tower release was found; the one Xcel site with public data is MIDC's inactive Xcel Energy Comanche Station (XECS, Pueblo, 2007-06-20 to 2011-06-16), reachable from the same MIDC host. CSU: CoAgMet (water-local-coagmet) and the CSU Colorado Anemometer Loan Program (wind-local-csu-alp) have their own records. CU Boulder: the Niwot Ridge LTER climate stations (nwt.lternet.edu, data at EDI) are a candidate, not added: the EDI API refused anonymous metadata requests on 2026-12-09, so their license was not confirmed (#85)."
-    },
-    {
-      "id": "wind-local-csu-alp",
-      "name": "Colorado Anemometer Loan Program (ALP) wind data",
-      "agency": "Colorado State University, Department of Mechanical Engineering (with the Colorado Energy Office, formerly the Governor's Energy Office); earlier data processed by the POWER program (University of North Dakota EERC)",
-      "tier": "local_regional",
-      "themes": [
-        "wind"
-      ],
-      "granularity": "Point/tower (20-50 m anemometer towers at about 90 Colorado sites)",
-      "temporal_coverage": "Site periods from the mid-1990s to about 2010 (e.g. Boulder-NWTC 1996-09-23 to 2005-12-31)",
-      "access_method": [
-        "per-site web pages",
-        "bulk text file download"
-      ],
-      "formats": [
-        "CSV text (hourly wind speed and direction at several heights)",
-        "PDF wind resource reports"
-      ],
-      "license": "Site footer: \"(c) 2008 Mechanical Engineering, Colorado State University. All Rights Reserved.\" No data license named; files are free to download.",
-      "license_class": "restricted",
-      "update_cadence": "Static archive (site last updated June 2009)",
-      "auth": "none",
-      "rate_limit": null,
-      "links": {
-        "landing_page": "https://projects-web.engr.colostate.edu/ALP/",
-        "download": "https://projects-web.engr.colostate.edu/ALP/ALP_Sites.htm",
-        "documentation": "https://projects-web.engr.colostate.edu/ALP/ALP_POWER_data_description.htm"
-      },
-      "match_hosts": [
-        "projects-web.engr.colostate.edu/alp"
-      ],
-      "match_keywords": [
-        "Colorado Anemometer Loan Program",
-        "Anemometer Loan Program",
-        "ALP",
-        "POWER program",
-        "Plains Organization For Wind Energy Resources"
-      ],
-      "enclosure_flag": {
-        "status": "no",
-        "note": "Files download without login; reuse terms are all rights reserved."
-      },
-      "erosion_flag": {
-        "status": "yes",
-        "note": "Unmaintained since June 2009 on a university project server; nothing archives it elsewhere that this catalog knows of. Snapshot before relying on it."
-      },
-      "verification_status": "verified",
-      "verification_note": "Added and verified 2026-12-09 (#2, #85). The program home and site list answer 200; the site list links 93 site pages, and a sample data file (Boulder_(13)/Boulder_1996_0923_to_2005_1231.txt) answers with hourly wind speed and direction at 10, 20, 50 and 80 m. This is the CSU research-tower source the wind-local-met-towers record lacked."
+      "verification_note": "Verified 2026-12-09 (#2). Live (HTTP 200): the MIDC Flatirons Campus M2 page (daily data from 1996-09-23; also lists the Flatirons M4 tower), the NCAR Foothills Lab / Mesa Lab weather page on archive.eol.ucar.edu (5-minute wind, temperature, pressure, rain), and the EOL Field Data Archive and Data Policy. The record was narrowed to these towers. Xcel Energy: no public Xcel tower release was found; the one Xcel site with public data is MIDC's inactive Xcel Energy Comanche Station (XECS, Pueblo, 2007-06-20 to 2011-06-16), reachable from the same MIDC host. CSU: CoAgMet (water-local-coagmet) has its own record; the CSU Colorado Anemometer Loan Program wind data are not catalogued. CU Boulder: the Niwot Ridge LTER climate stations (nwt.lternet.edu, data at EDI) are a candidate, not added: the EDI API refused anonymous metadata requests on 2026-12-09, so their license was not confirmed."
     },
     {
       "id": "minerals-fed-blm-mlrs",
@@ -1945,113 +1836,55 @@
     },
     {
       "id": "minerals-local-county-gis",
-      "name": "Weld County GIS oil and gas layers: Weld Oil and Gas Location Assessments (WOGLA)",
-      "agency": "Weld County, Colorado (GIS; Department of Planning Services)",
+      "name": "County GIS mining/aggregate overlays (e.g., Weld, Garfield, El Paso)",
+      "agency": "Counties",
       "tier": "local_regional",
       "themes": [
         "minerals",
         "land_use"
       ],
-      "granularity": "Facility location points (809 WOGLA locations on 2026-12-09)",
-      "temporal_coverage": "Locations filed since 2019 (first record 1041WOGLA19-0001, filed 2019-08-28); ongoing",
+      "granularity": "Parcel/overlay",
+      "temporal_coverage": "Varies",
       "access_method": [
-        "Weld GIS Hub open data",
-        "ArcGIS REST feature service"
+        "county parcel/zoning portals"
       ],
       "formats": [
-        "ArcGIS REST (JSON)",
+        "shapefile",
         "GeoJSON",
-        "CSV",
-        "shapefile"
+        "web maps"
       ],
-      "license": "Weld County GIS disclaimer: \"developed solely for internal use only by Weld County\"; accuracy and completeness not guaranteed; no warranties; not for final design. No data license named.",
-      "license_class": "terms-of-use",
-      "update_cadence": "Continuous (feature service last modified 2026-12-09)",
+      "license": "Varies",
+      "license_class": "verify",
+      "update_cadence": "Varies",
       "auth": "none",
       "rate_limit": null,
       "links": {
         "landing_page": "https://www.weld.gov/Government/Departments/Geographic-Information-Systems/GIS-Hub",
-        "api": "https://services.arcgis.com/ewjSqmSyHJnkfBLL/arcgis/rest/services/Weld_Oil_and_Gas_Location_Assessment_open_data/FeatureServer"
+        "notes_url": "https://opendata.mesacounty.us/"
       },
       "match_hosts": [
         "weld.gov/government/departments/geographic-information-systems",
         "weld.gov/government/county-data/gis-data",
-        "gishub.weldgov.com",
-        "services.arcgis.com/ewjsqmsyhjnkfbll/arcgis/rest/services/weld_oil_and_gas_location_assessment_open_data"
+        "opendata.mesacounty.us",
+        "mesacounty.us/departments-and-services/gis"
       ],
       "match_keywords": [
         "Weld County GIS",
-        "Weld Oil and Gas Location Assessment",
-        "WOGLA",
-        "1041 WOGLA",
-        "Weld GIS Hub"
-      ],
-      "enclosure_flag": {
-        "status": "no",
-        "note": "Public feature service; no login."
-      },
-      "erosion_flag": {
-        "status": "partial",
-        "note": "County ArcGIS Online platform dependency; the license text calls the data internal-use."
-      },
-      "verification_status": "verified",
-      "verification_note": "Verified 2026-12-09 (#2, #85). The Weld GIS Hub answers 200, and its ArcGIS organization (Weld County Colorado) publishes the public feature service Weld_Oil_and_Gas_Location_Assessment_open_data: 809 point locations of oil and gas facilities approved by the Planning Department, attributes only permit ids, dates and status (no names). The record was narrowed to Weld: Mesa County Open Data carries no mining, aggregate or oil-and-gas layer (its 73 public layers were listed), so it moved to its own land-use record (landuse-local-mesa-county); Garfield County's oil and gas layers have their own record (minerals-local-garfield-county). The id is kept for stability."
-    },
-    {
-      "id": "minerals-local-garfield-county",
-      "name": "Garfield County GIS oil and gas industry layers (Comprehensive Plan 2019 gas-industry map)",
-      "agency": "Garfield County, Colorado (GIS; Community Development; Oil and Gas)",
-      "tier": "local_regional",
-      "themes": [
-        "minerals",
-        "land_use"
-      ],
-      "granularity": "Facility points (compressors, injection wells, evaporation and settling ponds), pipeline lines, field and resource polygons, Project Rulison buffer zones",
-      "temporal_coverage": "Snapshot compiled for the 2019 Comprehensive Plan update (service dated 2019-06-24); the layers copied from COGCC/ECMC are not current",
-      "access_method": [
-        "ArcGIS REST map service",
-        "county open data hub",
-        "interactive maps"
-      ],
-      "formats": [
-        "ArcGIS REST (JSON)",
-        "shapefile",
-        "KMZ",
-        "CSV"
-      ],
-      "license": "Garfield County GIS disclaimer: provided as a service to the public for general reference only, as is, with all faults and without warranty; not a survey or legal document. No data license named.",
-      "license_class": "terms-of-use",
-      "update_cadence": "Static (2019 plan map); county hub layers vary",
-      "auth": "none",
-      "rate_limit": null,
-      "links": {
-        "landing_page": "https://www.garfieldcountyco.gov/geographic-information-system/",
-        "api": "https://maps.garfield-county.com/arcgis/rest/services/CD/oilgas/MapServer",
-        "download": "https://data-garfieldcolorado.opendata.arcgis.com/",
-        "notes_url": "https://www.garfieldcountyco.gov/oil-gas/"
-      },
-      "match_hosts": [
-        "garfieldcountyco.gov/geographic-information-system",
-        "garfieldcountyco.gov/oil-gas",
-        "maps.garfield-county.com/arcgis/rest/services/cd/oilgas",
-        "data-garfieldcolorado.opendata.arcgis.com"
-      ],
-      "match_keywords": [
+        "Mesa County GIS",
         "Garfield County GIS",
-        "Garfield County oil and gas",
-        "Project Rulison",
-        "Piceance Basin"
+        "aggregate overlay",
+        "gravel mining overlay"
       ],
       "enclosure_flag": {
-        "status": "no",
-        "note": "Public map service and hub; no login."
+        "status": "partial",
+        "note": "Some county data request-only or paid."
       },
       "erosion_flag": {
         "status": "partial",
-        "note": "Static 2019 compilation on a county server; a Mineral Resource Area service listed on the hub (gis.garfield-county.com) did not answer on 2026-12-09."
+        "note": "Municipal/county platform dependency. Thin cell."
       },
-      "verification_status": "verified",
-      "verification_note": "Added and verified 2026-12-09 (#85). The county GIS page answers 200 and links the open data hub (data-garfieldcolorado.opendata.arcgis.com). The hub lists the map service CD/oilgas (\"Gas Industry Map, Garfield County Comprehensive Plan Update 2019\"), whose county layers answered queries: 186 compressors, 43 injection wells, 3 evaporation and settling ponds, 6,887 pipeline segments, plus Project Rulison zones and resource polygons; gas wells, bottom holes and pits are copies of COGCC (now ECMC) data, for which minerals-state-ecmc-cogis is the primary source. The disclaimer is at https://www.garfieldcountyco.gov/geographic-information-system/?p=23."
+      "verification_status": "needs_followup",
+      "verification_note": "Partly verified 2026-12-09 (#2, #42): added live county GIS portals, the Weld GIS Hub (200) and Mesa County Open Data (200). Not yet confirmed that either carries mining/aggregate or oil-and-gas surface overlays; Garfield County's GIS data are still to be located (thin cell, #85)."
     },
     {
       "id": "pollution-fed-epa-echo",
@@ -3607,58 +3440,6 @@
       },
       "verification_status": "verified",
       "verification_note": "Verified 2026-12-09 (#2): the download hub is the Larimer County GIS Digital Data page (larimer.gov/it/gis/digital-data; file geodatabase and shapefile downloads, offered 'as-is'). larimer.gov returns 403 to automated clients (bot protection); the page was read through a browser-style fetch. No license is stated, so license_class stays 'verify'."
-    },
-    {
-      "id": "landuse-local-mesa-county",
-      "name": "Mesa County Open Data (GIS)",
-      "agency": "Mesa County, Colorado (Mesa County GIS)",
-      "tier": "local_regional",
-      "themes": [
-        "land_use"
-      ],
-      "granularity": "Parcel, zoning and overlay district, special district, floodplain, address point",
-      "temporal_coverage": "Current snapshot; layers updated as edited",
-      "access_method": [
-        "ArcGIS Hub open data portal",
-        "ArcGIS REST feature services"
-      ],
-      "formats": [
-        "CSV",
-        "GeoJSON",
-        "shapefile",
-        "KML",
-        "ArcGIS REST (JSON)"
-      ],
-      "license": "CC BY (stated on 67 of 73 Mesa County GIS feature-service items on 2026-12-09), with Mesa County's GIS disclaimer (reference use only; not a legal survey; no warranty)",
-      "license_class": "cc-by",
-      "update_cadence": "Varies by layer",
-      "auth": "none",
-      "rate_limit": null,
-      "links": {
-        "landing_page": "https://opendata.mesacounty.us/",
-        "api": "https://mcgis.mesacounty.us/arcgis/rest/services/maps/Open_Data/FeatureServer",
-        "notes_url": "https://www.mesacounty.us/departments-and-services/gis"
-      },
-      "match_hosts": [
-        "opendata.mesacounty.us",
-        "mcgis.mesacounty.us",
-        "emap.mesacounty.us",
-        "mesacounty.us/departments-and-services/gis"
-      ],
-      "match_keywords": [
-        "Mesa County GIS",
-        "Mesa County Open Data"
-      ],
-      "enclosure_flag": {
-        "status": "no",
-        "note": ""
-      },
-      "erosion_flag": {
-        "status": "partial",
-        "note": "County platform dependency."
-      },
-      "verification_status": "verified",
-      "verification_note": "Added and verified 2026-12-09 (#85, county-portal gap). opendata.mesacounty.us and the county GIS page answer 200; the Open_Data feature service lists 73 layers (zoning, future land use, FEMA floodplains, special and conservancy districts, parcels). No mining, aggregate or oil-and-gas layer, so Mesa left minerals-local-county-gis. Personal information: the Tax Parcels layer may carry owner names; do not cache or publish them (GOVERNANCE.md)."
     }
   ]
 }

@@ -20,7 +20,7 @@ was caught.
 | Check | Rejects | Reason code |
 |---|---|---|
 | Output contract | Items that are not objects, or lack `source_id` / `citation_type` | `malformed` |
-| Closed set: source | A `source_id` not in the source catalog. Never mapped to a near match. | `closed_set_source` |
+| Closed set: source | A `source_id` not in the 56-source catalog. Never mapped to a near match. | `closed_set_source` |
 | Closed set: type | A `citation_type` outside the six codebook types | `closed_set_type` |
 | Quote present | An empty or missing `quote` | `missing_quote` |
 | Quote length | A quote under 20 characters (too short to show what was attributed) | `quote_too_short` |

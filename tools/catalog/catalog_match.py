@@ -42,7 +42,7 @@ UMBRELLA_HOSTS = frozenset({
     "doi.org", "amazonaws.com", "s3.amazonaws.com", "sciencebase.gov",
     "nass.usda.gov", "nrcs.usda.gov", "fs.usda.gov", "blm.gov", "fema.gov",
     "usbr.gov", "weld.gov", "mesacounty.us", "larimer.gov", "bouldercounty.gov",
-    "denvergov.org", "douglasco.gov", "garfieldcountyco.gov",
+    "denvergov.org",
     "data.gov", "catalog.data.gov", "apps.usgs.gov", "storymaps.arcgis.com",
     "registry.opendata.aws",
 })

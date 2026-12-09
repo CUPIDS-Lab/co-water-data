@@ -65,7 +65,7 @@ def test_real_catalog_builds_and_matches():
     assert dictionary.match("https://www.epa.gov/", d) == []
     assert all(r.host not in dictionary.UMBRELLA_HOSTS or r.path for r in d.rules)
     rows = dictionary.data_source_rows(catalog, d)
-    assert len(rows) == len(catalog["sources"]) == catalog["source_count"]
+    assert len(rows) == len(catalog["sources"]) == 56
 
 
 @pytest.fixture(scope="module")

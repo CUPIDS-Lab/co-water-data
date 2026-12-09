@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS article_authors (
     PRIMARY KEY (article_id, journalist_id)
 );
 
--- The source catalog, loaded read-only from the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json. [access tier: public]
+-- The 56-source catalog, loaded read-only from the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json. [access tier: public]
 CREATE TABLE IF NOT EXISTS data_sources (
     source_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

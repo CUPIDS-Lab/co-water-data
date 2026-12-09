@@ -1,4 +1,4 @@
-"""The Stage-A source dictionary, built from the source catalog (nb-04).
+"""The Stage-A source dictionary, built from the 56-source catalog (nb-04).
 
 ``from_catalog`` turns each catalog source into host[/path] match rules: from
 ``match_hosts`` when the catalog carries it (issue #4), otherwise from the URLs under

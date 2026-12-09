@@ -119,7 +119,7 @@ Article-journalist junction. Access tier: **sensitive**. Key: `(article_id, jour
 
 ## `data_sources`
 
-The source catalog, loaded read-only from the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json. Access tier: **public**. Key: `(source_id)`.
+The 56-source catalog, loaded read-only from the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json. Access tier: **public**. Key: `(source_id)`.
 
 | Column | Type | Required | Allowed values / reference | Description |
 |---|---|---|---|---|

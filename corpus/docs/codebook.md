@@ -14,8 +14,8 @@ double-coding plan, the reliability check, and adjudication.
 
 **All examples are invented.** Outlets are fictional ("the Example Gazette", "Example
 Public Radio"), quotes are written for this document, and no real journalist is named.
-Source IDs are real entries in the source catalog
-(`docs/planning/colorado_environmental_data_sources.2026-12-09.3.json`).
+Source IDs are real entries in the 56-source catalog
+(`docs/planning/colorado_environmental_data_sources.2026-12-09.2.json`).
 
 **Versioning.** `MAJOR.MINOR.PATCH`. MAJOR: a definition changes meaning (codes already
 assigned under it must be reviewed). MINOR: a new rule, edge case, or example that does
@@ -31,7 +31,7 @@ not change existing codes. PATCH: wording. Every `coding` row records the
 The unit is one **(article x catalog source)** pair. For each article, a coder decides
 which catalog sources it cites as data and, for each, one `citation_type`.
 
-- **Closed set.** Only sources in the catalog (its newest vintage) can be coded. If an article cites data from
+- **Closed set.** Only the 56 catalog sources can be coded. If an article cites data from
   a source that is not in the catalog, do not invent a code; write the source in `notes`
   so the catalog maintainers can consider it.
 - **One row per pair.** If an article cites the same source several times, code it once,
