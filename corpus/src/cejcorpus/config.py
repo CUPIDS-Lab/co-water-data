@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from catalog_match import latest_catalog_path
 from dotenv import dotenv_values
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]          # corpus/
@@ -38,9 +39,9 @@ ENV_PATH = PROJECT_DIR / ".env"
 ENV_EXAMPLE_PATH = PROJECT_DIR / ".env.example"
 # The curated 56-source catalog is a read-only planning input (never edited in place).
 # Each vintage is a new dated file, colorado_environmental_data_sources.<YYYY-MM-DD>.json;
-# read the newest one (docs/reference/DATA-DICTIONARY.md).
-CATALOG_PATH = max((REPO_DIR / "docs" / "planning").glob(
-    "colorado_environmental_data_sources.[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json"))
+# read the newest one (docs/reference/DATA-DICTIONARY.md). tools/catalog owns the
+# vintage-naming rule, so the corpus and catalog-ci always pick the same file (#130).
+CATALOG_PATH = latest_catalog_path(REPO_DIR / "docs" / "planning")
 
 USER_AGENT = ("co-water-data/1.0 (research data pipeline; "
               "https://github.com/CUPIDS-Lab/co-water-data)")

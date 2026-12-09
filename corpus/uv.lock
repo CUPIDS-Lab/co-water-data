@@ -451,6 +451,7 @@ name = "cejcorpus"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "co-catalog-tools" },
     { name = "co-pipeline-core" },
     { name = "pandas" },
     { name = "pandera", extra = ["pandas"] },
@@ -483,6 +484,7 @@ retrieve = [
 [package.metadata]
 requires-dist = [
     { name = "boto3", marker = "extra == 'retrieve'", specifier = ">=1.34" },
+    { name = "co-catalog-tools", editable = "../tools/catalog" },
     { name = "co-pipeline-core", editable = "../pipelines/_core" },
     { name = "datasette", marker = "extra == 'publish'", specifier = ">=0.64" },
     { name = "ipykernel", marker = "extra == 'notebooks'", specifier = ">=6.29" },
@@ -776,6 +778,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/1d/ce/edb087fb53de63dad
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2c/1a/aff8bb287a4b1400f69e09a53bd65de96aa5cee5691925b38731c67fc695/click_default_group-1.2.4-py2.py3-none-any.whl", hash = "sha256:9b60486923720e7fc61731bdb32b617039aba820e22e1c88766b1125592eaa5f", size = 4123, upload-time = "2023-08-04T07:54:56.875Z" },
 ]
+
+[[package]]
+name = "co-catalog-tools"
+version = "0.1.0"
+source = { editable = "../tools/catalog" }
 
 [[package]]
 name = "co-pipeline-core"
