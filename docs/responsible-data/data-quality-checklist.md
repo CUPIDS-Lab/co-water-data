@@ -21,8 +21,7 @@ Scan a new or updated dataset for the common "bad data" problems before you buil
 - [ ] The data is at the wrong aggregation level for the question — too coarse, or aggregated when you need the daily per-site units.
 - [ ] Human data entry is inconsistent (free-text where codes were expected).
 - [ ] Figures are not adjusted for confounders, or a seasonal series (snowpack, reservoir storage) is compared without accounting for seasonality.
-- [ ] **Hyperlinks stripped on export:** library-database records arrive without URLs, breaking URL-based citation detection — flag them `links_unavailable=true` rather than dropping them.
-- [ ] The sample is non-random or otherwise biased in a way that does not support the claim (the journalist sampling frame is hand-curated — state its coverage limits).
+- [ ] The sample is non-random or otherwise biased in a way that does not support the claim (the station networks were sited for administration, not as a random sample of the state — state their coverage limits).
 
 ## Issues an EXPERT should weigh in on
 
@@ -39,4 +38,4 @@ Scan a new or updated dataset for the common "bad data" problems before you buil
 - [ ] The data needs to be re-aggregated or reshaped programmatically (rolled up from records, pivoted, or floored to a temporal grain — multiple observations per period and upstream revisions are a first-class modeling case here).
 - [ ] OCR or text/API extraction needs tuning to recover the data reliably (quirky REST/JSON:API/ArcGIS endpoints dominate Colorado civic data — probe the API before extracting).
 
-This project will handle **conditionally sensitive-human** data once the corpus is built: run these checks inside the controlled tier and treat any field that could re-identify a source quoted within an article as a quality *and* a privacy concern — pair it with the access tiers in `GOVERNANCE.md` and the `responsible-data-checklist.md`.
+Some source records name private people: run checks that need personal columns inside the Restricted tier and treat any field that could re-identify a well owner or other named person as a quality *and* a privacy concern — pair it with the access tiers in `GOVERNANCE.md` and the `responsible-data-checklist.md`.

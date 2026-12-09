@@ -51,7 +51,7 @@ uv run python scripts/build_sites_seed.py                    # regenerate the se
 - **Tidy long, not wide.** One row per `(source, site_id, datetime, variable)`. Wide views are recipes (`docs/filter-pivot-recipes.md`).
 - **Ice/missing harmonized to NA.** CDSS encodes ice-affected days as the impossible discharge `-999` (`U`/`Ice` flag); the DWR parser maps negative discharge → NA, matching USGS's NA. The flag is preserved so the *reason* stays in `qa_flag`.
 - **`vintage` selects the parser:** `ogcapi` for USGS since #74 (`current` for legacy USGS raw files and for DWR); the snapshot time is in `provenance.csv:retrieved_at`, the parser in `provenance.csv:parser_module`. Composite key enforced unique in pandera.
-- **`src/streamflow/` not `scripts/`.** Deliberate deviation from the data-liberation template's `scripts/` convention, for consistency with the parent repo's `src/<pkg>/` + thin-notebooks architecture (`context/architecture.md`).
+- **`src/streamflow/` not `scripts/`.** Deliberate deviation from the data-liberation template's `scripts/` convention, for consistency with the parent repo's `src/<pkg>/` + thin-notebooks architecture (see the root `AGENTS.md`, "How we work").
 - **No network on import.** Only `fetch.py` touches the network, and only when a notebook/CLI calls it.
 - **Errors durable, not fatal.** A failed fetch → `data/audit/fetch_errors.json`; a failed parse → `data/audit/extraction_errors.json`; the run continues. `clean.run(fail_on_empty=True)` turns a zero-row result into a hard error.
 

@@ -89,7 +89,7 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   in `provenance.csv:retrieved_at`. Composite key is enforced unique in pandera.
 - **`src/reservoir/` not `scripts/`.** Deliberate deviation from the data-liberation
   template's `scripts/` convention, for consistency with the parent repo's
-  `src/<pkg>/` + thin-notebooks architecture (`context/architecture.md`).
+  `src/<pkg>/` + thin-notebooks architecture (see the root `AGENTS.md`, "How we work").
 - **No network on import.** Only `fetch.py` touches the network, and only when a
   notebook calls it — a live pull is always a deliberate, visible step.
 - **Concepts carry caveats.** `data/lookups/concepts.yaml` — especially the

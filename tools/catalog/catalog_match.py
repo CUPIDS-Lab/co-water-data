@@ -10,11 +10,9 @@ Hosts are compared lowercase with the scheme, port, userinfo and a leading
 ``www.`` removed. Paths are compared lowercase. The most specific rule wins: a
 path rule beats a host rule, a longer path beats a shorter one, and a host
 with more labels beats one with fewer. When several sources share the winning
-rule, all of them are returned (the prose stage decides between them).
+rule, all of them are returned.
 
-This module is the single implementation of these rules (#130). The corpus pipeline
-(``corpus/``, ``cejcorpus.dictionary``) installs it as the ``co-catalog-tools`` path
-dependency and imports it; it does not keep its own copy.
+This module is the single implementation of these rules (#130).
 """
 from __future__ import annotations
 
@@ -31,9 +29,8 @@ PLANNING = REPO_ROOT / "docs" / "planning"
 VINTAGE_RE = re.compile(r"^colorado_environmental_data_sources\.(\d{4}-\d{2}-\d{2})(?:\.([2-9]|[1-9]\d+))?\.json$")
 
 # Hosts that many unrelated publishers share. A source may claim them only
-# with a path ("epa.gov/aqs"), never as a bare host. The last group came from the
-# corpus scaffold's former SHARED_HOSTS list (#130): platforms that serve many
-# unrelated tenants or apps.
+# with a path ("epa.gov/aqs"), never as a bare host. The last group was added in
+# #130: platforms that serve many unrelated tenants or apps.
 UMBRELLA_HOSTS = frozenset({
     "usgs.gov", "epa.gov", "usda.gov", "doi.gov", "energy.gov", "noaa.gov",
     "census.gov", "colorado.gov", "state.co.us", "colostate.edu", "colorado.edu",

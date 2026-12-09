@@ -124,6 +124,7 @@ All notable changes to Colorado Environmental Data Hub are recorded here. Format
 ### Deprecated
 
 ### Removed
+- **The news-citation study (corpus) is out of scope** (maintainer decision 2026-12-09; `decision-log.md`). The repo now covers Colorado water supply, weather and water governance only. Deleted `corpus/` (the `cejcorpus` stubs, notebooks and tests), `.github/workflows/corpus-ci.yml`, the corpus design memos `context/methodology.md` and `context/architecture.md`, `docs/governance/contributed-data-intake.md`, the unadopted draft `docs/governance/disposal-and-breach-response.md`, and `tools/catalog/pyproject.toml` (packaging used only by the corpus). README, AGENTS, CONTRIBUTING, CODE_OF_CONDUCT, CODEOWNERS, the `.skills/`, the governance and responsible-data docs, the glossary and the data dictionary no longer describe the study, its Sensitive access tier, its fair-use and licensed-database rules or the journalism partnership; the DWR personal-information rules and the remedy path are unchanged. The README diagram drops its research layer. The last state of the corpus is on the branch `claude/corpus-archive` (commit e15d70f).
 - Merged the four reservoir notebooks (`nb-01`…`nb-04`) into one `pipelines/reservoir-storage/notebooks/reservoir-pipeline.ipynb`.
 
 ### Fixed
