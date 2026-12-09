@@ -16,9 +16,17 @@ Part of the DWR data-liberation epic (#104). A thin domain package (`src/dam_saf
 
 Every row carries `run_id`. Column names are DWR's own REST spellings, so the tables join to any DWR response and to the shared reference lookups (`co_pipeline_core.reference`, #94), which supply `divisionName` and `waterDistrictName`. See [`docs/data-dictionary.md`](docs/data-dictionary.md).
 
-**Harmonized identifiers.** `damId` (DWR's six-digit dam id, text) is the key of `dams.csv` and joins the design review to the inventory (all 120 projects matched on 2026-12-09). `nidFederalId` is the U.S. Army Corps of Engineers National Inventory of Dams id: `CO` plus DWR's five-digit `nidId` (2,165 of 2,737 jurisdictional dams have one; checking it against the NID itself is #146). `wdid` is the dam's Water District Identifier, which joins to DWR structures and diversion records.
+**Harmonized identifiers.** `damId` (DWR's six-digit dam id, text) is the key of `dams.csv` and joins the design review to the inventory (all 120 projects matched on 2026-12-09). `nidFederalId` is the U.S. Army Corps of Engineers National Inventory of Dams id: `CO` plus DWR's five-digit `nidId` (2,165 of 2,737 jurisdictional dams have one). Each live run checks it against the NID itself (#146; see below). `wdid` is the dam's Water District Identifier, which joins to DWR structures and diversion records.
 
 **What the 2026-12-09 run found** (`data/audit/summary-latest.md`, informational): 2,229 active jurisdictional dams (473 high hazard, 256 significant); 105 under a storage restriction, 32 of them high hazard; 8 high- or significant-hazard dams without an EAP on file. 150 dams carry a WDID from a different water district than the dam's own (mostly district 2 reservoirs with district 7 WDIDs: a reservoir's WDID belongs to the district of its decreed source); two WDIDs are malformed (`060325`, `440135` list 4- and 6-digit WDIDs); three dams and eight livestock filings name no water district.
+
+**Cross-checked against the National Inventory of Dams** (#146; `data/audit/nid_crosscheck.csv`, informational). Each live run streams the U.S. Army Corps of Engineers NID national CSV (`nid.sec.usace.army.mil/api/nation/csv`, public, no key) and keeps only the Colorado rows and person-free columns. The NID lists private owners' names, which are never saved. On 2026-12-09:
+- **1,936 DWR dams matched an NID record**: 1,694 jurisdictional and 242 that DWR classes as *non*-jurisdictional but the NID lists as state-regulated. 1,805 matched on DWR's `damId`, which the NID carries as its agency id; 119 matched on `nidFederalId`; and 12 embankments of dam complexes (Horsetooth, Carter Lake, Marys Lake and others), which DWR files under the main dam's id, matched the one NID record under that id whose name agrees. No DWR `nidFederalId` pointed to a different dam than the one the `damId` match found.
+- **471 `nidFederalId`s are not in the NID.** 210 belong to breached, abandoned or never-built dams. Of the 261 active ones, 8 are high or significant hazard, including the new Chimney Hollow dams.
+- **49 Colorado NID records match no DWR dam.** They are mostly federal (Forest Service 16, Reclamation 12, mine tailings 6), and 15 of them are dikes or other associated structures the NID lists separately.
+- **Disagreements among the matched pairs:** hazard class 41 (19 High in DWR / Significant in the NID); EAP status 20; dam height 70 and normal storage 110 (beyond 5%); location over 1 km 19; name 9.
+
+These figures came from the 2026-12-09 data.colorado.gov mirrors of DWR's inventories, because the DWR REST quota was used up that day. The data dictionary has the details.
 
 ## Design reviews are snapshotted, not lost
 
@@ -36,7 +44,7 @@ Kept: `damName` (the dam's official name, the same rule as `structureName` for r
 
 ```bash
 uv sync --extra dev
-uv run pytest -q                                          # offline (17 tests)
+uv run pytest -q                                          # offline (26 tests)
 uv run python -m dam_safety.pipeline --mode demo --fresh  # offline smoke run (fixtures)
 uv run python -m dam_safety.pipeline --mode live --fresh  # live pull + dated snapshot
 ```

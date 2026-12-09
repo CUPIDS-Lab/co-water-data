@@ -7,6 +7,10 @@ which for these inventories means something is wrong, so it is logged as an erro
 The Socrata rows are paged with ``co_pipeline_core.socrata`` and saved as one JSON
 list; the dataset's ``rowsUpdatedAt`` goes into the manifest. Failures are logged
 to ``data/audit/fetch_errors.json`` and never abort the run.
+
+The USACE National Inventory of Dams (#146) is fetched last, through a plain
+``requests`` session (no disk cache: the national CSV carries owner names), and
+only its Colorado rows and person-free columns are written (``dam_safety.nid``).
 """
 from __future__ import annotations
 
@@ -19,7 +23,7 @@ from co_pipeline_core import fetch as _corefetch
 from co_pipeline_core import socrata
 from co_pipeline_core.provenance import sha256_file
 
-from dam_safety import config, sources
+from dam_safety import config, nid, sources
 from dam_safety.sources import Artifact
 
 
@@ -95,7 +99,23 @@ def read_manifest() -> dict:
     return json.loads(config.MANIFEST.read_text()) if config.MANIFEST.exists() else {}
 
 
-def fetch_all(*, tables: set[str] | None = None, force: bool = False, log=print) -> list[Artifact]:
+def fetch_nid(manifest: dict) -> None:
+    """Stream the NID national CSV and save the Colorado extract (#146)."""
+    import requests
+
+    with requests.Session() as sess:
+        sess.headers["User-Agent"] = config.USER_AGENT
+        info = nid.fetch(sess)
+    path = nid.raw_path()
+    manifest[str(path.relative_to(config.ORIGINAL))] = {
+        "name": "nid_colorado", "source": "usace_nid", "url": nid.NID_URL,
+        "retrieved_at": _now(), "bytes": path.stat().st_size, "sha256": sha256_file(path),
+        "note": "Colorado rows and person-free columns of the national CSV; "
+                "national_sha256 / national_bytes describe the file as served", **info}
+
+
+def fetch_all(*, tables: set[str] | None = None, force: bool = False, log=print,
+              with_nid: bool = True) -> list[Artifact]:
     """Download every artifact; refresh ``manifest.json`` and ``fetch_errors.json``."""
     sess = _session()
     manifest = read_manifest()
@@ -115,6 +135,14 @@ def fetch_all(*, tables: set[str] | None = None, force: bool = False, log=print)
             continue
         record(manifest, art, _now(), extra)
         fetched.append(art)
+    if with_nid and (force or not nid.raw_path().exists()):
+        try:
+            fetch_nid(manifest)
+            log(f"  → usace_nid: {nid.raw_path().name}")
+        except Exception as err:  # noqa: BLE001  (durable, not fatal; the audit skips it)
+            errors.append({"source": "usace_nid", "name": "nid_colorado", "url": nid.NID_URL,
+                           "error": f"{type(err).__name__}: {err}", "at": _now()})
+            log(f"  ✗ usace_nid: {type(err).__name__}: {err}")
     write_manifest(manifest)
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     (config.AUDIT / "fetch_errors.json").write_text(json.dumps(errors, indent=2) + "\n")

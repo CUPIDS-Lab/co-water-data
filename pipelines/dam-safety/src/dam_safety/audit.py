@@ -11,6 +11,9 @@ contract are enforced earlier, in ``schema.validate``.
   two digits disagree with the row's ``waterDistrict``, malformed WDIDs, codes that
   don't resolve in the DWR reference lookups.
 - **Design review:** projects whose ``damId`` is not in the dam inventory.
+- **National Inventory of Dams (#146):** DWR's dams matched to the USACE NID's
+  Colorado records, with name, location, height, storage, hazard and EAP
+  disagreements (``dam_safety.nid``; row-level table ``nid_crosscheck.csv``).
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ import pandas as pd
 from co_pipeline_core import audit as _coreaudit
 from co_pipeline_core import reference
 
-from dam_safety import config
+from dam_safety import config, fetch, nid
 
 HIGH = "High"
 
@@ -129,6 +132,13 @@ def summary(frames: dict[str, pd.DataFrame], snapshot_note: str = "") -> str:
         if "damId_not_in_inventory" in d:
             L.append(f"- Projects whose dam is not in the inventory: "
                      f"{len(d['damId_not_in_inventory'])}")
+    nid_raw = nid.load_raw()
+    if dams is not None and nid_raw is not None:
+        table = nid.crosscheck(dams, nid_raw)
+        nid.write_table(table)
+        report["nid"] = s = nid.summarize(table)
+        meta = fetch.read_manifest().get(str(nid.raw_path().relative_to(config.ORIGINAL)), {})
+        L += nid.markdown(s, meta.get("nid_data_last_updated", ""))
     if snapshot_note:
         L += ["", f"- Snapshot: {snapshot_note}"]
     text = "\n".join(L) + "\n"

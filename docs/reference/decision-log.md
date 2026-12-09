@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Dam safety: cross-check against the USACE NID, owner names dropped in the stream (#146)
+
+- **Context:** DWR's dam inventory carries `nidFederalId`, the dam's id in the USACE National Inventory of Dams, but nothing checked it. The NID publishes one national CSV with no column selection; it includes `Owner Names`, which for private dams are people's names.
+- **Decision:** (1) Stream the national CSV on every live run and keep only Colorado rows and an allowlist of 22 person-free columns (`nid.NID_COLUMNS`); `Owner Names` and `Designer Names` are dropped before anything is written (GOVERNANCE.md rule 1 applied to a source that can't select columns; the GOVERNANCE table is unchanged because the NID is federal, not DWR). (2) Match in order: the NID's *State or Federal Agency ID* (which equals DWR's `damId` for most records); for a complex whose embankments DWR files under the main dam's id, the one NID record under that NID ID whose name agrees (an exact name first); the NID *Federal ID*; a unique NID ID. (3) Flag disagreements with tolerances (1 km location; height and storage beyond 1 unit and 5%), and report DWR's `NPH`/`N` hazard classes as having no NID equivalent rather than as disagreements. (4) Report only; the cross-check never changes the published tables or fails the run.
+- **Why:** the agency id is DWR's own key, so it can't be confused by a mistyped `nidFederalId`; the federal id catches the records where the NID carries a different agency id. Without the name rule, every Horsetooth, Carter Lake and Marys Lake embankment matched the main dam and showed false name and location disagreements. Tolerances keep rounding differences out of the counts; they flag rows for a person to read, not a verdict on which source is right.
+- **Consequences:** the 2026-12-09 survey ran on the data.colorado.gov dam mirrors because the shared keyed DWR quota was spent; the pipeline itself reads the REST frames, so the next keyed run reproduces it from the API. The 242 dams that DWR calls non-jurisdictional but the NID lists, and the 8 active high- or significant-hazard dams without an NID record, are findings to report, not errors to fix here.
+
 ## 2026-12-09 — Telemetry: full history by backfill, not by the monthly refresh; hourly and raw left to the maintainer (#153)
 
 - **Context:** #153 asks for the keyed full period of record for the 2,555 in-scope telemetry series, and whether to pull DWR's hourly and raw 15-minute series.

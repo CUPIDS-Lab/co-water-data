@@ -2,12 +2,13 @@
 
 Stages
 ------
-1. retrieve   ``fetch.fetch_all`` (live: 3 DWR REST calls + data.colorado.gov, no API
-              key) | offline fixtures (``--mode demo``)
+1. retrieve   ``fetch.fetch_all`` (live: 3 DWR REST calls + data.colorado.gov + the
+              USACE NID national CSV, no API key) | offline fixtures (``--mode demo``)
 2. audit-raw  ``audit.profile_raw``
 3. clean      ``clean.run`` → dams.csv, livestock_erosion_dams.csv, design_review.csv,
               provenance.csv (every row stamped with ``run_id``)
-4. audit      risk flags, harmonization, design review vs inventory (informational)
+4. audit      risk flags, harmonization, design review vs inventory, the NID
+              cross-check (#146) → ``data/audit/nid_crosscheck.csv`` (informational)
 5. publish    ``summary-latest.md`` + the dated design-review snapshot (live runs; or
               ``--snapshot``), append-only under ``data/processed/snapshots/``
 
@@ -22,7 +23,9 @@ import datetime as _dt
 import shutil
 from pathlib import Path
 
-from dam_safety import audit, clean, config, fetch, schema, snapshots, sources
+import pandas as pd
+
+from dam_safety import audit, clean, config, fetch, nid, schema, snapshots, sources
 
 EX_OK, EX_EMPTY, EX_NO_RAW = 0, 1, 3
 
@@ -40,6 +43,14 @@ def _seed_demo() -> None:
         shutil.copyfile(fx, art.local_path)
         extra = {"rows_updated_at": "2026-12-08T07:03:56Z"} if art.source == sources.SOCRATA else {}
         fetch.record(manifest, art, "fixture", extra)
+    # The NID cross-check (#146): the trimmed national CSV goes through the same
+    # Colorado / person-free extraction as a live run.
+    updated, rows = nid.extract(nid.demo_lines(FIXTURES / "nid" / "nation_trimmed.csv"))
+    nid.raw_path().parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows, columns=nid.NID_COLUMNS).to_csv(nid.raw_path(), index=False)
+    manifest[str(nid.raw_path().relative_to(config.ORIGINAL))] = {
+        "name": "nid_colorado", "source": "usace_nid", "url": nid.NID_URL,
+        "retrieved_at": "fixture", "nid_data_last_updated": updated}
     fetch.write_manifest(manifest)
 
 
