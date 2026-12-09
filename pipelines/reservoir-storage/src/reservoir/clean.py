@@ -14,7 +14,7 @@ import pandas as pd
 
 from co_pipeline_core import clean as _coreclean
 
-from reservoir import config, schema, screen
+from reservoir import config, schema, screen, stations
 
 
 def _screen_then_validate(df: pd.DataFrame) -> pd.DataFrame:
@@ -28,11 +28,14 @@ def _screen_then_validate(df: pd.DataFrame) -> pd.DataFrame:
 
 def run(*, sources: list[str] | None = None, fail_on_empty: bool = False,
         write: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Ingest → concat → screen → validate → write. Returns ``(data, provenance)``."""
+    """Ingest → concat → screen → validate → write. Returns ``(data, provenance)``.
+
+    With ``write``, also writes the reservoir table ``data/processed/reservoirs.csv``
+    (the seed with DWR reference division / district names, #122)."""
     # A stale report from an earlier run must not survive a run with no data.
     for name in (screen.SCREENED_CSV, screen.SUMMARY_JSON, screen.FLAT_RUNS_CSV):
         (config.AUDIT / name).unlink(missing_ok=True)
-    return _coreclean.run(
+    out = _coreclean.run(
         config.get_sources(),
         discover=lambda src: src.discover(),
         sources=sources, fail_on_empty=fail_on_empty, write=write,
@@ -41,3 +44,6 @@ def run(*, sources: list[str] | None = None, fail_on_empty: bool = False,
         long_columns=schema.LONG_COLUMNS, validate=_screen_then_validate,
         key_id_col="reservoir_id", parser_module_prefix="reservoir",
     )
+    if write:
+        stations.write_reservoir_dimension()
+    return out

@@ -27,6 +27,8 @@ MANIFEST = ORIGINAL / "manifest.json"
 SOURCES_YAML = LOOKUPS / "sources.yaml"
 CONCEPTS_YAML = LOOKUPS / "concepts.yaml"
 SITES_CSV = LOOKUPS / "sites.csv"
+# The published station table: the seed + DWR reference division / district names (#122).
+SITES_PROCESSED_CSV = PROCESSED / "sites.csv"
 
 # ── HTTP defaults ────────────────────────────────────────────────────────────
 USER_AGENT = _core.user_agent("streamflow")

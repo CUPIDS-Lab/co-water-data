@@ -50,7 +50,7 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 | `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile` (dated anchors), `coverage_gaps`. |
 | `scripts/build_reservoir_capacities.py` | Builds `data/lookups/reservoir_capacities.csv` (each reservoir's dam capacity, from CO DWR Dam Safety + the National Inventory of Dams) for the capacity screen (#134). |
 | `scripts/build_reconcile_anchors.py` | Builds `data/lookups/reconcile_anchors.csv` from Reclamation's published storage (#38). |
-| `src/reservoir/stations.py` | Reservoir enumeration: build each source's catalog/station-list URL + parse it into the seed (`merge_into_seed`). |
+| `src/reservoir/stations.py` | Reservoir enumeration: build each source's catalog/station-list URL + parse it into the seed (`merge_into_seed`); `with_reference_names` / `write_reservoir_dimension` (the published `data/processed/reservoirs.csv`: the seed + `division_name` / `water_district_name` from `co_pipeline_core.reference`, #122). |
 | `src/reservoir/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
 | `data/{original,processed,audit,lookups}/` | Immutable raw · deliverable CSV · reports · crosswalks/config. |
 | `docs/` | Survey notes, data dictionary, filter-pivot recipes. |
@@ -128,8 +128,8 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,northern_water}.py`),
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
-schema + composite-key uniqueness, and the enumeration helpers
-(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`). 56 tests; the suite runs offline with no network.
+schema + composite-key uniqueness, the enumeration helpers and the DWR reference-name join (#122)
+(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`). 58 tests; the suite runs offline with no network.
 
 ## Known limitations
 

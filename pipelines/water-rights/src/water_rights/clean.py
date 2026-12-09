@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
-from co_pipeline_core import personal_info
+from co_pipeline_core import personal_info, reference
 
 from water_rights import config, provenance, schema
 from water_rights.sources import Artifact
@@ -57,6 +57,22 @@ def _record_error(source: str, path: Path, err: Exception) -> None:
     errs_path.write_text(json.dumps(errs, indent=2))
 
 
+def with_reference_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Add ``division_name`` / ``water_district_name`` from the shared DWR reference
+    lookups (``co_pipeline_core.reference``, #122; district numbers are unique
+    statewide). A blank, ``0`` or unknown code gets a blank name."""
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    out = df.copy()
+    division = pd.to_numeric(out["division"], errors="coerce").astype("Int64")
+    district = pd.to_numeric(out["water_district"], errors="coerce").astype("Int64")
+    out["division_name"] = division.map(
+        dict(zip(div["division"], div["divisionName"], strict=True))).astype("string")
+    out["water_district_name"] = district.map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out
+
+
 def build_structures(parts: list[pd.DataFrame]) -> pd.DataFrame:
     """Collapse per-row structure attributes to one row per WDID.
 
@@ -76,6 +92,7 @@ def build_structures(parts: list[pd.DataFrame]) -> pd.DataFrame:
     df.loc[red, "structure_name"] = pd.NA
     df = personal_info.generalize_coords(df, exempt=~red)   # adds coord_precision_deg
     df["privacy_redacted"] = df["privacy_redacted"].astype("boolean")
+    df = with_reference_names(df)
     return df[schema.STRUCTURE_COLUMNS].sort_values("wdid").reset_index(drop=True)
 
 

@@ -136,17 +136,18 @@ Sidecar metadata about each reservoir (one row per `(source, reservoir_id)`), jo
 | `source` | string | `dwr_cdss` · `reclamation_rise`. |
 | `reservoir_id` | string | CDSS abbrev / RISE slug — matches the output `reservoir_id`. |
 | `reservoir_name` | string | Reservoir name. |
-| `basin` | string | CDSS water-district number (dwr rows) or named basin (rise rows) — heterogeneous by source (pre-existing). |
+| `basin` | string | A named basin, or blank. All RISE rows have one; 7 DWR rows carry a hand-entered name (`South Platte`, `Blue`, `Colorado`, `South Boulder`). Until 2026-12-09 most DWR rows held their water-district number here; that number now lives in `water_district` (#122). |
 | `rise_item_ids` | json | RISE catalog-item ids per variable (`storage_af`/`elevation_ft`/`release_cfs`); drives the RISE pull. Empty for dwr rows. |
 | `latitude` / `longitude` | float | Decimal degrees, WGS84. dwr from CDSS telemetrystation; rise from the RISE `location` GeoJSON point. |
 | `elevation_ft` | float | Fixed site elevation, feet — **rise rows only** (RISE `location.elevation`). Blank for dwr rows: a reservoir's pool elevation is a measured variable (the `ELEV` series), not static metadata, and the telemetrystation record exposes none. |
 | `county` | string | Colorado county — **dwr rows only** (the RISE location carries no county). |
+| `division` / `water_district` | int | DWR water division (1–7) and water district — **dwr rows only**, from the CDSS telemetrystation record (`division`, `waterDistrict`, requested with `fields=`; #122). Blank on RISE rows. For a DWR id that is a WDID (`0203358B`), `water_district` equals its first two digits (`co_pipeline_core.reference.water_district_of_wdid`; tested). |
 | `start_date` / `end_date` | date | CDSS station period of record — **dwr rows only** (RISE POR is per-series, not on the location). |
 | `notes` | string | Provenance note. |
 
 ## Reservoir capacities — `data/lookups/reservoir_capacities.csv`
 
-The capacity of the dam behind each reservoir, for the `storage_above_capacity` screen (#134). One row per reservoir in `reservoirs.csv`. Built by `scripts/build_reservoir_capacities.py` from two public registers: **CO DWR Dam Safety** (`damsafety/damsafetydaminfojd`: the State's dam id, name, normal storage and NID number) and the **USACE National Inventory of Dams** (`nid.sec.usace.army.mil/api/dams/<NID id>/inventory`: maximum and normal storage). A DWR reservoir is matched to its dam by the telemetry station's WDID; 47 DWR reservoirs (the station's WDID is not on a dam record, or points at a breached or never-built dam) and all 20 RISE reservoirs use a reviewed match listed in the script. Each match was checked against the reservoir's observed storage. Only dam ids, names and storage figures are recorded; Dam Safety owner and contact fields are not read (#93).
+The capacity of the dam behind each reservoir, for the `storage_above_capacity` screen (#134). One row per reservoir in `reservoirs.csv`. Built by `scripts/build_reservoir_capacities.py` from two public registers: **CO DWR Dam Safety** (`damsafety/damsafetydaminfojd`: the State's dam id, name, normal storage and NID number) and the **USACE National Inventory of Dams** (`nid.sec.usace.army.mil/api/dams/<NID id>/inventory`: maximum and normal storage). A DWR reservoir is matched to its dam by the telemetry station's WDID; 47 DWR reservoirs (the station's WDID is not on a dam record, or points at a breached or never-built dam) and all 20 RISE reservoirs use a reviewed match listed in the script. Each match was checked against the reservoir's observed storage. Only dam ids, names and storage figures are recorded; the CDSS requests name their columns, so Dam Safety owner and contact fields are never downloaded (#93).
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -166,6 +167,17 @@ The capacity of the dam behind each reservoir, for the `storage_above_capacity` 
 `capacity_af` is a dam-safety figure, not an operating one: it is the most water the reservoir can hold, flood pool included, not the "full" level used for percent of capacity (see the capacity-baseline caveat in `concepts.yaml`). Do not divide by it to report how full a reservoir is.
 
 > **Out-of-state RISE reservoirs are expected.** Lake Powell, Flaming Gorge and Navajo sit outside Colorado by design — they regulate Colorado-basin water. (A coordinate check during enrichment also corrected `willow-creek`, whose RISE item ids had referenced the *Montana* Willow Creek; they now point to Willow Creek Reservoir (CO), RISE location 515.)
+
+### Published reservoir table — `data/processed/reservoirs.csv`
+
+Written by every pipeline run (`clean.run`) from the seed above: the same rows and columns, plus two names joined from the shared DWR reference lookups through `co_pipeline_core.reference` (#122), inserted after `water_district`:
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `division_name` | string | DWR's name for `division` (`divisionName` in the reference table `waterdivision`). |
+| `water_district_name` | string | DWR's name for `water_district` (`waterDistrictName` in `waterdistrict`; district numbers are unique statewide). |
+
+Both are set on all 118 DWR rows and blank on the 20 RISE rows. If a future DWR row lacks codes, the published table takes the district from a WDID id and the division from the district (reference table `waterdistrict`); a blank or `0` code stays blank.
 
 ## State of Colorado data disclaimer
 

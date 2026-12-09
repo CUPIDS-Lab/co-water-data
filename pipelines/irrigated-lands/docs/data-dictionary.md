@@ -4,9 +4,9 @@ Every table is in `data/processed/`. Column names are snake_case renamings of th
 
 The source is the set of CDSS irrigated-lands geodatabases on the DNR file server (`https://dnrftp.state.co.us/CDSS/GIS/`), one zip per decision support system: South Platte (SPDSS, Division 1), Arkansas (ArkDSS, Division 2), Rio Grande (RGDSS, Division 3) and the Republican River basin (RRDSS, part of Division 1). Each holds one polygon layer per mapped year, `<prefix>_Irrig_<year>`. The State describes these layers as informational, not a primary source for Water Court.
 
-## `irrigated_parcels.csv` (no key: parcels carry no published identifier)
+## `irrigated_parcels.csv` (no key: `parcel_id` is 0 or repeated on 8 rows)
 
-One row per irrigated parcel per mapped year. Attributes only: no geometry, no parcel id.
+One row per irrigated parcel per mapped year. Attributes and DWR's parcel ID numbers; no geometry.
 
 | Column | Type | Meaning |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ One row per irrigated parcel per mapped year. Attributes only: no geometry, no p
 | `source_cal_year` | integer | The layer's own `CAL_YEAR` attribute; disagrees with `cal_year` on a handful of rows (two Republican rows say 0) |
 | `division` | integer | DWR water division (`DIV`) |
 | `water_district` | integer | DWR water district (`DISTRICT`) |
+| `parcel_id` | integer | DWR's parcel ID number for that year's layer (`PARCEL_ID`), e.g. `10800001`: division, district, then a sequence within the layer. A GIS sequence number, not a county assessor parcel number. Unique within a layer except 6 rows with `0` and 2 repeats, all in the Republican layers (checked against the live zips on 2026-12-09) |
+| `master_id` | integer | DWR's `MASTER_ID`: the same field across mapped years, and the key of the geodatabases' ditch-to-parcel and well-to-parcel tables. Use it to follow one field from year to year. Repeats within a year when DWR maps one field as several parcels (21,929 rows); `0` on 1,413 rows and blank on 9, mostly in the Arkansas layers before 2000. Stored as a float in some Arkansas layers; written as a whole number |
 | `crop_type` | text | Crop (`CROP_TYPE`), e.g. `ALFALFA`, `GRASS_PASTURE`, `CORN`, `NO_CROP` (mapped as irrigated land with no crop that year) |
 | `crop_source` | text | How the crop was identified (`CROP_SRC`), e.g. `NASS`, `SAT` (satellite), `INTERP` (interpolated between mapped years), `FIELD` |
 | `irrig_type` | text | Irrigation method (`IRRIG_TYPE`): `FLOOD`, `SPRINKLER`, `FURROW`, `DRIP`, `GATED_PIPE`, `DRY`, `NON_IRRIGATED` |
@@ -64,8 +66,8 @@ One row per zip: source URL, retrieval time, the zip's sha256, extraction qualit
 ## Not published
 
 - **Geometry.** Parcel polygons are not read. The zips themselves are not kept or redistributed: some also hold well layers with `WELL_NAME` (see the README).
-- **`PARCEL_ID`, `MASTER_ID`.** DWR's parcel identifiers. Dropped under GOVERNANCE.md rule 2; whether to keep them is the open question on #103.
-- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `COMMENTS`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes and free text, not read.
+- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes, not read.
+- **`COMMENTS`.** Free text, which GOVERNANCE.md rule 2 drops (#142). Not read; the audit lists the layers that carry it.
 
 ## State of Colorado data disclaimer
 

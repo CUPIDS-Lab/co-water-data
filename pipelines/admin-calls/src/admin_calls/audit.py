@@ -2,7 +2,8 @@
 
 - ``profile_raw``        — what the fetch left in ``data/original/`` (shared core).
 - ``audit_processed``    — calls per type × division, active count, date coverage,
-  null rates on the key fields, names blanked by the #93 rule → Markdown.
+  null rates on the key fields, names blanked by the #93 rule, WDIDs missing from
+  the structure-type seed → Markdown.
 - ``calls_per_year``     — calls set per year per division (the coverage check: the
   history starts 1950-04-03 and is densest in Division 1).
 - ``active_consistency`` — the active list vs. the history's unreleased calls. They
@@ -74,6 +75,15 @@ def audit_processed(csv: Path | None = None) -> str:
                                             lon="location_longitude", id_column="location_wdid")
     L += ["", (f"Calling structures treated as wells: **{len(wells)}** (coordinates rounded "
                f"to 0.01°); 0.01° cells holding exactly one of them: **{cells}**.")]
+
+    from admin_calls import structure_types
+
+    unseeded = structure_types.unseeded_wdids(df)
+    L += ["", (f"WDIDs not in the structure-type seed (decided by the name test instead): "
+               f"**{len(unseeded)}**"
+               + (f" ({', '.join(unseeded[:20])}{' …' if len(unseeded) > 20 else ''}); "
+                  "regenerate it with `scripts/build_structure_type_seed.py`."
+                  if unseeded else "."))]
 
     report = "\n".join(L) + "\n"
     config.AUDIT.mkdir(parents=True, exist_ok=True)

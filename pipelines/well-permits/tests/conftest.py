@@ -20,6 +20,7 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "MANIFEST", data / "original" / "manifest.json")
     for name, fname in (("PERMITS_CSV", "well-permits.csv"),
                         ("FINAL_PERMITS_CSV", "final-permits.csv"),
+                        ("ACTIONS_CSV", "permit-actions.csv"),
                         ("PROVENANCE_CSV", "provenance.csv")):
         monkeypatch.setattr(config, name, data / "processed" / fname)
     return data

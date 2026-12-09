@@ -17,7 +17,7 @@ def _valid(payload) -> pd.DataFrame:
     df = dwr_calls.frame_from_records(payload["ResultList"])
     df.insert(0, "vintage", "current")
     df.insert(0, "source", "dwr_calls_historical")
-    return df
+    return schema.with_reference_names(df)
 
 
 def test_unknown_call_type_is_rejected(historical_payload):

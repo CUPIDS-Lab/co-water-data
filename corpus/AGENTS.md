@@ -6,8 +6,8 @@ and `context/methodology.md`.
 ## Non-negotiables here
 
 - **Do not ingest news content.** No article text, HTML, library-database export, or
-  journalist record enters this directory, a test fixture, or a commit until #32-#36 and
-  #83 are closed. The package enforces this with `config.ingest_gate`; do not weaken the
+  journalist record enters this directory, a test fixture, or a commit until #32-#36 are
+  closed (#83 was dropped from the gate by maintainer decision on 2026-12-09). The package enforces this with `config.ingest_gate`; do not weaken the
   gate, and do not list an issue under `governance.cleared_issues` unless it is closed
   and the clearance is recorded in `docs/reference/decision-log.md`.
 - **Synthetic fixtures only.** Use `.example` hosts and invented outlet names. Never put

@@ -31,8 +31,8 @@ Matching a reservoir to its dam:
 Every match was checked against the observed storage of the 2026-12-09 keyed
 build (the largest reading of each series against `capacity_af`); see
 `docs/data-dictionary.md`. Only dam ids, dam names and storage figures are
-recorded: the Dam Safety records' owner and contact fields are never read into
-the seed (issue #93).
+recorded: the CDSS requests name their columns, so Dam Safety owner and contact
+fields are never downloaded (issue #93).
 
 Idempotent: re-running rewrites the file from the current registers (the
 `retrieved` column records the date). Stdlib only.
@@ -158,9 +158,13 @@ def get_json(url: str, *, cdss: bool = False):
         return json.loads(resp.read().decode("utf-8", "replace"))
 
 
+# Only these columns are requested (GOVERNANCE.md rule 1, #93): no owner or contact.
+STATION_FIELDS = ("abbrev", "parameter", "wdid")
+DAM_FIELDS = ("damId", "damName", "wdid", "physicalStatus", "normalStorage", "nidId")
 STATIONS_URL = (f"{CDSS}/telemetrystations/telemetrystation/?format=json"
-                "&parameter=STORAGE&pageSize=50000")
-DAMS_URL = f"{CDSS}/damsafety/damsafetydaminfojd/?format=json&pageSize=50000"
+                f"&parameter=STORAGE&pageSize=50000&fields={','.join(STATION_FIELDS)}")
+DAMS_URL = (f"{CDSS}/damsafety/damsafetydaminfojd/?format=json&pageSize=50000"
+            f"&fields={','.join(DAM_FIELDS)}")
 
 
 def _cdss(url: str, saved: Path | None):
@@ -179,8 +183,8 @@ def station_wdids(saved: Path | None = None) -> dict[str, str]:
 
 def dam_safety(saved: Path | None = None) -> list[dict]:
     """Jurisdictional dams: id, name, WDID, status, normal storage, NID number only."""
-    keep = ("damId", "damName", "wdid", "physicalStatus", "normalStorage", "nidId")
-    return [{k: r.get(k) for k in keep} for r in _cdss(DAMS_URL, saved).get("ResultList", [])]
+    return [{k: r.get(k) for k in DAM_FIELDS}
+            for r in _cdss(DAMS_URL, saved).get("ResultList", [])]
 
 
 def nid_inventory(nid_id: str) -> dict:
