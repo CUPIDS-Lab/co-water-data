@@ -1,0 +1,21 @@
+# Generated pipeline outputs — reproducible from the source; keep dirs via .gitkeep.
+data/original/*
+data/processed/*
+data/audit/*
+!data/**/.gitkeep
+
+# Hand-curated lookups ARE committed (data/lookups/ is not ignored).
+
+# Secrets — CDSS/DWR API key, never committed (see config.py).
+dwr_api.json
+*.api.json
+
+# Caches / build
+.requests-cache.sqlite*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+.pytest_cache/
+.ruff_cache/
+.venv/
