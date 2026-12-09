@@ -12,10 +12,21 @@ import os
 from pathlib import Path
 
 
+REPO_URL = "https://github.com/CUPIDS-Lab/co-water-data"
+CONTACT_ENV = "CO_WATER_CONTACT"
+
+
 def user_agent(pipeline: str) -> str:
-    """The polite, descriptive User-Agent every pipeline sends."""
-    return (f"co-environmental-data/{pipeline} (CUPIDS Lab; "
-            "https://github.com/CUPIDS-Lab/co-environmental-data; accounts@brianckeegan.com)")
+    """The polite, descriptive User-Agent every pipeline sends.
+
+    It names the project and links the repository. A contact (for example an
+    email an API operator can write to) is read from ``$CO_WATER_CONTACT`` at
+    call time and appended only when set, so no personal address is hard-coded
+    in committed code.
+    """
+    contact = os.environ.get(CONTACT_ENV, "").strip()
+    suffix = f"; {contact}" if contact else ""
+    return f"co-water-data/{pipeline} (CUPIDS Lab; {REPO_URL}{suffix})"
 
 
 def read_sources_yaml(path: Path) -> dict:

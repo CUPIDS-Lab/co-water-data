@@ -77,6 +77,14 @@ stations = pd.read_csv("data/lookups/stations.csv", dtype={"site_id": str})
 df = df.merge(stations[["site_id", "network", "latitude", "longitude"]], on="site_id", how="left")
 ```
 
+## Archive & DOI (Dataverse)
+
+The processed dataset, the pipeline code, and the docs can be deposited to
+**Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md)
+(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`, added in #53); it creates a
+**draft** and only publishes on explicit confirmation. The monthly refresh validates it with
+`DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+
 ## License
 
 - **Code:** MIT.
@@ -94,6 +102,6 @@ This dataset redistributes data published by the State of Colorado (Colorado Div
 
 ## Roadmap (not in this build)
 
-- **Datasette + Dataverse publication** — declared in `pyproject.toml [publish]`, wired by the sibling pipelines' workflow pattern; not yet wired here.
+- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet.
 - **Provisional QA decoding** — `flagA..flagD` are preserved verbatim; a per-network flag dictionary (approved/estimated/filled) is future work.
 - **SNOTEL crosswalk table** — `audit.network_summary` flags the NRCS overlap with #11; an explicit site crosswalk is future work.

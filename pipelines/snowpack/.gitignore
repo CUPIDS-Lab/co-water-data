@@ -1,6 +1,9 @@
 # Generated pipeline outputs — reproducible from the sources; keep dirs via .gitkeep.
 data/original/*
 data/processed/*
+# …except the dated basin %-of-normal snapshots (#78): append-only and NOT
+# reproducible from the API later, so they are committed.
+!data/processed/snapshots/
 data/audit/*
 !data/**/.gitkeep
 

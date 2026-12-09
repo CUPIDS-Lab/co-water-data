@@ -13,10 +13,14 @@ Run: python scripts/build_sites_seed.py            # active stations (default)
 import argparse
 import csv
 import json
+import os
 import urllib.request
 from pathlib import Path
 
-UA = "co-environmental-data/snowpack (CUPIDS Lab; accounts@brianckeegan.com)"
+# Set CO_WATER_CONTACT (e.g. an email) to add a contact to the User-Agent.
+_contact = os.environ.get("CO_WATER_CONTACT", "").strip()
+UA = ("co-water-data/snowpack (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data"
+      + (f"; {_contact}" if _contact else "") + ")")
 BASE = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1"
 OUT = Path(__file__).resolve().parent.parent / "data" / "lookups" / "sites.csv"
 NETWORK_TO_SOURCE = {"SNTL": "nrcs_snotel", "SNOW": "nrcs_snowcourse"}
