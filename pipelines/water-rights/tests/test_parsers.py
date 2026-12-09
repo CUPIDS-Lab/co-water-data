@@ -53,6 +53,7 @@ def test_transaction_parses_to_contract(fixtures_dir):
     assert well["adjudication_type"] == "S,C" and well["case_number"] == "90CW0190"
     assert well["adjudication_type_decoded"] == "supplemental; conditional"   # #143
     assert well["plan_type"] == "A" and well["plan_wdid"] == "0602642"
+    assert well["plan_type_decoded"] == "augmenting"   # HydroBase aug_role legend, #143
     assert st.loc[st["wdid"] == "0603342", "structure_name"].isna().all()
 
 

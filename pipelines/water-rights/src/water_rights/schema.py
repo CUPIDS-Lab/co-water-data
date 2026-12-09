@@ -71,7 +71,7 @@ TRANSACTION_COLUMNS = [
     "adjudication_date", "prior_adjudication_date", "appropriation_date", "signature_date",
     "admin_number", "order_number", "priority_number",
     "rate_cfs", "volume_af", "decreed_uses", "seasonal_limitation",
-    "associated_wdid", "plan_type", "plan_wdid", "last_modified",
+    "associated_wdid", "plan_type", "plan_type_decoded", "plan_wdid", "last_modified",
     "source", "vintage",
 ]
 

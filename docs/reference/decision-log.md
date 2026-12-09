@@ -2,6 +2,16 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Water rights: decode plan types `A` and `R` from the HydroBase library's `aug_role` legend; leave `E`, `P`, `0` undecoded (#143)
+
+- **Context:** DWR's Transactions data dictionary defines `planType` only as "Type of association plan". The CWCB *Water Rights Data Directory* (WebLink doc 123932) could not be reached, and no other DWR or CDSS page found lists the codes.
+- **Decision:** decode `A` as *Augmenting* and `R` as *Replacing*, the legend the State's CDSS HydroBase Java library (OpenCDSS `cdss-lib-dmi-hydrobase-java`, `HydroBase_TableModel_Transact.java`, pinned to commit `58f4336`) gives for HydroBase's `transact.aug_role` column. Leave `E`, `P` and `0` undecoded, with `plan_type_decoded` null. The seed `plan-types.csv` was regenerated with `scripts/build_code_lookups.py`, which now fetches that file as well as DWR's page.
+- **Why:**
+  - The source is the State's own software for HydroBase, the database behind the REST API, and the wording is quoted verbatim.
+  - `aug_role` is the only plan code in HydroBase's transaction table, and HydroBase shows it beside `plan_wd` and `plan_id`, which REST serves as `planWdid`. The data agree: `A` and `R` point at the same Augmentation/Replacement Plan WDIDs.
+  - Matching `planType` to `aug_role` is still a field match DWR has not stated, so the seed note says so. Codes the legend does not list are left null rather than guessed from the letters.
+- **Consequences:** 68,877 of 69,735 plan rows decode. #143 stays open for `E`, `P` and `0` and for DWR to confirm the match; a draft question to DWR is on the issue.
+
 ## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
 
 - **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.
