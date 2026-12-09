@@ -19,17 +19,20 @@ flowchart LR
     USBR["U.S. Bureau of Reclamation<br/>(RISE)"]
   end
 
-  subgraph Supply["Water supply and weather"]
+  subgraph Supply["Water supply"]
     SF[streamflow]
     SN[snowpack]
     RS[reservoir-storage]
-    CS[climate-stations]
     TE[telemetry]
     GW[groundwater]
     WSI[water-supply-indices]
   end
 
-  subgraph Rights["Water rights and administration"]
+  subgraph Weather["Weather"]
+    CS[climate-stations]
+  end
+
+  subgraph Rights["Water governance"]
     WR[water-rights]
     AC[admin-calls]
     ST[structures]
@@ -61,9 +64,11 @@ flowchart LR
   DWR --> REF
 
   REF -.-> Supply
+  REF -.-> Weather
   REF -.-> Rights
 
   Supply --> OUT[("Tidy CSV tables<br/>+ provenance + audit")]
+  Weather --> OUT
   Rights --> OUT
   OUT --> DV["Harvard Dataverse<br/>(planned, with DOIs)"]
 ```
