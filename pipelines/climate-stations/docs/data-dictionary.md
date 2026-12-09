@@ -1,6 +1,6 @@
 # Data dictionary — Colorado climate stations (daily)
 
-Two tables: the **observations** deliverable (`data/processed/climate-stations.csv`, tidy long) and the **stations** dimension (`data/lookups/stations.csv`). Join on `site_id`.
+Two tables: the **observations** deliverable (`data/processed/climate-stations.csv`, tidy long) and the **stations** dimension. Join on `site_id`. The committed seed `data/lookups/stations.csv` is the station list the pipeline pulls; the published dimension `data/processed/stations.csv` is the same rows plus the DWR division and district names (#122).
 
 ## `climate-stations.csv` — observations (grain: one row per `source` × `site_id` × `datetime` × `variable`)
 
@@ -36,6 +36,8 @@ Two tables: the **observations** deliverable (`data/processed/climate-stations.c
 
 ## `stations.csv` — station dimension (grain: one row per `site_id`)
 
+`data/processed/stations.csv` is written by `clean.run` (and so by every pipeline run) from the committed seed, with the two name columns inserted after `water_district`. The seed itself (`data/lookups/stations.csv`) has every column below except the two names.
+
 | column | type | description |
 |---|---|---|
 | `source` | str | `cdss_climate`. |
@@ -45,6 +47,8 @@ Two tables: the **observations** deliverable (`data/processed/climate-stations.c
 | `site_id_network` | str | Network-native id (GHCN `siteId`). For NRCS stations, resolved to an AWDB triplet by `snotel_crosswalk.csv`. |
 | `division` | int | CO water division (1–7). |
 | `water_district` | int | CO water district. |
+| `division_name` | str | **Published table only.** DWR's name for `division` (`divisionName` in the shared reference table `waterdivision`, read through `co_pipeline_core.reference`, #122): South Platte, Arkansas, Rio Grande, Gunnison, Colorado, Yampa/White, San Juan/Dolores. Blank when `division` is blank or `0`. |
+| `water_district_name` | str | **Published table only.** DWR's name for `water_district` (`waterDistrictName` in the reference table `waterdistrict`; district numbers are unique statewide). Blank when `water_district` is blank or `0` (2 of 40 stations on 2026-12-09: one with no codes, one coded `0`). |
 | `county` | str | County. |
 | `latitude`,`longitude` | float | Decimal degrees (WGS84). |
 | `start_date`,`end_date` | date | Period of record (widest across catalog segments). |

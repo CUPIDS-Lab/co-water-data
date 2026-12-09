@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 from co_pipeline_core import clean as _coreclean
 
-from streamflow import config, schema
+from streamflow import config, schema, stations
 
 
 def run(*, sources: list[str] | None = None, sites: set[str] | None = None, fail_on_empty: bool = False,
@@ -20,9 +20,11 @@ def run(*, sources: list[str] | None = None, sites: set[str] | None = None, fail
     """Ingest → concat → validate → write. Returns ``(data, provenance)`` frames.
 
     ``tier`` selects the gages as in ``Source.discover`` (default ``active``, the
-    monthly refresh); the output pair defaults to ``config.outputs_for(tier)``."""
+    monthly refresh); the output pair defaults to ``config.outputs_for(tier)``. With
+    ``write``, also writes the station table ``data/processed/sites.csv`` (the seed
+    with DWR reference division / district names, #122)."""
     default_csv, default_prov = config.outputs_for(tier)
-    return _coreclean.run(
+    out = _coreclean.run(
         config.get_sources(),
         discover=lambda src: src.discover(sites=sites, tier=tier),
         sources=sources, fail_on_empty=fail_on_empty, write=write,
@@ -31,3 +33,6 @@ def run(*, sources: list[str] | None = None, sites: set[str] | None = None, fail
         long_columns=schema.LONG_COLUMNS, validate=schema.validate,
         key_id_col="site_id", parser_module_prefix="streamflow",
     )
+    if write:
+        stations.write_site_dimension()
+    return out
