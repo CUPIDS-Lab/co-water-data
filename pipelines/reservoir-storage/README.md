@@ -4,7 +4,7 @@ A tidy, documented, reproducible dataset of **Colorado reservoir storage** —
 volume, pool elevation, and releases — liberated from three public APIs
 (CO DWR/CDSS, USBR Reclamation RISE, Northern Water) into a single long-format
 CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements
-issue [#9](https://github.com/CUPIDS-Lab/co-environmental-data/issues/9).
+issue [#9](https://github.com/CUPIDS-Lab/co-water-data/issues/9).
 
 | source | reservoir_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|
@@ -107,4 +107,4 @@ workflow validates the kit every run and can deposit a draft when opted in — s
 ## Citation
 
 > Keegan, B. et al. *Colorado Reservoir Storage* (Colorado Environmental Data Hub),
-> CUPIDS Lab, 2026. https://github.com/CUPIDS-Lab/co-environmental-data
+> CUPIDS Lab, 2026. https://github.com/CUPIDS-Lab/co-water-data

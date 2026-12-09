@@ -1,14 +1,14 @@
 # Contributing to Colorado Environmental Data Hub
 
-Thanks for working on the Colorado Environmental Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-environmental-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-environmental-data/issues/3)) are a good first landing.
+Thanks for working on the Colorado Environmental Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3)) are a good first landing.
 
 ## Environment setup
 
 Reproducibility starts with a pinned environment so that another person — or another agent — gets the same results from the same inputs. The Hub uses **`uv`**, and each liberation pipeline under `pipelines/<name>/` is **self-contained** with its own pinned lockfile. Set up the pipeline you're working on, not the whole repo:
 
 ```bash
-git clone https://github.com/CUPIDS-Lab/co-environmental-data.git
-cd co-environmental-data/pipelines/reservoir-storage
+git clone https://github.com/CUPIDS-Lab/co-water-data.git
+cd co-water-data/pipelines/reservoir-storage
 
 uv sync                 # creates .venv from uv.lock — exact pinned versions
 uv run pytest           # confirm the package + tests pass in the clean env

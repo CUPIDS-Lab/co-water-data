@@ -1,6 +1,6 @@
 # Colorado stream/river flow
 
-A tidy, documented, reproducible dataset of **Colorado streamflow** — daily mean discharge (cubic feet per second) at major-river gages — liberated from two public sources (**USGS NWIS** and **CO DWR/CDSS surface water**) into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#10](https://github.com/CUPIDS-Lab/co-environmental-data/issues/10). Stamped out from the sibling [`reservoir-storage`](../reservoir-storage/) pipeline (#9): same architecture, different domain.
+A tidy, documented, reproducible dataset of **Colorado streamflow** — daily mean discharge (cubic feet per second) at major-river gages — liberated from two public sources (**USGS NWIS** and **CO DWR/CDSS surface water**) into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10). Stamped out from the sibling [`reservoir-storage`](../reservoir-storage/) pipeline (#9): same architecture, different domain.
 
 | source | site_id | site_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|---|
@@ -82,4 +82,4 @@ The processed dataset, the pipeline code, and the docs can be deposited to **Har
 
 ## Citation
 
-> Keegan, B. et al. *Colorado Stream/River Flow* (Colorado Environmental Data Hub), CUPIDS Lab, 2026. https://github.com/CUPIDS-Lab/co-environmental-data
+> Keegan, B. et al. *Colorado Stream/River Flow* (Colorado Environmental Data Hub), CUPIDS Lab, 2026. https://github.com/CUPIDS-Lab/co-water-data

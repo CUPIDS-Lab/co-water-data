@@ -21,7 +21,7 @@ and re-exports / subclasses the shared modules, keeping only its domain logic
 
 ## Status
 
-Extracted incrementally (issue [#54](https://github.com/CUPIDS-Lab/co-environmental-data/issues/54), **landed**), one
+Extracted incrementally (issue [#54](https://github.com/CUPIDS-Lab/co-water-data/issues/54), **landed**), one
 module per PR, proving each on one pipeline before rolling it to the rest:
 
 - [x] `provenance` — per-extract sidecar dataclass + `sha256_file` + `write` (config-free)

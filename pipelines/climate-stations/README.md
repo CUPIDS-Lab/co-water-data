@@ -1,6 +1,6 @@
 # Colorado climate stations (daily)
 
-A tidy, documented, reproducible dataset of **Colorado daily climate-station observations** — temperature (max / mean / min), precipitation, snowfall / snow depth / snow water equivalent, pan evaporation, solar radiation, vapor pressure, and wind run — liberated from the **CO DWR / CDSS** Climate Station Time Series (day) API into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#44](https://github.com/CUPIDS-Lab/co-environmental-data/issues/44). Stamped out from the sibling [`streamflow`](../streamflow/) pipeline (#10): same architecture, different domain — one API serving many networks and **twelve** measures rather than two sources and one variable.
+A tidy, documented, reproducible dataset of **Colorado daily climate-station observations** — temperature (max / mean / min), precipitation, snowfall / snow depth / snow water equivalent, pan evaporation, solar radiation, vapor pressure, and wind run — liberated from the **CO DWR / CDSS** Climate Station Time Series (day) API into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#44](https://github.com/CUPIDS-Lab/co-water-data/issues/44). Stamped out from the sibling [`streamflow`](../streamflow/) pipeline (#10): same architecture, different domain — one API serving many networks and **twelve** measures rather than two sources and one variable.
 
 | source | site_id | site_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ The committed seed (`data/lookups/stations.csv`) is a **40-station** cross-secti
 ### ⚠️ The caveats to read first
 
 - **Many networks, one schema.** The same measType from NOAA COOP, CoCoRaHS, CoAgMet, and SNOTEL is **not** instrument-, siting-, or QA-equivalent. Each station's `network` is in `stations.csv`; stratify by it before comparing. Manual COOP/CoCoRaHS days are observer-clock days (not midnight-aligned); temps carry time-of-observation bias; precip gauges undercatch snow.
-- **`SnowSWE` overlaps snowpack issue [#11](https://github.com/CUPIDS-Lab/co-environmental-data/issues/11).** SWE here is chiefly NRCS/**SNOTEL** — the same physical sites #11 pulls from the NRCS AWDB API. Crosswalk on `site_id_network` and de-duplicate; do not treat the two as independent. (The climate analogue of DWR re-serving USGS in the streamflow pipeline.)
+- **`SnowSWE` overlaps snowpack issue [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11).** SWE here is chiefly NRCS/**SNOTEL** — the same physical sites #11 pulls from the NRCS AWDB API. Crosswalk on `site_id_network` and de-duplicate; do not treat the two as independent. (The climate analogue of DWR re-serving USGS in the streamflow pipeline.)
 - **Units differ by measure** (degF / in / mJ/m^2 / kPa / KM) — harmonize per concept. `wind_run_km` is **wind run** (km/day), not speed; `solar_rad_mj_m2` is a **daily total** (MJ/m²/day), not a flux; `evap_in` is **pan** evaporation (apply a pan coefficient for open water).
 
 Full caveats per measure: [`data/lookups/concepts.yaml`](data/lookups/concepts.yaml).

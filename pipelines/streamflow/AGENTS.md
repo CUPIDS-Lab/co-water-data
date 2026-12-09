@@ -4,7 +4,7 @@ The architecture brief. A returning maintainer or AI agent should be able to rea
 
 ## What this project is
 
-A data-liberation pipeline that pulls **Colorado stream/river flow** (daily mean discharge, cfs) from two public APIs — **USGS NWIS** (federal; the national record) and **CO DWR/CDSS surface water** (state) — into one tidy long-format CSV. It implements issue [#10](https://github.com/CUPIDS-Lab/co-environmental-data/issues/10) of the Colorado Environmental Data Hub and is **stamped out from the sibling `reservoir-storage` pipeline** (#9): same PUDL/BoulderPublicData convention (immutable originals, per-source parsers, a harmonized canonical schema, reconciliation against truth), with the domain swapped (`site_*` not `reservoir_*`; `discharge_cfs` not `storage_af`).
+A data-liberation pipeline that pulls **Colorado stream/river flow** (daily mean discharge, cfs) from two public APIs — **USGS NWIS** (federal; the national record) and **CO DWR/CDSS surface water** (state) — into one tidy long-format CSV. It implements issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10) of the Colorado Environmental Data Hub and is **stamped out from the sibling `reservoir-storage` pipeline** (#9): same PUDL/BoulderPublicData convention (immutable originals, per-source parsers, a harmonized canonical schema, reconciliation against truth), with the domain swapped (`site_*` not `reservoir_*`; `discharge_cfs` not `storage_af`).
 
 ## Quickstart
 

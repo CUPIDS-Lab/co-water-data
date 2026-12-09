@@ -1,6 +1,6 @@
 # Survey notes — Colorado snowpack (SWE)
 
-The Survey phase output (data-liberation phase 1): understand the source before touching code. Seeds the README and `AGENTS.md`. Tracks issue [#11](https://github.com/CUPIDS-Lab/co-environmental-data/issues/11). Stamped out from the sibling `streamflow` pipeline (#10).
+The Survey phase output (data-liberation phase 1): understand the source before touching code. Seeds the README and `AGENTS.md`. Tracks issue [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11). Stamped out from the sibling `streamflow` pipeline (#10).
 
 ## What this data is
 

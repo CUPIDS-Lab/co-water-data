@@ -12,7 +12,7 @@ long-format CSV. (Northern Water, the third source originally scoped, turned out
 to publish only spatial boundaries via its ArcGIS hub — no storage time series —
 so its C-BT reservoirs are sourced from RISE instead; see *Known limitations*.)
 It implements issue
-[#9](https://github.com/CUPIDS-Lab/co-environmental-data/issues/9) of the Colorado
+[#9](https://github.com/CUPIDS-Lab/co-water-data/issues/9) of the Colorado
 Environmental Data Hub. Follows the PUDL/BoulderPublicData convention: immutable
 originals, per-source parsers, a harmonized canonical schema, reconciliation
 against published totals.
