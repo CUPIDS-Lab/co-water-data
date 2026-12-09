@@ -25,6 +25,9 @@ LOOKUPS = DATA / "lookups"
 
 CANONICAL_CSV = PROCESSED / "snowpack.csv"
 PROVENANCE_CSV = PROCESSED / "provenance.csv"
+# Append-only, dated snapshots of basin % of normal (issue #78). Committed to git,
+# unlike the rest of data/processed/ — they cannot be rebuilt from the API later.
+SNAPSHOTS = PROCESSED / "snapshots"
 MANIFEST = ORIGINAL / "manifest.json"
 SOURCES_YAML = LOOKUPS / "sources.yaml"
 CONCEPTS_YAML = LOOKUPS / "concepts.yaml"
