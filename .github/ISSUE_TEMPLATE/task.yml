@@ -1,10 +1,10 @@
 name: Task
-description: File a unit of work — one issue per task, mirroring the ROADMAP checklist so the tracker can sync it.
+description: File a unit of work — one issue per task. Issues are where this project's plans live.
 body:
   - type: markdown
     attributes:
       value: |
-        Use this form to file a single, assignable task. One issue equals one unit of work, which keeps progress legible and lets a Project board, milestone, and assignee each track exactly one thing. Fields below mirror the engagement TODO schema in `ROADMAP.md`, so editing the checklist and re-running the tracker create-or-updates this issue rather than duplicating it. Pick from the dropdowns instead of typing free text — fixed options keep labels and Project fields consistent across the team and stay legible without relying on color.
+        Use this form to file a single, assignable task. One issue equals one unit of work, which keeps progress legible and lets a Project board, milestone, and assignee each track exactly one thing. This issue is the plan of record for the task: there is no roadmap file behind it, so keep its definition of done current here. Search open and closed issues first so you don't file a duplicate. Pick from the dropdowns instead of typing free text — fixed options keep labels and Project fields consistent across the team and stay legible without relying on color.
   - type: input
     id: summary
     attributes:
@@ -76,7 +76,7 @@ body:
     id: links
     attributes:
       label: Links
-      description: References that ground the task — a roadmap row, a source dataset, a prior PR, or a decision-log entry — so a reviewer can follow the trail without asking.
-      placeholder: ROADMAP.md row 1; docs/planning/colorado_environmental_data_sources.json; context/architecture.md
+      description: References that ground the task — a parent or related issue, a source dataset, a prior PR, an audit or design memo, or a decision-log entry — so a reviewer can follow the trail without asking.
+      placeholder: "#77; docs/planning/colorado_environmental_data_sources.2026-12-09.json; context/architecture.md"
     validations:
       required: false

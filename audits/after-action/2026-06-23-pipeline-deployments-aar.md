@@ -104,3 +104,16 @@ While preparing this report, read-only audit agents ran against a working tree *
 5. **Tie issue closure to landing**; reconcile #9/#10/#11/#44 to one rule. *(project plan, Phase 5)*
 
 File-level edits, acceptance criteria, and sequencing are in `audits/revision-plans/2026-06-23-project-revision-plan.md` (the repo) and `audits/revision-plans/2026-06-23-data-project-skill-revision-plan.md` (the skill). The point-in-time evidence is in `audits/qa/2026-06-23-project-audit.md`.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- Rec. 1 (shared `co_pipeline_core`): resolved by [#54](https://github.com/CUPIDS-Lab/co-water-data/issues/54).
+- Rec. 2 (auto-discovered CI matrix): resolved by [#55](https://github.com/CUPIDS-Lab/co-water-data/issues/55).
+- Rec. 3 (land-a-pipeline runbook, isolated worktrees): resolved by `pipelines/LANDING.md` (PR [#59](https://github.com/CUPIDS-Lab/co-water-data/pull/59)) and the `AGENTS.md` shared-tree rules (PR [#51](https://github.com/CUPIDS-Lab/co-water-data/pull/51)).
+- Rec. 4 (registration checklist, four-pipeline undercount): resolved by `pipelines/LANDING.md` §4 and PR [#52](https://github.com/CUPIDS-Lab/co-water-data/pull/52).
+- Rec. 5 (one issue-closure rule): resolved by PR [#57](https://github.com/CUPIDS-Lab/co-water-data/pull/57).
+- Revisions to the `data-project` skill itself are tracked in that skill's repository.

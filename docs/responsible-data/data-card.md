@@ -28,7 +28,7 @@ The catalog: ~56 sources across **six themes** (water, fire, wind, minerals, pol
 
 ## Sensitive attributes & fairness
 
-The catalog and liberated datasets contain **no personal data**. The **future corpus** introduces journalist records (public, professional) and article text (in-copyright). Sensitive considerations there: avoid mislabeling an occasional contributor as an "environmental journalist" (mitigated by `coverage_tier`); protect any vulnerable *source quoted within* an archived article; represent reporters by the fact of citation only, never a quality judgment. Pair every identifier/retention affordance with the access tiers and remedy process in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing corpus data — affordances without duties are theater.
+The catalog and liberated datasets contain **no personal data**. The **future corpus** introduces journalist records (public, professional) and article text (in-copyright). Sensitive considerations there: avoid mislabeling an occasional contributor as an "environmental journalist" (mitigated by `coverage_tier` (a journalist's level of environmental reporting: dedicated beat, frequent, or occasional)); protect any vulnerable *source quoted within* an archived article; represent reporters by the fact of citation only, never a quality judgment. Pair every identifier/retention affordance with the access tiers and remedy process in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing corpus data — affordances without duties are theater.
 
 ## Known limitations & caveats
 
