@@ -6,6 +6,12 @@
 # CSV is a superset of last month plus the new rows, and it self-heals upstream
 # revisions/backfills a pure windowed append would miss.
 #
+# Exception — streamflow (#128). The keyed DWR daily limit cannot carry the full
+# DWR history in one run, so streamflow pulls only a recent window (from the start
+# of the previous water year) and merges it onto the deposited history, whose
+# download URL is the STREAMFLOW_BASE_URL repository variable. Without it the run
+# publishes the window alone and its summary says so.
+#
 # Review & persistence (interim, until Dataverse is wired — see the seam below):
 #   * the audit summary is written to the run's Job Summary for a human to scan;
 #   * the deliverable + audit reports are uploaded as a workflow artifact.
@@ -47,7 +53,7 @@ jobs:
   refresh:
     needs: discover
     runs-on: ubuntu-latest
-    timeout-minutes: 300         # streamflow's active tier is ~1,120 full-history series (#76); RISE pulls are large too
+    timeout-minutes: 300         # RISE pulls are large; streamflow's merge reads a ~2 GB history CSV (#128)
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
@@ -57,8 +63,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # streamflow's active tier writes ~6 GB of raw JSON, a ~3 GB HTTP cache and a
-      # ~2 GB CSV (#76); remove preinstalled toolchains it does not use to make room.
+      # streamflow holds the ~2 GB history base, a ~2 GB merged CSV and its audits
+      # (#76, #128); remove preinstalled toolchains it does not use to make room.
       - name: Free runner disk (streamflow only)
         if: matrix.pipeline == 'streamflow'
         working-directory: .
@@ -74,16 +80,45 @@ jobs:
       - name: Gate — offline tests
         run: uv run pytest -q
 
+      # streamflow (#128): pull the recent window and merge it onto the history base.
+      # STREAMFLOW_BASE_URL is the deposited streamflow.csv's download URL (for a
+      # Dataverse file ingested as tabular data, add format=original so the CSV
+      # comes back unchanged); STREAMFLOW_BASE_PROVENANCE_URL, its provenance.csv.
+      - name: Fetch the streamflow history base (streamflow only)
+        if: matrix.pipeline == 'streamflow' && (github.event.inputs.mode || 'live') == 'live'
+        env:
+          BASE_URL: ${{ vars.STREAMFLOW_BASE_URL }}
+          BASE_PROVENANCE_URL: ${{ vars.STREAMFLOW_BASE_PROVENANCE_URL }}
+          UA: "co-water-data/1.0 (research data pipeline; https://github.com/CUPIDS-Lab/co-water-data)"
+        run: |
+          args="--recent"
+          base="$RUNNER_TEMP/streamflow-base"
+          mkdir -p "$base"
+          if [ -n "$BASE_URL" ]; then
+            curl -fsSL --retry 3 -A "$UA" -o "$base/streamflow.csv" "$BASE_URL"
+            args="$args --base $base/streamflow.csv"
+            if [ -n "$BASE_PROVENANCE_URL" ]; then
+              curl -fsSL --retry 3 -A "$UA" -o "$base/provenance.csv" "$BASE_PROVENANCE_URL"
+              args="$args --base-provenance $base/provenance.csv"
+            fi
+            ls -l "$base"
+          else
+            echo "::warning::STREAMFLOW_BASE_URL is unset: this run publishes the recent window only (#128)."
+          fi
+          echo "PIPELINE_ARGS=$args" >> "$GITHUB_ENV"
+
       - name: Refresh — retrieve → audit → clean → audit/reconcile → publish
         env:
           CDSS_API_KEY: ${{ secrets.CDSS_API_KEY }}   # raises CDSS rate limits; streamflow's ~800 DWR series need it
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}   # optional; raises USGS Water Data API rate limits
-          # streamflow only: slow the DWR pull so the full-history burst doesn't trip
-          # the CDSS 403 IP throttle when no API key is set (reservoir ignores it).
+          # streamflow only: a polite delay between DWR requests (reservoir ignores it).
           # streamflow's CLI defaults to --tier active (the in-scope gages still
           # reporting); discontinued gages are a one-off extract, not refreshed here.
+          # A month's window is about 1,100 calls and well under a million DWR rows.
           STREAMFLOW_RATE_LIMIT: "2"
-        run: uv run python -m ${{ matrix.module }}.pipeline --mode ${{ github.event.inputs.mode || 'live' }} --fresh
+        # PIPELINE_ARGS is set by a pipeline-specific step above (streamflow: --recent
+        # --base …); it is empty for every other pipeline.
+        run: uv run python -m ${{ matrix.module }}.pipeline --mode ${{ github.event.inputs.mode || 'live' }} --fresh $PIPELINE_ARGS
 
       - name: Surface the audit summary in the run
         if: always()
