@@ -2,7 +2,9 @@
 
 The shared ingest → concat → validate → write logic lives in the core; this passes
 the per-pipeline registry, discover signature, composite-key id column, and config
-paths + schema.
+paths + schema. Before validation, the combined frame goes through the
+plausibility screen (``reservoir.screen``, #40): physically impossible values are
+removed from the deliverable and written to ``data/audit/screened_out.csv``.
 """
 from __future__ import annotations
 
@@ -10,18 +12,27 @@ import pandas as pd
 
 from co_pipeline_core import clean as _coreclean
 
-from reservoir import config, schema
+from reservoir import config, schema, screen
+
+
+def _screen_then_validate(df: pd.DataFrame) -> pd.DataFrame:
+    kept, screened = screen.screen(df)
+    screen.write_report(screened, config.AUDIT)
+    return schema.validate(kept)
 
 
 def run(*, sources: list[str] | None = None, fail_on_empty: bool = False,
         write: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Ingest → concat → validate → write. Returns ``(data, provenance)`` frames."""
+    """Ingest → concat → screen → validate → write. Returns ``(data, provenance)``."""
+    # A stale report from an earlier run must not survive a run with no data.
+    for name in (screen.SCREENED_CSV, screen.SUMMARY_JSON):
+        (config.AUDIT / name).unlink(missing_ok=True)
     return _coreclean.run(
         config.get_sources(),
         discover=lambda src: src.discover(),
         sources=sources, fail_on_empty=fail_on_empty, write=write,
         audit_dir=config.AUDIT, processed_dir=config.PROCESSED,
         canonical_csv=config.CANONICAL_CSV, provenance_csv=config.PROVENANCE_CSV,
-        long_columns=schema.LONG_COLUMNS, validate=schema.validate,
+        long_columns=schema.LONG_COLUMNS, validate=_screen_then_validate,
         key_id_col="reservoir_id", parser_module_prefix="reservoir",
     )

@@ -115,3 +115,93 @@ def reconcile(expected_totals: dict | None = None, csv: Path | None = None) -> p
     res = pd.DataFrame(out, columns=["source", "reservoir_id", "expected_af", "got_af", "match"])
     (config.AUDIT / "reconcile.json").write_text(res.to_json(orient="records", indent=2))
     return res
+
+
+# ── coverage gate (#41) ──────────────────────────────────────────────────────
+EXPECT_RECENT_DAYS = 365
+
+
+def expected_reservoirs(sources: list[str] | None = None) -> pd.DataFrame:
+    """The seed reservoirs that should have data. RISE: every row with a storage
+    item id. DWR: every station whose seed period of record (``end_date``) ends
+    within :data:`EXPECT_RECENT_DAYS` of the newest ``end_date`` in the seed, i.e.
+    the station was reporting when the seed was built."""
+    seed = pd.read_csv(config.LOOKUPS / "reservoirs.csv", dtype=str)
+    if sources:
+        seed = seed[seed["source"].isin(sources)]
+    rise = seed[(seed["source"] == "reclamation_rise")
+                & seed["rise_item_ids"].fillna("").str.contains('"storage_af": [0-9]')]
+    dwr = seed[seed["source"] == "dwr_cdss"].copy()
+    end = pd.to_datetime(dwr["end_date"], errors="coerce")
+    dwr = dwr[end >= end.max() - pd.Timedelta(days=EXPECT_RECENT_DAYS)]
+    return pd.concat([rise, dwr])[["source", "reservoir_id", "reservoir_name"]]
+
+
+def _read_json(path: Path) -> list:
+    return json.loads(path.read_text()) if path.exists() else []
+
+
+def coverage_gaps(sources: list[str] | None = None, csv: Path | None = None) -> dict:
+    """Which expected reservoirs are missing from the CSV, and why.
+
+    Each missing reservoir gets one reason, from its artifacts' fate in this run:
+    ``fetch_error`` (a request failed: HTTP 403 throttle, 5xx, timeout — a silent
+    drop), ``parse_error``, ``screened`` (every value failed ``reservoir.screen``),
+    ``no_data`` (every request answered 404 "zero records",
+    or only null values came back — real no-data), or ``not_fetched``. Writes
+    ``data/audit/coverage_gaps.json`` and returns the same dict; ``missing`` empty
+    means every expected reservoir has at least one non-null value.
+    """
+    csv = csv or config.CANONICAL_CSV
+    df = pd.read_csv(csv, usecols=["source", "reservoir_id", "value"], dtype={"reservoir_id": str})
+    present = set(map(tuple, df.dropna(subset=["value"])[["source", "reservoir_id"]]
+                      .drop_duplicates().to_numpy()))
+    errors = _read_json(config.AUDIT / "fetch_errors.json")
+    nodata = _read_json(config.AUDIT / "fetch_nodata.json")
+    parse_errs = _read_json(config.AUDIT / "extraction_errors.json")
+    err_files = {(e["source"], e.get("file")): e["error"] for e in errors}
+    nodata_files = {(e["source"], e.get("file")) for e in nodata}
+    parse_files = {(e["source"], Path(e["artifact"]).name) for e in parse_errs}
+    screened_csv = config.AUDIT / "screened_out.csv"
+    screened = (set(map(tuple, pd.read_csv(screened_csv, usecols=["source", "reservoir_id"],
+                                           dtype=str).drop_duplicates().to_numpy()))
+                if screened_csv.exists() else set())
+
+    arts: dict[tuple, list] = {}
+    for slug, src in config.get_sources().items():
+        if sources and slug not in sources:
+            continue
+        for art in src.discover():
+            arts.setdefault((slug, art.metadata.get("reservoir_id")), []).append(art)
+
+    expected = expected_reservoirs(sources)
+    missing = []
+    for row in expected.itertuples(index=False):
+        key = (row.source, row.reservoir_id)
+        if key in present:
+            continue
+        files = [(row.source, a.local_path.name) for a in arts.get(key, [])]
+        failed = [err_files[f] for f in files if f in err_files]
+        if failed:
+            reason, detail = "fetch_error", failed[0]
+        elif any(f in parse_files for f in files):
+            reason, detail = "parse_error", "see extraction_errors.json"
+        elif key in screened:
+            reason, detail = "screened", "every value failed the plausibility screen"
+        elif files and all(f in nodata_files or a.local_path.exists()
+                           for f, a in zip(files, arts[key])):
+            reason, detail = "no_data", "404 zero records or only null values"
+        else:
+            reason, detail = "not_fetched", "no raw file and no fetch record"
+        missing.append({"source": row.source, "reservoir_id": row.reservoir_id,
+                        "reservoir_name": row.reservoir_name, "reason": reason,
+                        "detail": detail})
+    by_reason: dict[str, int] = {}
+    for m in missing:
+        by_reason[m["reason"]] = by_reason.get(m["reason"], 0) + 1
+    out = {"expected": len(expected),
+           "present": len(expected) - len(missing),
+           "missing_by_reason": by_reason, "missing": missing}
+    config.AUDIT.mkdir(parents=True, exist_ok=True)
+    (config.AUDIT / "coverage_gaps.json").write_text(json.dumps(out, indent=2))
+    return out

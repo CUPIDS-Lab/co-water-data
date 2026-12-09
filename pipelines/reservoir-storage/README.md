@@ -31,7 +31,7 @@ uses* note in `AGENTS.md`.
 ```bash
 cd pipelines/reservoir-storage
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (35 tests, offline)
+uv run pytest                # verify the scaffold (44 tests, offline)
 uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top to bottom
 ```
 
@@ -39,7 +39,8 @@ uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top t
 
 1. **Retrieve** — fetch raw responses → immutable `data/original/` + manifest.
 2. **Audit** — profile the retrieval (did we get data? shapes? counts?).
-3. **Cleanup** — parse → tidy long → validate → `data/processed/*.csv`.
+3. **Cleanup** — parse → tidy long → screen out impossible values → validate →
+   `data/processed/*.csv` (removed rows: `data/audit/screened_out.csv`).
 4. **Publish** — finalize the CSV deliverable + audit summary + reconcile.
 
 The retrieve cell has a small config block: **`MODE`** (`"live"` = fetch from the
@@ -60,7 +61,8 @@ uv run python -m reservoir.pipeline --mode demo --fresh   # offline smoke test
 ```
 
 It exits non-zero on a regression (zero rows / empty retrieval / reconcile
-mismatch), which is what the scheduled monthly refresh keys off — see
+mismatch / an expected reservoir missing from the CSV, e.g. dropped by a CDSS 403
+throttle — see `data/audit/coverage_gaps.json`), which is what the scheduled monthly refresh keys off — see
 [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)

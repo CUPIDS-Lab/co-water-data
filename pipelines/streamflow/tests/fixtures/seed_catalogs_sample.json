@@ -1,0 +1,633 @@
+{
+ "_note": "Trimmed real catalog records fetched 2026-12-09 (USGS Water Data OGC API monitoring-locations + time-series-metadata; CDSS surfacewaterstations + telemetrystation). Fields not used by streamflow.scope are dropped.",
+ "usgs_locations": [
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "07122060",
+    "monitoring_location_name": "FORT LYON CANAL NEAR CASA, CO",
+    "state_code": "08",
+    "county_name": "Otero County",
+    "site_type_code": "ST-CA",
+    "site_type": "Canal",
+    "hydrologic_unit_code": "110200050905",
+    "altitude": 4060.0,
+    "vertical_datum": "NGVD29"
+   },
+   "id": "USGS-07122060",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -103.472162222684,
+     38.0355636983698
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "09013000",
+    "monitoring_location_name": "ALVA B ADAMS TUN AT E PORTAL, NR ESTES PARK, CO.",
+    "state_code": "08",
+    "county_name": "Larimer County",
+    "site_type_code": "SB-TSM",
+    "site_type": "Tunnel, shaft, or mine",
+    "hydrologic_unit_code": "101900060203",
+    "altitude": 8264.0,
+    "vertical_datum": "NAVD88"
+   },
+   "id": "USGS-09013000",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -105.578430555556,
+     40.3276222222222
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "09095500",
+    "monitoring_location_name": "COLORADO RIVER NEAR CAMEO, CO.",
+    "state_code": "08",
+    "county_name": "Mesa County",
+    "site_type_code": "ST",
+    "site_type": "Stream",
+    "hydrologic_unit_code": "140100051407",
+    "altitude": 4817.25,
+    "vertical_datum": "NAVD88"
+   },
+   "id": "USGS-09095500",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.266194581311,
+     39.2391463104219
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "09106150",
+    "monitoring_location_name": "COLO RIVER BELOW GRAND VALLEY DIV NR PALISADE, CO",
+    "state_code": "08",
+    "county_name": "Mesa County",
+    "site_type_code": "ST",
+    "site_type": "Stream",
+    "hydrologic_unit_code": "140100051502",
+    "altitude": 4669.4,
+    "vertical_datum": "NAVD88"
+   },
+   "id": "USGS-09106150",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.355086060281,
+     39.0985922631594
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "09251000",
+    "monitoring_location_name": "YAMPA RIVER NEAR MAYBELL, CO",
+    "state_code": "08",
+    "county_name": "Moffat County",
+    "site_type_code": "ST",
+    "site_type": "Stream",
+    "hydrologic_unit_code": "140500020406",
+    "altitude": 5904.25,
+    "vertical_datum": "NAVD88"
+   },
+   "id": "USGS-09251000",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -108.03344819551852,
+     40.50273084869771
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "09304500",
+    "monitoring_location_name": "WHITE RIVER NEAR MEEKER, CO.",
+    "state_code": "08",
+    "county_name": "Rio Blanco County",
+    "site_type_code": "ST",
+    "site_type": "Stream",
+    "hydrologic_unit_code": "140500050310",
+    "altitude": 6305.24,
+    "vertical_datum": "NAVD88"
+   },
+   "id": "USGS-09304500",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -107.86241944444444,
+     40.033591666666666
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "09362600",
+    "monitoring_location_name": "RAINBOW SPRINGS TROUT RANCH NEAR BONDAD, CO",
+    "state_code": "08",
+    "county_name": "La Plata County",
+    "site_type_code": "SP",
+    "site_type": "Spring",
+    "hydrologic_unit_code": "140801040903",
+    "altitude": 6380.0,
+    "vertical_datum": "NGVD29"
+   },
+   "id": "USGS-09362600",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -107.869510221131,
+     37.1472246814728
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "06623800",
+    "monitoring_location_name": "ENCAMPMENT RIVER AB HOG PARK CR, NR ENCAMPMENT, WY",
+    "state_code": "56",
+    "county_name": "Carbon County",
+    "site_type_code": "ST",
+    "site_type": "Stream",
+    "hydrologic_unit_code": "101800020407",
+    "altitude": 8258.57,
+    "vertical_datum": "NAVD88"
+   },
+   "id": "USGS-06623800",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -106.8248048922121,
+     41.02356507737926
+    ]
+   }
+  }
+ ],
+ "usgs_series": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "133ed8e7a38442dba8d4402dae7dc813",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2017-07-11T15:31:34.925274",
+    "begin": "1988-05-25T06:00:00+00:00",
+    "end": "1990-11-27T07:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-07122060",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "1dc8470791b541869827099a44eb20af",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "133ed8e7a38442dba8d4402dae7dc813"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "392af134fffb4f5db65396aa3178a038",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2026-12-08T21:37:20.454322",
+    "begin": "1916-05-01T07:00:00+00:00",
+    "end": "2026-12-07T07:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-09251000",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "73a187e9116d469f9a7190d64b341931",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "392af134fffb4f5db65396aa3178a038"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "588b1cda9fd448c5b83d98ea601f24c2",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2026-12-08T07:29:12.559913",
+    "begin": "1990-10-01T06:00:00+00:00",
+    "end": "2026-12-06T07:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-09106150",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "e790ae4347bb4ca5a8845400153080ed",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "588b1cda9fd448c5b83d98ea601f24c2"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "64a380e875374855986e50d0fc75a126",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2026-12-08T07:12:30.731976",
+    "begin": "1933-10-01T07:00:00+00:00",
+    "end": "2026-12-06T07:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-09095500",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "7bd93c7ca5fa4ccebc0dd5af1480f28f",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "64a380e875374855986e50d0fc75a126"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "7210068d171d4bbe898c54a0acf18de7",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2017-07-11T17:19:24.376628",
+    "begin": "1995-05-20T06:00:00+00:00",
+    "end": "1997-09-30T06:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-09362600",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "bf4555cf19ae4657ab61afb5b601d00a",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "7210068d171d4bbe898c54a0acf18de7"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "a34ef3ea5ef64db792c35057c6753665",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2017-07-11T15:50:57.876593",
+    "begin": "1947-08-01T07:00:00+00:00",
+    "end": "1998-09-29T06:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-09013000",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": null,
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "a34ef3ea5ef64db792c35057c6753665"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "a4fe259708324050b32c6fcab9cfc118",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2026-12-08T14:44:06.906760",
+    "begin": "1964-10-01T07:00:00+00:00",
+    "end": "2026-12-06T07:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-06623800",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "597eef45e69c48c5930fc6d48f49ed43",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "a4fe259708324050b32c6fcab9cfc118"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "e6a25775414547edab947c69d6c7bd51",
+    "unit_of_measure": "ft^3/s",
+    "parameter_name": "Discharge",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "last_modified": "2026-12-08T17:08:18.486776",
+    "begin": "1901-10-01T07:00:00+00:00",
+    "end": "2026-12-07T07:00:00+00:00",
+    "computation_period_identifier": "Daily",
+    "computation_identifier": "Mean",
+    "thresholds": [],
+    "sublocation_identifier": null,
+    "primary": "Primary",
+    "monitoring_location_id": "USGS-09304500",
+    "web_description": null,
+    "parameter_description": "Discharge, cubic feet per second",
+    "parent_time_series_id": "53bb1de6b75c42e78dc5541ec323dd2b",
+    "data_gap_interval": null,
+    "statistics_begin": null
+   },
+   "id": "e6a25775414547edab947c69d6c7bd51"
+  }
+ ],
+ "dwr_stations": [
+  {
+   "stationNum": 549,
+   "abbrev": "COLCAMCO",
+   "usgsSiteId": "09095500",
+   "stationName": "COLORADO RIVER NEAR CAMEO, CO.",
+   "dataSource": "USGS",
+   "division": 5,
+   "waterDistrict": 72,
+   "county": "MESA",
+   "state": "CO",
+   "utmX": 218098.1,
+   "utmY": 4348401.0,
+   "latitude": 39.239151,
+   "longitude": -108.266208,
+   "locationAccuracy": "User supplied",
+   "startDate": "1933-10-01T00:00:00",
+   "endDate": "2026-12-07T00:00:00",
+   "modified": "2026-12-08T00:04:59.02",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 560,
+   "abbrev": "COLPALCO",
+   "usgsSiteId": "09106150",
+   "stationName": "COLO RIVER BELOW GRAND VALLEY DIV NR PALISADE, CO",
+   "dataSource": "USGS",
+   "division": 5,
+   "waterDistrict": 72,
+   "county": "MESA",
+   "state": "CO",
+   "utmX": 209846.5,
+   "utmY": 4333078.5,
+   "latitude": 39.098593,
+   "longitude": -108.355103,
+   "locationAccuracy": "User supplied",
+   "startDate": "1990-10-01T00:00:00",
+   "endDate": "2026-12-07T00:00:00",
+   "modified": "2026-12-08T00:35:24.813",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 729,
+   "abbrev": "WHIMEECO",
+   "usgsSiteId": "09304500",
+   "stationName": "WHITE RIVER NEAR MEEKER, CO.",
+   "dataSource": "USGS",
+   "division": 6,
+   "waterDistrict": 43,
+   "county": "RIO BLANCO",
+   "state": "CO",
+   "utmX": 255777.3,
+   "utmY": 4435410.5,
+   "latitude": 40.033586,
+   "longitude": -107.86231,
+   "locationAccuracy": "User supplied",
+   "startDate": "1901-10-01T00:00:00",
+   "endDate": "2026-12-07T00:00:00",
+   "modified": "2026-12-08T00:24:55.1",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 1630,
+   "abbrev": "HFCWASCO",
+   "usgsSiteId": "06738100",
+   "stationName": "CHARLES HANSEN FEEDER CANAL WASTEWAY TO BIG THOMPSON",
+   "dataSource": "NWBOR",
+   "division": 1,
+   "waterDistrict": 4,
+   "county": "LARIMER",
+   "state": "CO",
+   "utmX": 480863.9,
+   "utmY": 4474471.0,
+   "latitude": 40.420653,
+   "longitude": -105.225581,
+   "locationAccuracy": "User supplied",
+   "startDate": "1953-10-01T00:00:00",
+   "endDate": "2026-12-07T00:00:00",
+   "modified": "2026-12-08T00:35:46.083",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 2017,
+   "abbrev": "GRDVALCO",
+   "usgsSiteId": null,
+   "stationName": "GRAND VALLEY CANAL NEAR PALISADE, CO",
+   "dataSource": "DWR",
+   "division": 5,
+   "waterDistrict": 72,
+   "county": "MESA",
+   "state": "CO",
+   "utmX": 210139.0,
+   "utmY": 4333318.0,
+   "latitude": 39.100849,
+   "longitude": -108.351823,
+   "locationAccuracy": "Digitized off map",
+   "startDate": "1986-03-24T00:00:00",
+   "endDate": "2026-11-04T00:00:00",
+   "modified": "2026-11-04T16:00:35.44",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 2266,
+   "abbrev": "ADANETCO",
+   "usgsSiteId": null,
+   "stationName": "ADAMS TUNNEL AT EAST PORTAL-COMPUTED FLOW",
+   "dataSource": "DWR",
+   "division": 1,
+   "waterDistrict": 4,
+   "county": "LARIMER",
+   "state": "CO",
+   "utmX": 450867.5,
+   "utmY": 4464278.5,
+   "latitude": 40.327594,
+   "longitude": -105.578365,
+   "locationAccuracy": "GPS",
+   "startDate": "1996-10-01T00:00:00",
+   "endDate": "2026-09-30T00:00:00",
+   "modified": "2026-12-01T09:46:32.547",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 2744,
+   "abbrev": "LSRNDXWY",
+   "usgsSiteId": "09257000",
+   "stationName": "LITTLE SNAKE RIVER NEAR DIXON, WY",
+   "dataSource": "USGS",
+   "division": 6,
+   "waterDistrict": 54,
+   "county": null,
+   "state": "CO",
+   "utmX": 285719.0,
+   "utmY": 4545054.0,
+   "latitude": 41.028528,
+   "longitude": -107.548861,
+   "locationAccuracy": "GPS",
+   "startDate": "1910-10-01T00:00:00",
+   "endDate": "2026-11-25T00:00:00",
+   "modified": "2026-11-25T13:17:17.117",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 6741,
+   "abbrev": "BTABCMCO",
+   "usgsSiteId": null,
+   "stationName": "BIG THOMPSON RIVER ABOVE CANYON MOUTH AT CEDAR COVE, CO",
+   "dataSource": "DWR",
+   "division": 1,
+   "waterDistrict": 4,
+   "county": "BOULDER",
+   "state": "CO",
+   "utmX": 478703.0,
+   "utmY": 4473837.0,
+   "latitude": 40.414889,
+   "longitude": -105.251033,
+   "locationAccuracy": "User supplied",
+   "startDate": "2014-04-01T00:00:00",
+   "endDate": "2026-12-07T00:00:00",
+   "modified": "2026-12-08T00:21:18.313",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 1645,
+   "abbrev": "LOSORTCO",
+   "usgsSiteId": "08248000",
+   "stationName": "LOS PINOS RIVER NEAR ORTIZ",
+   "dataSource": "DWR",
+   "division": 3,
+   "waterDistrict": 22,
+   "county": "CONEJOS",
+   "state": "NM",
+   "utmX": 404454.9,
+   "utmY": 4093439.5,
+   "latitude": 36.982229,
+   "longitude": -106.073562,
+   "locationAccuracy": "User supplied",
+   "startDate": "1915-01-01T00:00:00",
+   "endDate": "2026-12-07T00:00:00",
+   "modified": "2026-12-08T00:19:40.733",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  },
+  {
+   "stationNum": 530,
+   "abbrev": null,
+   "usgsSiteId": "09060700",
+   "stationName": "EGERIA CREEK NEAR TOPONAS, CO.",
+   "dataSource": "USGS",
+   "division": 5,
+   "waterDistrict": 53,
+   "county": "ROUTT",
+   "state": "CO",
+   "utmX": 340839.8,
+   "utmY": 4434942.2,
+   "latitude": 40.049712,
+   "longitude": -106.865887,
+   "locationAccuracy": "User supplied",
+   "startDate": "1965-10-01T00:00:00",
+   "endDate": "1973-09-30T00:00:00",
+   "modified": "2015-06-17T11:53:02.593",
+   "moreInformation": "http://cdss.state.co.us/onlineTools/Pages/ClimateStation.aspx",
+   "measUnit": "cfs"
+  }
+ ],
+ "dwr_telemetry": [
+  {
+   "division": 1,
+   "waterDistrict": 4,
+   "stationName": "BIG THOMPSON RIVER ABOVE CANYON MOUTH AT CEDAR COVE, CO",
+   "dataSourceAbbrev": "DWR",
+   "abbrev": "BTABCMCO",
+   "usgsStationId": null,
+   "stationStatus": "Active",
+   "stationType": "Stream Gage",
+   "structureType": "Stream Gage",
+   "wdid": "0403101"
+  },
+  {
+   "division": 5,
+   "waterDistrict": 72,
+   "stationName": "GRAND VALLEY CANAL NEAR PALISADE, CO",
+   "dataSourceAbbrev": "DWR",
+   "abbrev": "GRDVALCO",
+   "usgsStationId": null,
+   "stationStatus": "Active",
+   "stationType": "Diversion Structure",
+   "structureType": "Ditch",
+   "wdid": "7200645"
+  },
+  {
+   "division": 1,
+   "waterDistrict": 4,
+   "stationName": "CHARLES HANSEN FEEDER CANAL WASTEWAY TO BIG THOMPSON",
+   "dataSourceAbbrev": "NWBOR",
+   "abbrev": "HFCWASCO",
+   "usgsStationId": "06738100",
+   "stationStatus": "Active",
+   "stationType": "Stream Gage",
+   "structureType": "Measuring Point",
+   "wdid": "0401002"
+  }
+ ]
+}

@@ -48,11 +48,20 @@ parser is usually wrong.
 - **Description:** What is measured.
 - **Vocabulary / units:** `storage_af` (acre-ft) · `pct_capacity` (percent) ·
   `elevation_ft` (ft) · `release_cfs` (cfs) · `inflow_cfs` (cfs).
+- **`elevation_ft` is feet above sea level.** CDSS reports some stations' gage
+  height (stage on a local datum) under the same `ELEV` parameter; those values fall
+  outside 3,000-12,500 ft and are screened out (#40), not published as elevations.
 
 ## `value`
 - **Type:** `Float64` (nullable)
 - **Description:** The measurement, in the unit given by `unit`. NA preserved
-  (suppressed/absent readings) — never silently zero-filled.
+  (suppressed/absent readings) — never silently zero-filled. A real `0` stays `0`
+  (#39).
+- **Screening:** values that fail the plausibility screen (`src/reservoir/screen.py`,
+  #40) are removed, not corrected: `storage_af < 0`, `release_cfs < 0`,
+  `elevation_ft` outside 3,000-12,500 ft, more than 200 ft from its 31-day centered
+  rolling median, or more than 1,000 ft from its series median. Each run lists the
+  removed rows in `data/audit/screened_out.csv`.
 
 ## `unit`
 - **Type:** `string`
@@ -61,8 +70,15 @@ parser is usually wrong.
 
 ## `qa_flag`
 - **Type:** `string` (nullable)
-- **Description:** Source quality/approval code (CDSS `flagA`/`flagB`, RISE flag).
-  Provisional vs. approved is preserved, not dropped.
+- **Description:** Source quality/approval code, preserved as reported.
+- **DWR/CDSS:** `flagA` and `flagB`, each tagged with its field and joined by a
+  space: `A:O`, `B:*`, `A:O B:Eqp`. The tag matters because the same code can occur
+  in either field (`*` does). A null or blank flag is skipped; no flag at all is NA.
+  Values seen on 2026-12-09: `flagA` ∈ {`O`, `U`, `*`}; `flagB` ∈ {`*`, `M`, `E`,
+  `Eqp`, `B`, `b`, `e`, `p`, `m`, `Ssn`, `+`, `Ice`, `-`}. CDSS documents these only
+  as "Flag A"/"Flag B"; their meanings are not decoded here.
+- **RISE:** always NA. RISE results carry no flag field (`status` is null on every
+  row seen).
 
 ## `concept`
 - **Type:** `string` (nullable)
@@ -71,18 +87,41 @@ parser is usually wrong.
   vertical-datum caveat on elevation; read the catalog before comparing across
   sources.
 
-## Known issues (2026-06-22 QA audit)
+## Known issues (2026-06-22 QA audit, updated 2026-12-09)
 
 Defects found auditing the built CSV against `data-bulletproofing-checklist.md` and `data-quality-checklist.md`. Documented here so downstream users are not surprised; tracked in issues #38–#41. **Do not treat the current `data/processed` output as publication-ready until the blocking items clear.**
 
 - **Reconciliation not run (blocking — [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** No passing reconciliation exists; `data/audit/reconcile.json` holds placeholder values. The values have not been independently confirmed against the agencies' current-storage pages.
-- **Impossible values present (blocking — [#40](https://github.com/CUPIDS-Lab/co-water-data/issues/40)).** The output contains an elevation of ~70,235 ft (Dillon, 1 row), ~2,903 negative elevations, and ~134 negative `release_cfs`. No range gate screens these yet.
+- **Impossible values — screened 2026-12-09 ([#40](https://github.com/CUPIDS-Lab/co-water-data/issues/40)).** `reservoir.screen` now removes them before the CSV is written and lists each removed row, with its rule, in `data/audit/screened_out.csv`. On the 2026-12-09 pull (20 RISE + 90 of 118 DWR reservoirs; the rest hit the CDSS daily limit) it removed 225,915 of 2,129,743 rows: 224,991 `elevation_out_of_range`, 458 `elevation_off_series`, 86 `elevation_spike`, 380 `negative_release`, 0 `negative_storage`. Dillon's 70,235.71 ft (1996-07-19), 14,326 ft and 14,908 ft readings are among them. Almost all of the out-of-range rows are **gage heights**: 34 of the 77 DWR stations with an `ELEV` series report a stage on a local datum (about -107 to 200 ft) for their whole record, and 17 more for part of it (Cheesman for 61% of its record). A gage height is not a pool elevation, so it is not published as `elevation_ft`. The 380 negative releases are all RISE: Willow Creek (227), Pinewood (78), Morrow Point (31), Marys Lake (18), Ruedi (14), Turquoise (11) and Horsetooth (1). Willow Creek, Pinewood and Marys Lake are pump-back or pumped-storage sites, so a negative value may record water pumped in through the outlet; it is still not a release.
+- **Suspect values the screen does not catch.** The screen only removes values no reservoir can have. Some remaining values are implausible for their reservoir but not impossible in general: DWR Bear Creek (`BCRRESCO`) storage reads 391,113 acre-ft on 1996-10-15 and sits flat at 41,932 acre-ft for days in April 2005, against a usual ~2,000 acre-ft. A per-reservoir capacity check would catch these; it needs capacities the seed does not carry yet. RISE Horsetooth storage reads 0 on 27 days in 1986-1990 alongside a placeholder elevation of exactly 5,000.00 ft (the elevations are screened; the storage zeros are published as reported).
 - **RISE zeros read as missing — fixed 2026-12-09 ([#39](https://github.com/CUPIDS-Lab/co-water-data/issues/39)).** The RISE parser used `result or value`, so a real `0` became NA. It now keeps `0` as `0.0` and only a `null` becomes NA. On the 2026-12-09 full RISE pull (20 reservoirs, 1,062,380 rows) this moves **4,544 rows from NA to 0**: 4,498 `release_cfs` (days with releases shut off), 32 `storage_af` and 14 `elevation_ft`. RISE NA counts fall to 1,002 storage / 9 release / 1,328 elevation, which are real `null` results (e.g. Blue Mesa storage 1966-02-01 to 1968-11-29). The 32 storage zeros are Horsetooth (27 days, 1986-10-20 to 1990-06-21), Marys Lake (4 days, 1987-10-09 to 1987-10-12) and Lake Powell on 1963-06-28 (the first day of record). The Horsetooth zeros coincide with an elevation of exactly 5,000.00 ft and look like placeholders rather than an empty reservoir; they are published as reported. DWR storage zeros (9,600 rows) were never affected: the DWR parser reads `measValue` directly.
-- **`qa_flag` corruption ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The DWR flag join emits the literal string `"None None"` in ~268k rows (`"O None"` in ~134k) instead of empty/NA.
-- **Record-count shortfall ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The CSV covers ~53 reservoirs vs. the 138 enumerated (the rest returned 404/no-data); the shortfall is not yet documented, so a silent drop is indistinguishable from real no-data.
-- **Cross-source name casing ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The same reservoir appears as `Blue Mesa Reservoir` (RISE) and `BLUE MESA RESERVOIR` (DWR); no crosswalk yet.
+- **`qa_flag` corruption — fixed 2026-12-09 ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The DWR parser wrote a null flag as the string `"None"`, so most DWR rows carried `"None None"` or `"O None"`. Null flags are now skipped and each flag is tagged with its field (see `qa_flag` above). On the 2026-12-09 pull, 1,560,940 rows have no flag (NA); the most common flags are `A:O` (273,420), `B:*` (33,232) and `A:U` (15,295).
+- **Record counts — explained 2026-12-09 ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The seed enumerates 138 reservoirs (118 DWR + 20 RISE). The 2026-06-22 audit found 53 in the CSV; the cause was never recorded because `fetch` logged neither 404s nor the reservoirs it lost. The 2026-12-09 pull shows what it most likely was: all 20 RISE reservoirs and 90 DWR reservoirs returned data; **27 expected DWR reservoirs were dropped because CDSS answered HTTP 403** once the anonymous daily limit was reached (one more lost only its `ELEV` series to a 403 and one to a 500); 1 (Garnet Mesa, `4103652A`) has only null values; 1 (Pomona, `POMLAKCO`) reports only a gage height, which the screen removes; 11 DWR stations have no `ELEV` series (404) but do have storage. Three DWR stations whose period of record ended in 2021-22 are not expected to report. `fetch` now lists 404s in `data/audit/fetch_nodata.json`, and the pipeline's **coverage gate** (`audit.coverage_gaps`, exit code 4) compares the CSV with the **expected-non-empty set** (every RISE reservoir with a storage item id, and every DWR station whose seed period of record ends within a year of the newest one: 135 reservoirs) and writes each missing reservoir with its reason (`fetch_error`, `parse_error`, `screened`, `no_data`, `not_fetched`) to `data/audit/coverage_gaps.json`. A throttled run now fails instead of publishing a partial dataset.
+- **Same reservoir in both sources — intentionally distinct series ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** Thirteen reservoirs appear in both sources under different ids and name casing (table below). They are kept as separate series, not merged: DWR's value is the mean of the day's telemetry readings, Reclamation's is an end-of-day value from its own database, and the two can use different capacity tables. On 2026-06-21 their storage agreed within 0.3% at Carter, Granby, Horsetooth, McPhee and Ruedi, and differed by 1.4% at Blue Mesa (a filling reservoir, where the daily mean and the end-of-day value diverge) and by 6% and 20% at Pinewood and Marys Lake (small pumped-storage pools that swing within a day). Use `source` to pick one; do not sum or average across sources.
+- **False precision.** DWR values are daily means of up to 96 readings and are published as computed (e.g. 9,016.243774 ft); RISE elevations come to 0.01 ft. Neither is meaningful past the gauge's resolution (typically 0.01 ft for pool elevation) and the vertical-datum caveat on `elevation_ft` dwarfs both. Values are published unrounded so they match the sources exactly; round to 0.01 ft (elevation), 1 acre-ft (storage) and 1 cfs (release) for reporting.
 - **Documented & accepted (not defects):** real historical gaps per site; multi-reading-per-day flooring (tested); vertical-datum and capacity-baseline caveats (`concepts.yaml`).
 
+
+
+### Reservoirs in both sources
+
+| RISE `reservoir_id` | RISE name | DWR `reservoir_id` | DWR name |
+|---|---|---|---|
+| `blue-mesa` | Blue Mesa Reservoir | `BLMRESCO` | BLUE MESA RESERVOIR |
+| `carter` | Carter Lake | `CARTERCO` | CARTER RESERVOIR |
+| `granby` | Lake Granby | `GRARESCO` | GRANBY RESERVOIR |
+| `horsetooth` | Horsetooth Reservoir | `HORTOOCO` | HORSETOOTH RESERVOIR |
+| `lake-estes` | Lake Estes | `OLYDAMCO` | OLYMPUS DAM AT LAKE ESTES |
+| `marys-lake` | Marys Lake | `MARYLACO` | MARY'S LAKE AT ESTES PARK |
+| `mcphee` | McPhee Reservoir | `MCPRESCO` | MCPHEE RESERVOIR |
+| `pinewood` | Pinewood Reservoir | `PINRESCO` | PINEWOOD RESERVOIR |
+| `ruedi` | Ruedi Reservoir | `RUERESCO` | RUEDI RESERVOIR NEAR BASALT |
+| `shadow-mountain` | Shadow Mountain Reservoir | `SHARESCO` | SHADOW MOUNTAIN RESERVOIR |
+| `turquoise` | Turquoise Reservoir | `TURQLACO` | TURQUOISE LAKE AT SUGARLOAF DAM NEAR LEADVILLE CO |
+| `twin-lakes` | Twin Lakes Reservoir | `TWIRESCO` | TWIN LAKES RESERVOIR, CO |
+| `willow-creek` | Willow Creek Reservoir | `WILRESCO` | WILLOW CREEK RESERVOIR |
+
+Matched on normalized names (plus Lake Estes, listed by DWR under its dam) in `data/lookups/reservoirs.csv` (2026-12-09); a name match is not a guarantee of the same gauge.
 
 ---
 
