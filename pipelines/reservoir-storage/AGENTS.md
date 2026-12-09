@@ -102,6 +102,13 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   (counts in `screen_summary.json` and `summary-latest.md`). Many CDSS stations report
   a **gage height** under `ELEV`; those values fall below 3,000 ft and are screened out,
   so `elevation_ft` always means feet above sea level. See the decision log (2026-12-09).
+- **A missing reservoir is a failure, not a quiet gap.** `fetch` logs failures to
+  `fetch_errors.json` and 404 "zero records" answers to `fetch_nodata.json`; after a
+  live clean, `audit.coverage_gaps` checks the CSV against the expected-non-empty set
+  (RISE rows with a storage item id; DWR stations reporting within a year of the
+  seed's newest period-of-record end) and the pipeline exits 4 if any is missing,
+  with each reason in `coverage_gaps.json`. A keyless CDSS pull usually hits the
+  daily limit (HTTP 403) partway through the 236 DWR requests; set `CDSS_API_KEY`.
 - **Errors durable, not fatal.** A failed parse appends to
   `data/audit/extraction_errors.json`; the run continues. `clean.run(fail_on_empty=True)`
   turns a zero-row result (silent regression) into a hard error.
@@ -112,7 +119,7 @@ All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,nor
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
 schema + composite-key uniqueness, and the enumeration helpers
-(`test_stations.py`), and the plausibility screen (`test_screen.py`). 40 tests; the suite runs offline with no network.
+(`test_stations.py`), and the plausibility screen (`test_screen.py`), and the coverage gate (`test_coverage.py`). 44 tests; the suite runs offline with no network.
 
 ## Known limitations
 

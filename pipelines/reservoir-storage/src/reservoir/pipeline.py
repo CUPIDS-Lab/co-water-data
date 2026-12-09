@@ -26,7 +26,8 @@ Stages
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
-mismatch · 3 retrieval produced no raw files (empty/failed live pull).
+mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 an
+expected reservoir is missing from the CSV (``audit.coverage_gaps``; live mode).
 """
 from __future__ import annotations
 
@@ -37,7 +38,7 @@ from pathlib import Path
 from reservoir import audit, clean, config, fetch, screen
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_COVERAGE = 0, 1, 2, 3, 4
 
 
 def _seed_demo() -> None:
@@ -125,12 +126,20 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     audit.coverage_report()
     audit.variables_report()
     rc = EX_OK
+    if mode == "live":   # demo seeds one reservoir; the gate only means something live
+        gaps = audit.coverage_gaps(sources)
+        if gaps["missing"]:
+            log(f"✗ coverage: {len(gaps['missing'])} of {gaps['expected']} expected reservoirs "
+                f"missing {gaps['missing_by_reason']} — see data/audit/coverage_gaps.json.")
+            rc = EX_COVERAGE
+        else:
+            log(f"      coverage: all {gaps['expected']} expected reservoirs present ✓")
     if reconcile_expected:
         res = audit.reconcile(reconcile_expected)
         bad = res[~res["match"]]
         if len(bad):
             log(f"✗ reconcile: {len(bad)} mismatch(es) — investigate before publishing.")
-            rc = EX_RECONCILE
+            rc = rc or EX_RECONCILE
         else:
             log(f"      reconcile: all {len(res)} within tolerance ✓")
 

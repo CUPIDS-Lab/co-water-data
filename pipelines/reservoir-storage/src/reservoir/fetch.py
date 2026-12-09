@@ -120,8 +120,8 @@ def fetch_all(*, sources: list[str] | None = None, force: bool = False,
               progress=True) -> list[Artifact]:
     """Discover + download every artifact; refresh the sha256 manifest.
 
-    Never raises on a single bad artifact: a 404 (no data) is skipped silently,
-    any other error is logged to ``data/audit/fetch_errors.json`` and the run
+    Never raises on a single bad artifact: a 404 (no data) is skipped and listed
+    in ``data/audit/fetch_nodata.json``; any other error is logged to ``data/audit/fetch_errors.json`` and the run
     continues. Returns the list of artifacts that actually produced a file.
 
     ``progress`` reports how far along the run is — important because a full live
@@ -146,6 +146,7 @@ def fetch_all(*, sources: list[str] | None = None, force: bool = False,
     manifest: dict[str, str] = {}
     errors: list[dict] = []
     no_data = 0
+    no_data_log: list[dict] = []   # 404s: the source says "zero records" (#41)
     done = 0
 
     for slug, src, arts in plan:
@@ -157,13 +158,15 @@ def fetch_all(*, sources: list[str] | None = None, force: bool = False,
             try:
                 path = fetch_artifact(sess, art, force=force)
             except Exception as err:  # durable, not fatal
-                errors.append({"source": slug, "url": art.url,
+                errors.append({"source": slug, "url": art.url, "file": art.local_path.name,
                                "error": f"{type(err).__name__}: {err}",
                                "at": _dt.datetime.utcnow().isoformat() + "Z"})
                 path = None
             else:
                 if path is None:
                     no_data += 1
+                    no_data_log.append({"source": slug, "url": art.url, "file": art.local_path.name,
+                                        "reservoir_id": art.metadata.get("reservoir_id")})
                 else:
                     manifest[str(path.relative_to(config.ORIGINAL))] = provenance.sha256_file(path)
                     fetched.append(art)
@@ -173,5 +176,6 @@ def fetch_all(*, sources: list[str] | None = None, force: bool = False,
     config.MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True))
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     (config.AUDIT / "fetch_errors.json").write_text(json.dumps(errors, indent=2))
+    (config.AUDIT / "fetch_nodata.json").write_text(json.dumps(no_data_log, indent=2))
     emit({"phase": "done", "fetched": len(fetched), "no_data": no_data, "errors": len(errors)})
     return fetched
