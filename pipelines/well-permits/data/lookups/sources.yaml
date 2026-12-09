@@ -1,0 +1,23 @@
+# Non-secret source configuration for the well-permits pipeline (#99).
+# Column lists are NOT here: they live in src/well_permits/sources.py, where
+# tests/test_personal_info.py checks them against GOVERNANCE.md rule 2.
+dwr_wellpermit:
+  base_url: https://dwr.state.co.us/Rest/GET/api/v2/
+  endpoint: wellpermits/wellpermit/
+  page_size: 50000
+  # The snapshot is partitioned by the receipt's first character (receipt=0*, 1*, ...),
+  # not by division: about 2,700 records have no division and a division query can't
+  # return them. Socrata wumm-7awb shows receipts starting 0-9, C and U (2026-12-09);
+  # every letter is probed so a new prefix is caught (an empty one costs one 404).
+  receipt_prefixes: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  # Divisions are used only for the cheap monthly count check.
+  divisions: [1, 2, 3, 4, 5, 6, 7]
+gwc_final_permits:
+  # Colorado Ground Water Commission final permits; published only on Socrata.
+  base_url: https://data.colorado.gov/resource/
+  dataset: 4rcf-bncv
+  page_size: 50000
+socrata_wellpermit_mirror:
+  # Used only for the count reconciliation (an aggregate query; no rows fetched).
+  base_url: https://data.colorado.gov/resource/
+  dataset: wumm-7awb

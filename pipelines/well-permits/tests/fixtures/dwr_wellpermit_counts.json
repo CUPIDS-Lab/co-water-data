@@ -1,0 +1,79 @@
+{
+ "1": {
+  "PageNumber": 1,
+  "PageCount": 348771,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "00000008"
+   }
+  ]
+ },
+ "2": {
+  "PageNumber": 1,
+  "PageCount": 136620,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "00000004"
+   }
+  ]
+ },
+ "3": {
+  "PageNumber": 1,
+  "PageCount": 43656,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "0000000N"
+   }
+  ]
+ },
+ "4": {
+  "PageNumber": 1,
+  "PageCount": 25610,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "0000017 "
+   }
+  ]
+ },
+ "5": {
+  "PageNumber": 1,
+  "PageCount": 51298,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "0000007A"
+   }
+  ]
+ },
+ "6": {
+  "PageNumber": 1,
+  "PageCount": 18122,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "00000001"
+   }
+  ]
+ },
+ "7": {
+  "PageNumber": 1,
+  "PageCount": 28104,
+  "ResultCount": 1,
+  "ResultDateTime": "2026-12-08T23:22:50.4913487-07:00",
+  "ResultList": [
+   {
+    "receipt": "0000023 "
+   }
+  ]
+ }
+}
