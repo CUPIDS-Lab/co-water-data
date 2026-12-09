@@ -27,14 +27,14 @@ Background on calls, curtailment and admin numbers: [`docs/reference/colorado-wa
 
 - **The history is a current view.** A call edited after the fact shows only its latest version (`modified`). Use the archive for what DWR published on a given day (from 2026-12-08 on).
 - **Reach is not in the table.** "Days out of priority" computed by stream name approximates; DWR's `analysisservices/callanalysisbywdid` is authoritative per structure. See [`docs/call-analysis-recipes.md`](docs/call-analysis-recipes.md).
-- **Wells are generalized** (#93, GOVERNANCE.md rules 2–3): a structure whose name contains the word WELL has its name blanked (the WDID stays), and a calling well's coordinates are rounded to 0.01° (`coord_precision_deg` = 0.01).
+- **Wells are generalized** (#93, GOVERNANCE.md rules 2–3): a structure DWR types as a well (looked up by WDID in the committed seed `data/lookups/structure_types.csv`, #157; the name test, "contains the word WELL", only for a WDID the seed lacks) has its name blanked (the WDID stays), and a calling well's coordinates are rounded to 0.01° (`coord_precision_deg` = 0.01).
 
 ## How to run
 
 ```bash
 cd pipelines/admin-calls
 uv sync                                                   # pinned environment
-uv run pytest                                             # 38 tests, offline
+uv run pytest                                             # 49 tests, offline
 uv run python -m admin_calls.pipeline --mode demo --fresh # offline smoke test (fixtures)
 uv run python -m admin_calls.pipeline --mode live --fresh # live: two requests, ~10 s
 uv run python -m admin_calls.archive                      # today's active-calls snapshot

@@ -30,8 +30,8 @@ def test_published_well_coordinates_are_generalized(historical_payload):
     not_well = calls["coord_precision_deg"].isna()
     assert personal_info.over_precise_rows(calls, lat="location_latitude",
                                            lon="location_longitude", exempt=not_well).empty
-    well = calls.set_index("call_number").loc[5454]          # a sump well placing a call
+    well = calls.set_index("call_number").loc[11792]         # DWR types 2205049 a WELL
     assert well["coord_precision_deg"] == personal_info.PRECISION_DEG
-    assert (well["location_latitude"], well["location_longitude"]) == (38.48, -104.6)
+    assert (well["location_latitude"], well["location_longitude"]) == (37.07, -106.23)
     ditch = calls.set_index("call_number").loc[1653]
     assert pd.isna(ditch["coord_precision_deg"]) and ditch["location_latitude"] == 40.206584

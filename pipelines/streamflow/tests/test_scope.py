@@ -76,6 +76,17 @@ def test_status_basin_and_mirror_metadata(seed):
     assert col.operator == "USGS" and "re-serves USGS 09106150" in col.notes
 
 
+def test_dwr_rows_carry_division_and_district(seed):
+    """#122: DWR's own codes on DWR rows (fields= requests them); none on USGS rows."""
+    col = seed.loc[("dwr_cdss", "COLPALCO")]
+    assert (col.division, col.water_district) == (5, 72)
+    assert (seed.loc[("dwr_cdss", "HFCWASCO")].water_district) == 4
+    usgs = seed.xs("usgs_nwis")
+    assert usgs["division"].isna().all() and usgs["water_district"].isna().all()
+    assert {"division", "waterDistrict"} <= set(scope.DWR_STATION_FIELDS)
+    assert {"abbrev", "stationType", "structureType"} == set(scope.DWR_TELEMETRY_FIELDS)
+
+
 def test_dwr_structure_type_overrides_stream_gage_and_withholds_well_names(catalogs):
     """A telemetry "Stream Gage" on a well is groundwater, out of scope, and its name
     is withheld (#93); on a seep it is a spring. Shapes copy real telemetry records."""
