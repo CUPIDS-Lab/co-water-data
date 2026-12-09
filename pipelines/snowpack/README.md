@@ -120,9 +120,33 @@ Per-extract sidecar at `data/processed/provenance.csv` (`source_url`,
 Originals in `data/original/` are immutable (sha256 manifest). The dataset is
 **rebuilt and re-audited monthly** by [`.github/workflows/monthly-data-refresh.yml`](../../.github/workflows/README.md).
 
+## Dated snapshots of basin % of normal (as published vs. as revised)
+
+A rebuild recomputes every figure from the current API, and NRCS revises
+provisional SNOTEL values. So a later run cannot tell you what basin % of normal
+was on the day a story ran. Each full live refresh therefore also writes a dated,
+**append-only** snapshot pair to `data/processed/snapshots/`:
+
+- `basin_pct_normal_<YYYY-MM-DD>.csv`: one row per basin plus `STATEWIDE`;
+- `station_swe_<YYYY-MM-DD>.csv`: one row per SNOTEL station (current SWE, its
+  day-of-year median, the percent).
+
+Every row carries `snapshot_date`, `as_of_date`, `normals_period` (`1991-2020`),
+`normal_basis` and `run_id`. A snapshot is never overwritten: the first full run of
+a day is the record for that day. Unlike the rest of `data/processed/`, these files
+are **committed to git**; the monthly workflow commits each new pair. Partial runs
+(`--sites`, `--sources`) and demo runs take no snapshot unless you pass `--snapshot`.
+
+```python
+from snowpack import snapshots
+snapshots.list_snapshots()                    # dates on disk
+snapshots.read_snapshot("2027-02-01")         # basin table as it was published
+snapshots.read_snapshot("2027-02-01", level="station")
+```
+
 ## Archive & DOI (Dataverse)
 
-The processed dataset, the pipeline code, and the docs can be deposited to
+The processed dataset (including the dated snapshots), the pipeline code, and the docs can be deposited to
 **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md)
 (`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it creates a
 **draft** and only publishes on explicit confirmation. Validate it offline with
