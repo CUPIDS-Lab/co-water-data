@@ -3,8 +3,9 @@
 Two sources, multi-source from day one (issue #10) — mirroring the
 ``reservoir-storage`` pipeline's state + federal split:
 
-- ``usgs_nwis`` — USGS National Water Information System daily-values service
-  (federal; the national streamflow record, deepest history).
+- ``usgs_nwis`` — USGS National Water Information System daily values (federal;
+  the national streamflow record, deepest history), retrieved through the USGS
+  Water Data OGC API since WaterServices is decommissioned 2027-02-22 (#74).
 - ``dwr_cdss`` — CO DWR / CDSS surface-water daily time series (state).
 
 The ``discover`` / ``ingest`` split (BoulderPublicData convention): ``discover``
@@ -31,10 +32,6 @@ from urllib.parse import urlencode
 import pandas as pd
 
 from streamflow import config
-
-
-def _today_ymd() -> str:
-    return _dt.date.today().strftime("%Y-%m-%d")
 
 
 def _today_mmddyyyy() -> str:
@@ -88,37 +85,61 @@ class Source(ABC):
 
 # ─────────────────────────────────────────────────────────────────────────────
 class UsgsNwis(Source):
+    """USGS NWIS daily discharge, via the USGS Water Data OGC API.
+
+    The legacy WaterServices ``dv`` service is decommissioned on 2027-02-22 (#74),
+    so retrieval uses ``api.waterdata.usgs.gov/ogcapi`` (vintage ``ogcapi``). The
+    slug stays ``usgs_nwis`` because the record is the same; only the API changed.
+    Raw files saved under the legacy vintage (``current``) still ingest through the
+    legacy parser, so an old cache can be rebuilt without re-downloading.
+    """
+
     name = "usgs_nwis"
-    label = "USGS National Water Information System (waterservices.usgs.gov)"
+    label = "USGS National Water Information System (api.waterdata.usgs.gov OGC API)"
     license = "Public domain (U.S. federal — USGS)"
+
+    #: vintage -> parser module under ``streamflow.parsers``
+    PARSERS = {"ogcapi": "usgs_waterdata", "current": "usgs_nwis"}
 
     def discover(self, sites: set[str] | None = None) -> Iterator[Artifact]:
         cfg = config.load_sources_config()[self.name]
+        vintage = cfg.get("vintage", "ogcapi")
         base = cfg["base_url"].rstrip("/")
-        endpoint = cfg["dv_endpoint"]                    # dv/
+        endpoint = cfg["daily_endpoint"].strip("/")      # collections/daily/items
         params_for = cfg["parameters"]                   # {"discharge_cfs": "00060"}
-        stat_cd = cfg.get("stat_cd", "00003")            # daily mean
-        start = cfg.get("start_date") or "1900-01-01"
-        end = cfg.get("end_date") or _today_ymd()
+        stat_id = cfg.get("statistic_id", "00003")       # daily mean
+        limit = int(cfg.get("page_limit", 50000))
+        start, end = cfg.get("start_date") or "", cfg.get("end_date") or ""
         for _, row in self._stations(sites).iterrows():
             for variable, param_cd in params_for.items():
                 q = {
-                    "format": "json",
-                    "sites": row["site_id"],             # USGS site number (e.g. 09095500)
-                    "parameterCd": param_cd,             # 00060 = discharge
-                    "statCd": stat_cd,                   # 00003 = daily mean
-                    "startDT": start,                    # YYYY-MM-DD
-                    "endDT": end,
+                    "f": "json",
+                    "monitoring_location_id": f"USGS-{row['site_id']}",  # e.g. USGS-09095500
+                    "parameter_code": param_cd,          # 00060 = discharge
+                    "statistic_id": stat_id,             # 00003 = daily mean
+                    "limit": limit,
+                    "skipGeometry": "true",              # the point repeats on every row
                 }
+                if start or end:                         # omitted = full period of record
+                    q["time"] = f"{start or '..'}/{end or '..'}"
                 url = f"{base}/{endpoint}?{urlencode(q)}"
-                local = config.ORIGINAL / self.name / "current" / f"{row['site_id']}_{param_cd}.json"
-                yield Artifact(self.name, "current", url, local,
+                local = config.ORIGINAL / self.name / vintage / f"{row['site_id']}_{param_cd}.json"
+                yield Artifact(self.name, vintage, url, local,
                                {"site_id": row["site_id"], "site_name": row["site_name"],
                                 "variable": variable, "param_cd": param_cd})
 
+    def parser_module_for(self, artifact: Artifact) -> str:
+        """The parser for this artifact's vintage (also recorded in provenance)."""
+        try:
+            return f"streamflow.parsers.{self.PARSERS[artifact.vintage]}"
+        except KeyError:
+            raise ValueError(f"no usgs_nwis parser for vintage {artifact.vintage!r}; "
+                             f"known: {sorted(self.PARSERS)}") from None
+
     def ingest(self, artifact: Artifact) -> pd.DataFrame:
-        from streamflow.parsers import usgs_nwis
-        return usgs_nwis.parse(artifact.local_path, artifact)
+        import importlib
+        parser = importlib.import_module(self.parser_module_for(artifact))
+        return parser.parse(artifact.local_path, artifact)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

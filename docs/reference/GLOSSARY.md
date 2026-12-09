@@ -8,7 +8,7 @@ Plain-language definitions of the acronyms and specialist terms used across this
 - **CDSS** — **Colorado's Decision Support Systems**, the DWR data platform whose API serves reservoir storage, surface-water, and station data (`dwr.colorado.gov`).
 - **RISE** — the U.S. Bureau of Reclamation's **Reclamation Information Sharing Environment** (`data.usbr.gov/rise`), the source for Reclamation-owned reservoirs.
 - **USBR / Reclamation** — the U.S. **Bureau of Reclamation**.
-- **NWIS** — the USGS **National Water Information System** (`waterservices.usgs.gov`), the source for streamflow gages.
+- **NWIS** — the USGS **National Water Information System**, the source for streamflow gages. Served by the legacy WaterServices API (`waterservices.usgs.gov`, decommissioned 2027-02-22) and its replacement, the USGS Water Data OGC API (`api.waterdata.usgs.gov/ogcapi`), which the streamflow pipeline uses since #74.
 - **USGS** — U.S. **Geological Survey**.
 - **C-BT** — the **Colorado–Big Thompson** project, the trans-basin water system whose reservoirs (Carter, Horsetooth, Granby, …) are Reclamation-owned and sourced from RISE.
 - **NREL** — the National Renewable Energy Laboratory. (Note: a spurious claim that NREL was renamed "National Laboratory of the Rockies / `nlr.gov`" is **false**; `nrel.gov` is canonical — see `AGENTS.md`.)

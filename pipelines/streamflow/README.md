@@ -1,6 +1,6 @@
 # Colorado stream/river flow
 
-A tidy, documented, reproducible dataset of **Colorado streamflow** — daily mean discharge (cubic feet per second) at major-river gages — liberated from two public sources (**USGS NWIS** and **CO DWR/CDSS surface water**) into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10). Stamped out from the sibling [`reservoir-storage`](../reservoir-storage/) pipeline (#9): same architecture, different domain.
+A tidy, documented, reproducible dataset of **Colorado streamflow** — daily mean discharge (cubic feet per second) at major-river gages — liberated from two public sources (**USGS NWIS**, retrieved through the USGS Water Data OGC API, and **CO DWR/CDSS surface water**) into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10). Stamped out from the sibling [`reservoir-storage`](../reservoir-storage/) pipeline (#9): same architecture, different domain.
 
 | source | site_id | site_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ This follows the civic data-liberation tradition (Sunlight → PDF Liberation �
 ```bash
 cd pipelines/streamflow
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (25 tests, offline)
+uv run pytest                # verify the scaffold (37 tests, offline)
 uv run jupyter lab           # then run notebooks/streamflow-pipeline.ipynb top to bottom
 ```
 

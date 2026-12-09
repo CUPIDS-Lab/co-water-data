@@ -42,7 +42,7 @@ def _seed_demo() -> None:
     (mirrors the notebook's demo cell). No network — lets CI exercise the whole
     retrieve→publish flow on every PR without hitting the live APIs."""
     registry = config.get_sources()
-    fx = config.PROJECT_DIR / "tests" / "fixtures" / "usgs_nwis_sample.json"
+    fx = config.PROJECT_DIR / "tests" / "fixtures" / "usgs_waterdata_sample.json"
     art = next(a for a in registry["usgs_nwis"].discover(sites={DEMO_SITE}))
     art.local_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(fx, art.local_path)
