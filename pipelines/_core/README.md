@@ -91,9 +91,10 @@ quality/             the run's QA evidence from data/audit/ (rule below)        
   shell with Python on every runner. The files hold no date or host, so an unchanged
   re-deposit on the same commit leaves them unchanged.
 - **`quality/` rule (both twins).** The top level of `data/audit/` only; `.md`, `.csv` and `.json`
-  only; of a per-run file (`summary-20261209T220918Z.md`, `summary-2026-12-09.md`) only the
-  newest of its kind, so older runs' copies stay out; nothing over 5 MiB (the run prints what it
-  left out). Sub-folders, images and other files stay out.
+  only; of a per-run file (`coverage-20261209T220918Z.md`, `coverage-2026-12-09.md`) only the
+  newest of its kind, deposited under its stable name (`quality/coverage.md`) so each version
+  replaces the same file and keeps its history; a dated copy is left out where `<stem>.md` or
+  `<stem>-latest.md` already exists; nothing over 5 MiB (the run prints what it left out). Sub-folders, images and other files stay out.
 - **No tabular ingest.** Every upload, add and replace, sends `tabIngest: false`, so Dataverse
   keeps each file byte for byte (no `.tab` copy). The 6.12.1 Native API guide documents
   `tabIngest` for "Add a File to a Dataset"; its "Replacing Files" section does not mention it, but

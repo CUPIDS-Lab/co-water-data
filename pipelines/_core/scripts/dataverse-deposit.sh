@@ -97,11 +97,13 @@ dv_skip() {  # build/cache junk, dotfiles and DV_EXCLUDE sub-folders are never d
   return 1
 }
 
-# dv_quality DIR -> the audit files a deposit carries in quality/, one path per line. The
+# dv_quality DIR -> the audit files a deposit carries in quality/. The
 # same rule as co_pipeline_core.dataverse.quality_files: the top level of the folder only;
 # .md, .csv and .json only; of a per-run file (<stem>-<UTC timestamp or date>.<ext>, e.g.
-# summary-20261209T220918Z.md) only the newest of its kind; nothing over
-# DV_QUALITY_MAX_BYTES (5 MiB), which is named on stderr instead.
+# summary-20261209T220918Z.md) only the newest of its kind, under its stable name
+# (<stem>.<ext>), and not at all when <stem>.<ext> or <stem>-latest.<ext> is already there;
+# nothing over DV_QUALITY_MAX_BYTES (5 MiB), which is named on stderr instead.
+# Output: one "<path>\t<name in the dataset>" line per file.
 dv_quality() {
   local f size max="${DV_QUALITY_MAX_BYTES:-5242880}"
   find "$1" -maxdepth 1 -type f | LC_ALL=C sort | awk '
@@ -115,15 +117,22 @@ dv_quality() {
         kind = substr(name, 1, RSTART - 1) "\t" ext
       }
       if (!(kind in last)) order[++n] = kind
-      last[kind] = $0 }
-    END { for (i = 1; i <= n; i++) print last[order[i]] }' | LC_ALL=C sort |
-  while IFS= read -r f; do
+      last[kind] = $0; have[name] = 1 }
+    END { for (i = 1; i <= n; i++) {
+            p = last[order[i]]; nm = p; sub(/.*\//, "", nm)
+            if (index(order[i], "\t")) {
+              split(order[i], se, "\t"); nm = se[1] se[2]
+              latest = se[1] "-latest" se[2]
+              if ((nm in have) || (latest in have)) continue
+            }
+            print nm "\t" p } }' | LC_ALL=C sort |
+  while IFS=$'\t' read -r name f; do
     size="$(wc -c < "$f" | tr -d ' ')"
     if [ "$size" -gt "$max" ]; then
       echo "NOTE: left out of quality/ (over $((max / 1048576)) MiB, $size bytes): $(basename "$f")" >&2
       continue
     fi
-    printf '%s\n' "$f"
+    printf '%s\t%s\n' "$f" "$name"
   done
 }
 
@@ -138,8 +147,8 @@ dv_collect() {
     restrict=false
     [ "$data" = "1" ] && [ "${RESTRICT_DATA:-0}" = "1" ] && restrict=true
     if [ "${select:-all}" = quality ]; then
-      while IFS= read -r f; do
-        printf '%s\t%s\t%s\t%s\t%s\n' "$label/$(basename "$f")" "$f" "$category" "$label" "$restrict"
+      while IFS=$'\t' read -r f name; do
+        printf '%s\t%s\t%s\t%s\t%s\n' "$label/$name" "$f" "$category" "$label" "$restrict"
       done < <(dv_quality "$base")
       continue
     fi
@@ -164,7 +173,9 @@ dv_upload() {
      + (if $force then {forceReplace: true} else {} end)')"
   if [ "$1" = add ]; then path="/api/datasets/:persistentId/add?persistentId=$2"
   else path="/api/files/$2/replace"; fi
-  dv_api POST "$path" -F "file=@$3" -F "jsonData=$json" >/dev/null
+  # The name in the dataset is the key's last part (a per-run audit file goes under its
+  # stable name, see dv_quality); curl would otherwise send the local file name.
+  dv_api POST "$path" -F "file=@$3;filename=${7:-$(basename "$3")}" -F "jsonData=$json" >/dev/null
 }
 
 dv_main() {
@@ -293,14 +304,14 @@ dv_main() {
     IFS=$'\t' read -r _ rid rtype rsum < <(awk -F'\t' -v k="$key" '$1 == k' "$tmp/remote.tsv" | head -n1) || true
     if [ -z "$rid" ]; then
       echo "  + [$category] $key"; n_add=$((n_add + 1))
-      [ "$dry" = 1 ] || { dv_wait_unlocked "$pid"; dv_upload add "$pid" "$path" "$category" "$dlabel" "$restrict"; }
+      [ "$dry" = 1 ] || { dv_wait_unlocked "$pid"; dv_upload add "$pid" "$path" "$category" "$dlabel" "$restrict" "${key##*/}"; }
     else
       printf '%s\n' "$key" >> "$tmp/seen"
       if [ -n "$rsum" ] && [ "$(dv_checksum "$rtype" "$path")" = "$rsum" ]; then
         echo "  = $key"; n_keep=$((n_keep + 1))
       else
         echo "  ~ [$category] $key"; n_rep=$((n_rep + 1))
-        [ "$dry" = 1 ] || { dv_wait_unlocked "$pid"; dv_upload replace "$rid" "$path" "$category" "$dlabel" "$restrict"; }
+        [ "$dry" = 1 ] || { dv_wait_unlocked "$pid"; dv_upload replace "$rid" "$path" "$category" "$dlabel" "$restrict" "${key##*/}"; }
       fi
     fi
   done < "$tmp/local.tsv"

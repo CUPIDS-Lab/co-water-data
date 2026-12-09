@@ -62,8 +62,8 @@ GENERATED = {"README.md", "LICENSE-data.md"}
 COLLECTED = {
     "data/flows.csv", "data/provenance.csv", "data/snapshots/flows_2026-01-01.csv",
     "documentation/data-dictionary.md", "documentation/reference-tables/sites.csv",
-    "quality/summary-latest.md", "quality/summary-20261209T000000Z.md",
-    "quality/raw-profile-2026-12-09.md", "quality/fetch_errors.json",
+    "quality/summary-latest.md",  # its dated copies stay out: summary-latest.md is there
+    "quality/raw-profile.md", "quality/fetch_errors.json",  # newest dated copy, stable name
 }
 EXPECTED_KEYS = COLLECTED | GENERATED
 
@@ -325,9 +325,27 @@ def test_quality_keeps_the_newest_copy_of_each_per_run_file(tmp_path):
                  "summary-2026-11-01.md", "summary-2026-12-09.md", "summary-latest.md",
                  "reconcile.json", "screened_out.csv", "chart.svg", ".gitkeep"):
         (base / name).write_text("x\n")
-    assert [p.name for p in dv.quality_files(base)] == [
-        "coverage-20261209T120000Z.md", "reconcile.json", "screened_out.csv",
-        "summary-2026-12-09.md", "summary-latest.md"]
+    # The newest per-run copy goes under its stable name; summary's dated copies stay out
+    # because summary-latest.md is already there.
+    assert [(p.name, n) for p, n in dv.quality_files(base)] == [
+        ("coverage-20261209T120000Z.md", "coverage.md"), ("reconcile.json", "reconcile.json"),
+        ("screened_out.csv", "screened_out.csv"), ("summary-latest.md", "summary-latest.md")]
+
+
+def test_quality_per_run_file_keeps_its_name_across_versions(tmp_path):
+    """Two monthly runs write differently dated coverage files: both deposits use the same
+    key, so the second run replaces quality/coverage.md instead of delete + add."""
+    kit = make_pipeline(tmp_path)
+    audit = kit.root / "data/audit"
+    audit.mkdir(parents=True, exist_ok=True)
+    (audit / "coverage-20261101T000000Z.md").write_text("november\n")
+    first = {f.key for f in dv.collect_files(kit)}
+    (audit / "coverage-20261101T000000Z.md").unlink()
+    (audit / "coverage-20261201T000000Z.md").write_text("december\n")
+    second = {f.key: f for f in dv.collect_files(kit)}
+    assert "quality/coverage.md" in first and "quality/coverage.md" in second
+    assert second["quality/coverage.md"].path.name == "coverage-20261201T000000Z.md"
+    assert not any(k.startswith("quality/") and "2026" in k for k in second)
 
 
 def test_validate_manifest_names_missing_fields():
@@ -501,7 +519,7 @@ def test_curl_twin_creates_once_then_versions_the_same_dataset(tmp_path):
     r = run_sh(kit, state, bin_dir, "--no-publish")
     assert r.returncode == 0, r.stderr
     # flows.csv, and README.md + LICENSE-data.md (new commit) replaced; the dictionary deleted
-    assert "3 replace" in r.stdout and "1 delete" in r.stdout and "7 unchanged" in r.stdout
+    assert "3 replace" in r.stdout and "1 delete" in r.stdout and f"{len(EXPECTED_KEYS) - 4} unchanged" in r.stdout
     fake = FakeDataverse(json.loads(state.read_text()))
     assert list(fake.state["datasets"]) == [pid] and len(creates(fake)) == 1
     assert [v["versionState"] for v in fake.state["datasets"][pid]["versions"]] == ["RELEASED", "DRAFT"]
@@ -536,6 +554,10 @@ def test_both_twins_deposit_the_same_files_and_byte_identical_readme_and_license
         return {k: f["dataFile"]["checksum"]["value"] for k, f in by_key(fake, pid).items()}
 
     assert md5s(py_fake, py_pid) == md5s(sh_fake, sh_pid)
+    # Per-run audit files go under stable names in both twins.
+    keys = set(md5s(sh_fake, sh_pid))
+    assert "quality/raw-profile.md" in keys and "quality/summary-latest.md" in keys
+    assert not any(k.startswith("quality/") and "2026" in k for k in keys)
     text, _ = generated(tmp_path, kit)
     for name in GENERATED:
         assert md5s(sh_fake, sh_pid)[name] == hashlib.md5(text[name].encode()).hexdigest()

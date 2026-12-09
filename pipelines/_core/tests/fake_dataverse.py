@@ -198,7 +198,7 @@ while i < len(args):
     if a == "-F":
         k, v = args[i + 1].split("=", 1)
         if v.startswith("@"):
-            upload = (os.path.basename(v[1:]), open(v[1:], "rb").read())
+            fpath, _, fname = v[1:].partition(";filename="); upload = (fname or os.path.basename(fpath), open(fpath, "rb").read())
         else:
             form[k] = v
         i += 2; continue
