@@ -1,7 +1,7 @@
 """Validate a source-catalog vintage against the schema in docs/reference/DATA-DICTIONARY.md.
 
-Usage:  python3 tools/catalog/validate_catalog.py [path/to/vintage.json]
-With no path, checks the newest dated vintage in docs/planning/. Exits 1 on errors.
+Usage:  python3 catalog/validate_catalog.py [path/to/vintage.json]
+With no path, checks the newest dated vintage in catalog/vintages/. Exits 1 on errors.
 """
 from __future__ import annotations
 

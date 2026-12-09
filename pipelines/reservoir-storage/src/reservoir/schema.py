@@ -32,7 +32,7 @@ LONG_COLUMNS = [
     "reservoir_id",    # source-native station/site id
     "reservoir_name",  # human-readable reservoir name
     "datetime",        # observation timestamp (UTC, day-resolution)
-    "variable",        # storage_af | pct_capacity | elevation_ft | release_cfs | inflow_cfs
+    "variable",        # storage_af | pct_capacity | elevation_ft | gage_height_ft | release_cfs | inflow_cfs
     "value",           # the measurement
     "unit",            # acre-ft | percent | ft | cfs
     "qa_flag",         # source quality/approval code (provisional/approved/estimated/…)
@@ -44,6 +44,7 @@ VARIABLES = {
     "storage_af": "acre-ft",
     "pct_capacity": "percent",
     "elevation_ft": "ft",
+    "gage_height_ft": "ft",   # CDSS stage reported under ELEV (#133); local datum
     "release_cfs": "cfs",
     "inflow_cfs": "cfs",
 }

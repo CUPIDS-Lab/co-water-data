@@ -34,6 +34,26 @@
        elevations across sources until each source's datum is confirmed and, if
        needed, converted. Document the datum per source in the data dictionary."
 
+- concept: reservoir.gage_height_ft
+  description: Reservoir stage (gage height) - the water level on a station's own
+    local gage datum, in feet. NOT an elevation above sea level (#133).
+  sources:
+    dwr_cdss:    { variable: ELEV, notes: "Telemetry ELEV values below 3,000 ft, in a
+                   period of at least 30 consecutive such days (reservoir.screen)." }
+  caveats:
+    - "LOCAL DATUM: each station measures stage from its own zero (a staff gage or
+       the outlet invert), so values are NOT comparable across reservoirs, nor with
+       reservoir.elevation_ft (a pool elevation above sea level) - not even at the
+       same reservoir in another period. Compare a station only with itself."
+    - "CDSS does not publish the gage datum or a stage-to-elevation offset; the
+       stations report stage under the same ELEV parameter as true elevations.
+       Treat the classification as inferred from the values, and confirm with DWR
+       before converting stage to elevation or storage."
+    - "Some stations switch between stage and elevation (Cheesman: stage until
+       2012-09-11, elevation after; Upper Blue: mostly stage). A series can carry
+       gage_height_ft for one period and elevation_ft for another, never both on a
+       day; the days that mix the two (a daily mean of 1,000-3,000 ft) are screened."
+
 - concept: reservoir.release_cfs
   description: Outflow / release from the reservoir, in cubic feet per second.
   sources:

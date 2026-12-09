@@ -19,7 +19,7 @@ from reservoir import config, schema, screen, stations
 
 def _screen_then_validate(df: pd.DataFrame) -> pd.DataFrame:
     kept, screened = screen.screen(df, screen.load_capacities(config.CAPACITIES_CSV))
-    screen.write_report(screened, config.AUDIT)
+    screen.write_report(screened, config.AUDIT, kept)
     screen.write_flat_runs(
         screen.flat_storage_runs(kept, screen.load_normal_storage(config.CAPACITIES_CSV)),
         config.AUDIT)

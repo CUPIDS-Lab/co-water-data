@@ -44,7 +44,7 @@ SWE is the backbone of Colorado water supply: April-1 SWE and **basin percent of
 
 ## Prior work / corroboration
 
-- The Hub's own `context/source-inventory.md` (Theme 1 — Water) catalogs NRCS SNOTEL as an authoritative Colorado water source.
+- The Hub's own `docs/context/source-inventory.md` (Theme 1 — Water) catalogs NRCS SNOTEL as an authoritative Colorado water source.
 - The sibling `streamflow` (#10) / `reservoir-storage` (#9) pipelines established the architecture reused here.
 - NRCS itself publishes basin **percent of normal** reports — the independent truth that `audit.reconcile_basin_pct_normal` checks our computed figure against.
 

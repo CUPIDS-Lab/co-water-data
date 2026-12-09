@@ -1,8 +1,8 @@
 """Plausibility screen (#40): impossible values never reach data/processed.
 
 Fixtures are trimmed real responses: Dillon's 70,235 ft elevation (DWR), a DWR
-station that reports a gage height under ELEV, and a negative Willow Creek
-release (RISE)."""
+station that reports a gage height under ELEV (reclassified, #133), and a
+negative Willow Creek release (RISE)."""
 import json
 
 import pandas as pd
@@ -37,11 +37,13 @@ def test_dillon_impossible_elevations_are_screened(fixtures_dir):
     assert kept["value"].between(9_000, 9_100).all() and len(kept) == 3
 
 
-def test_gage_height_reported_as_elev_is_screened(fixtures_dir):
+def test_gage_height_reported_as_elev_is_reclassified(fixtures_dir):
+    """A station whose ELEV is a stage (#133) is published as gage_height_ft."""
     df = _dwr(fixtures_dir / "dwr_cdss_gage_height_elev_sample.json", "BKIRESCO", "ELEV")
     kept, out = screen.screen(df)
-    assert kept.empty
-    assert set(out["rule"]) == {"elevation_out_of_range"}
+    assert out.empty and len(kept) == len(df) == 39
+    assert set(kept["variable"]) == {"gage_height_ft"}
+    assert set(kept["concept"]) == {"reservoir.gage_height_ft"}
 
 
 def test_negative_release_is_screened(fixtures_dir):
@@ -84,7 +86,8 @@ def test_no_out_of_range_value_survives_to_processed(monkeypatch, tmp_path, fixt
 
     data, _ = clean.run(sources=["dwr_cdss", "reclamation_rise"])
     written = pd.read_csv(config.CANONICAL_CSV, parse_dates=["datetime"])
-    assert len(written) == len(data) == 3 + 2        # Dillon pool + Willow Creek releases
+    # Dillon pool + Willow Creek releases + BKIRESCO stage (#133)
+    assert len(written) == len(data) == 3 + 2 + 39
     _, still_bad = screen.screen(written)
     assert still_bad.empty
     elev = written[written["variable"] == "elevation_ft"]["value"]
@@ -92,6 +95,8 @@ def test_no_out_of_range_value_survives_to_processed(monkeypatch, tmp_path, fixt
     assert (written[written["variable"] == "release_cfs"]["value"] >= 0).all()
 
     summary = json.loads((aud / screen.SUMMARY_JSON).read_text())
-    assert summary["by_rule"] == {"elevation_out_of_range": 3 + 5, "negative_release": 3,
+    assert summary["by_rule"] == {"elevation_out_of_range": 3, "negative_release": 3,
                                   "elevation_spike": 1}
-    assert len(pd.read_csv(aud / screen.SCREENED_CSV)) == summary["screened_rows"] == 12
+    assert len(pd.read_csv(aud / screen.SCREENED_CSV)) == summary["screened_rows"] == 7
+    assert summary["gage_height_rows"] == 39
+    assert summary["gage_height_by_reservoir"] == {"BKIRESCO": 39}

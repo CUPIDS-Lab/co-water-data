@@ -1,6 +1,6 @@
 # Data lives with each pipeline under pipelines/<name>/data/ (see each pipeline's
 # own .gitignore). There is no top-level data/ tree; the curated source catalog is
-# tracked as dated vintages at docs/planning/colorado_environmental_data_sources.<YYYY-MM-DD>.json.
+# tracked as dated vintages at catalog/vintages/colorado_environmental_data_sources.<YYYY-MM-DD>.json.
 
 # Large / binary artifacts (use object storage or Git LFS instead)
 *.parquet
