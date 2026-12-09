@@ -23,32 +23,48 @@ This dataset can be archived in a [Dataverse](https://dataverse.org) repository 
 3. **Test on the demo server first** (free, throwaway DOIs):
 
    ```bash
-   DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh
+   DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh --create
+   DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh   # a new version
+   git checkout -- persistent-id.txt   # the trial recorded a demo id: never commit it
    ```
 
 > Run the pipeline first so `data/processed/*.csv` exists. The AWDB API needs **no key**: `uv run python -m snowpack.pipeline --mode live --fresh` (full state ~199 stations), or add `--sites …` for a sample.
 
 ## Deposit it
 
-Either client works — they do the same three Native-API calls (create draft → upload files → publish):
+**One dataset, one DOI (#200).** The first deposit creates the dataset; every later deposit adds a
+**new draft version** of it. The dataset's persistent id is committed in
+[`persistent-id.txt`](persistent-id.txt), empty until the first deposit (`DATAVERSE_PERSISTENT_ID`
+overrides it). Run from the pipeline folder:
 
 ```bash
-# curl, zero dependencies:
-DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh
-
-# or the official Python client (richer validation):
-uv pip install pyDataverse            # or: pip install pyDataverse
-DATAVERSE_API_TOKEN=xxxx python deposit_dataverse.py
+DRY_RUN=1 uv run python dataverse/deposit_dataverse.py      # no network: validate, show create vs. new version
+DATAVERSE_API_TOKEN=xxxx uv run python dataverse/deposit_dataverse.py --create   # FIRST deposit only
+DATAVERSE_API_TOKEN=xxxx uv run python dataverse/deposit_dataverse.py            # every later deposit
+DATAVERSE_API_TOKEN=xxxx ./dataverse/deposit-dataverse.sh   # the same with curl + jq (streams large files)
 ```
 
-Each creates a **draft**, uploads the files above, writes `.dataverse-deposit.json` (the record used to avoid duplicate deposits on re-runs), then **asks before publishing**. Add `DRY_RUN=1` to validate the manifest and preview the actions without writing anything (this is what CI runs every refresh).
+- **First deposit (a person, once):** `--create` makes a draft dataset in the collection, uploads the
+  files above, and writes the new persistent id and the server to `persistent-id.txt`. **Commit that file
+  in a PR straight away**; until it is on `main`, the monthly refresh skips this pipeline's deposit with a
+  warning. A run with no recorded dataset and no `--create` refuses instead of creating one.
+- **Every later deposit (the monthly refresh, or a person):** updates the metadata from `dataset.json`
+  and makes the draft's files match this deposit exactly: unchanged files (same checksum) are kept,
+  changed ones are replaced in place, new ones are added, and files no longer deposited are removed from
+  the draft (published versions keep them). Each file keeps its sub-folder under the folders above.
+  `--create` is refused once an id is recorded.
+- **Publishing (a person, after review):** only `--publish` publishes (a major version), and it is
+  refused in CI. Without it every run stops at a draft.
+
+The logic is shared by all pipelines: `co_pipeline_core.dataverse` and its curl twin
+`pipelines/_core/scripts/dataverse-deposit.sh` (see `pipelines/_core/README.md`, "Dataverse deposits").
 
 ## Draft → review → publish
 
-A deposit run stops at a **draft** and offers to publish. **Review the draft in the web UI first** — publishing mints the DOI and is effectively permanent. Publish when ready by answering the prompt, or later with `./deposit-dataverse.sh --publish` (`--no-publish` to never publish). Before publishing, confirm the license (CC BY 4.0) and that the audit checks passed — in particular the **basin percent-of-normal reconciliation** vs. the NRCS basin report (`data/audit/reconcile-basin.json`) and the **cross-source co-location** check (`data/audit/reconcile-cross-source.json` — co-located pairs should track within a few inches).
+A deposit run stops at a **draft**. **Review the draft in the web UI first** — publishing mints the DOI and is effectively permanent. Publish when ready with `./deposit-dataverse.sh --publish` (a person, never CI). Before publishing, confirm the license (CC BY 4.0) and that the audit checks passed — in particular the **basin percent-of-normal reconciliation** vs. the NRCS basin report (`data/audit/reconcile-basin.json`) and the **cross-source co-location** check (`data/audit/reconcile-cross-source.json` — co-located pairs should track within a few inches).
 
 After publishing, record the DOI in the pipeline `README.md` and the repo `CHANGELOG.md`, and verify the record — e.g. `curl "https://dataverse.harvard.edu/api/datasets/:persistentId?persistentId=<doi>"`.
 
 ## Monthly refresh & versioning
 
-The monthly CI (`.github/workflows/monthly-data-refresh.yml`) **validates this kit on every run** (`DRY_RUN=1`) and, when the `DATAVERSE_*` secrets are configured, uploads the freshly rebuilt `data/processed` to a **draft** — it never publishes a DOI unattended. Recurring deposits should update the **existing** dataset (a new version) rather than mint a new DOI each month: the first deposit creates the dataset (a human reviews and publishes v1.0), and subsequent updates target that dataset's persistent id (recorded in `.dataverse-deposit.json` / set as `DATAVERSE_DATASET_DOI`), replacing the data files and publishing a minor version on review.
+The monthly CI (`.github/workflows/monthly-data-refresh.yml`) **validates this kit on every run** (`DRY_RUN=1`) and, when the `DATAVERSE_*` secrets are configured, uploads the freshly rebuilt `data/processed` to a **draft** — it never publishes a DOI unattended. Each monthly deposit is a new draft version of the dataset in `persistent-id.txt` (one DOI, #200); before the first deposit is committed, the refresh skips it with a warning.

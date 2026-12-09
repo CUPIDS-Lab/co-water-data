@@ -86,9 +86,8 @@ df = df.merge(stations[["site_id", "network", "division_name", "water_district_n
 
 The processed dataset, the pipeline code, and the docs can be deposited to
 **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md)
-(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`, added in #53); it creates a
-**draft** and only publishes on explicit confirmation. The monthly refresh validates it with
-`DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`, added in #53); it keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`. The monthly refresh validates it with
+`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
 ## License
 

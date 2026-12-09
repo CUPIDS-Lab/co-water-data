@@ -9,7 +9,8 @@ data/audit/*
 
 # data/lookups/sources.yaml IS tracked (data/lookups/ is not ignored).
 
-# Dataverse deposit record (per-environment pid/URL of the draft; not committed).
+# Old Dataverse deposit record (before #200). The dataset id is now the committed
+# dataverse/persistent-id.txt.
 dataverse/.dataverse-deposit.json
 
 # Secrets (this pipeline needs no key, but never commit one)

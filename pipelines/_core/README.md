@@ -34,6 +34,7 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [x] `personal_info` — the DWR personal-information rule (#93, helper #115): `check_fields` (raises if a `fields=` / `$select=` list or a processed schema names a column `GOVERNANCE.md` §Personal information in public agency records drops, in any spelling; `socrata=True` adds the `SOCRATA_ALIASES` of data.colorado.gov mirrors), `drop_personal` / `blank_well_rows` (sources that can't select columns; mixed structure datasets), `generalize_coords` (0.01° + `coord_precision_deg`, with an `exempt=` mask for public monitoring-network wells), `over_precise_rows` and `single_well_cells` (the audit count). `AUTHORITATIVE_IDS` lists example agency ID numbers (WDID, permit, receipt, `wellId`, `parcelId`, `PARCEL_ID`, `MASTER_ID` ...) that the rule never drops (maintainer decision 2026-12-09, #103). Its test parses the GOVERNANCE.md table, so the code and the policy can't drift; [`templates/test_personal_info.py`](templates/test_personal_info.py) is the rule-6 test each DWR pipeline copies
 - [x] `socrata` — data.colorado.gov SODA reads (#101): `resource_url` (explicit `$select` checked by `personal_info.check_fields(socrata=True)`, stable `$order`, `$limit`/`$offset`), `fetch_rows` (pages to a short page; rejects unselected columns), `dataset_metadata` (name, `rowsUpdatedAt`, license only, never the attribution link: GOVERNANCE.md rule 5). No app token
+- [x] `dataverse` — the Dataverse deposit kit, once for every pipeline (#200): one dataset (one DOI) per pipeline, a new draft version per deposit. Each `pipelines/<name>/dataverse/deposit_dataverse.py` is a thin `dataverse.Kit` (its upload folders) over `dataverse.main`; its curl twin sources [`scripts/dataverse-deposit.sh`](scripts/dataverse-deposit.sh). See [Dataverse deposits](#dataverse-deposits-one-dataset-one-doi)
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
 All fourteen pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
@@ -49,3 +50,50 @@ It is **not** in the pipeline CI matrix (it is a library, excluded by
 ```bash
 cd pipelines/_core && uv sync --extra dev && uv run pytest
 ```
+
+## Dataverse deposits: one dataset, one DOI
+
+Every pipeline's `dataverse/` kit holds its citation metadata (`dataset.json`), its
+`DEPOSIT.md`, and two thin entry points over the shared logic: `deposit_dataverse.py`
+(`co_pipeline_core.dataverse`, Native API over `requests`) and `deposit-dataverse.sh`
+(`scripts/dataverse-deposit.sh`, curl + jq). The two do the same calls and must stay in step;
+`tests/test_dataverse.py` runs both against a fake Native API (`tests/fake_dataverse.py`).
+
+**Where the dataset's id lives.** `dataverse/persistent-id.txt`, committed, with two values:
+`persistentId` (the DOI, e.g. `doi:10.7910/DVN/ABC123`) and `server` (the Dataverse it is on).
+Both are empty until the first deposit. `DATAVERSE_PERSISTENT_ID` overrides the file for a
+one-off run. A recorded `server` that differs from `DATAVERSE_URL` is refused, so a demo-server
+trial can't send a production run to the wrong dataset. (Why a committed file and not a search of
+the collection: decision log, 2026-12-09, #200.)
+
+| Run | What happens |
+| --- | --- |
+| `DRY_RUN=1` | No network. Validates `dataset.json`, checks no two files land on the same name, prints the path a real run would take (`CREATE` or `NEW VERSION of <pid>`) and the files. CI runs both twins on every PR. |
+| no id recorded, no flag | **Refused** (exit 2): the kit never creates a dataset on its own. |
+| `--create`, no id recorded | **First deposit (a person, once).** Creates a draft dataset in `DATAVERSE_COLLECTION` from `dataset.json`, uploads the files, writes `persistent-id.txt`. Commit that file in a PR at once. |
+| `--create`, id recorded | **Refused**: it would mint a second DOI. |
+| id recorded | **New version.** `PUT editMetadata` (`replace=true`) with the citation fields of `dataset.json` opens the next draft if none is open; then the draft's files are made to match the deposit exactly (below). A license change is made in the web UI. |
+| `--publish` | Publishes the draft as a major version after the run. Only with the flag, never in CI (`GITHUB_ACTIONS=true` is refused). Without it every run stops at a draft. |
+
+**Files in a new version.** Files are matched on their folder in the dataset plus their name
+(for a file Dataverse ingested as tabular data, the original name, e.g. `streamflow.csv`, not
+`streamflow.tab`). Each local file is then **kept** if its checksum equals the draft's copy
+(nothing uploaded), **replaced** in place if it changed (`POST /api/files/{id}/replace`, which keeps
+the file's history across versions), or **added** if new; a file in the draft that this deposit
+no longer has is **deleted** from the draft (published versions keep it). Replace-by-name was chosen
+over delete-and-upload because it keeps each file's lineage in Dataverse and skips re-uploading
+unchanged files. A file keeps its sub-folder under its upload folder (`code/streamflow/parsers/…`),
+so names can't collide; a collision that remains is an error. A real run refuses when there are no
+Data files (an empty `data/processed` must not empty a version). Every write first waits out
+ingest locks. The Python client builds each upload in memory; for a file over about 1 GB, use the
+curl twin, which streams it.
+
+**First deposit, step by step** (per pipeline; a person, not CI):
+
+1. Build the pipeline's data, read `data/audit/summary-latest.md`, and run `DRY_RUN=1` once.
+2. `DATAVERSE_API_TOKEN=… uv run python dataverse/deposit_dataverse.py --create` (set
+   `DATAVERSE_URL` / `DATAVERSE_COLLECTION` if not the defaults).
+3. Commit `dataverse/persistent-id.txt` in a PR right away, before the next monthly refresh.
+4. Review the draft in the web UI, then publish v1.0 (`--publish`, or the web UI). A DOI is permanent.
+5. Record the DOI in the pipeline README and `CHANGELOG.md`.
+

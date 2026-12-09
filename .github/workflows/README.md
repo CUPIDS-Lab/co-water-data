@@ -61,12 +61,13 @@ generated from the `data-project-skill` (PR #7). Every monthly run:
 2. uploads `data/processed/*.csv` + `data/audit/*` as a **workflow artifact**
    (90-day retention) — the recoverable deliverable, and
 3. **validates the deposit kit** (`DRY_RUN=1`) so a broken citation manifest fails
-   the run.
+   the run; the dry run also prints whether a real run would create the dataset or
+   add a version to it.
 
 The actual deposit is **opt-in and draft-only** — it never mints/publishes a DOI
 unattended (the skill's hard rule: a deposit stops at a draft for human review).
 Set the repo variable `DATAVERSE_DEPOSIT=true` to have the monthly run upload the
-fresh `data/processed` to a **draft** dataset; a maintainer reviews and publishes.
+fresh `data/processed` as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes.
 
 | Setting | Kind | Purpose |
 |---|---|---|
@@ -79,12 +80,16 @@ fresh `data/processed` to a **draft** dataset; a maintainer reviews and publishe
 | `STREAMFLOW_BASE_PROVENANCE_URL` | variable | *(optional)* download URL of that history's `provenance.csv`, carried into the run's provenance |
 | `USGS_API_KEY` | secret | *(optional)* raises USGS Water Data API rate limits (streamflow); sent only to USGS, as a header |
 
-**First deposit vs. monthly versioning.** The kit's scripts *create* a draft dataset;
-the first deposit mints v1.0 after a human publishes. Recurring monthly updates should
-target that **existing** dataset (a new version, not a new DOI) — record its persistent
-id and drive the idempotent update via the `data-project-depositor` agent. Until that is
-configured, keep `DATAVERSE_DEPOSIT` off so the monthly job validates the kit without
-creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
+**First deposit vs. monthly versioning (#200).** Each pipeline has **one** dataset (one
+DOI); its persistent id is committed in `pipelines/<pipeline>/dataverse/persistent-id.txt`.
+The first deposit is a person running the kit with `--create`, which makes the draft dataset
+and fills that file; they commit it in a PR, review the draft, and publish v1.0. From then on
+the monthly deposit step adds a **new draft version** of that dataset (metadata from
+`dataset.json`; the draft's files made to match the rebuild exactly) and a maintainer
+publishes it. The step never creates a dataset: a pipeline whose `persistent-id.txt` is still
+empty is skipped with a warning, so `DATAVERSE_DEPOSIT=true` is safe before every pipeline
+has its first deposit. It never publishes either (`--publish` is refused in CI). See
+`pipelines/<pipeline>/dataverse/DEPOSIT.md` and `pipelines/_core/README.md`, "Dataverse deposits".
 
 ## Notes
 

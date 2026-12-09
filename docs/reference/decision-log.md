@@ -2,6 +2,22 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Dataverse: one dataset per pipeline, its id committed in `dataverse/persistent-id.txt` (#200)
+
+- **Context:** every pipeline's deposit kit created a new dataset on each run. The persistent id it got back went to a git-ignored `.dataverse-deposit.json` that nothing read, and a CI runner starts with no local state, so a monthly deposit would have opened a new dataset every month. #36 and #79 need the refresh to add versions to one dataset (one DOI).
+- **Decision:** the dataset's persistent id lives in a **committed, per-pipeline `dataverse/persistent-id.txt`** (`persistentId` and `server`), empty until the first deposit. The kit versions that dataset; it creates one only when a person passes `--create` and no id is recorded, and it then writes the file for them to commit. In a new version the draft's files are made to match the deposit exactly, matching by folder + name: keep a file whose checksum is unchanged, **replace** a changed one in place, add new ones, delete ones no longer deposited. Publishing needs `--publish` and is refused in CI. The logic moved into `co_pipeline_core.dataverse` and `pipelines/_core/scripts/dataverse-deposit.sh` once, instead of being edited in 14 copies of each script.
+- **Why:**
+  - *A committed file over a lookup in the collection.* A search by title or keyword depends on the search index (which lags, and shows drafts only to accounts with access), on the title never changing, and on no one else's dataset matching. A committed id is exact, reviewable in a PR, visible to a CI runner with no state, and not a secret. A field in `dataset.json` was the other candidate; a separate file keeps the Native API create payload untouched and makes "has this pipeline been deposited?" a one-line check for the workflow.
+  - *Recording the server too.* A trial on `demo.dataverse.org` writes a demo id into the same file; refusing a server mismatch stops a production run from versioning (or failing on) a demo dataset.
+  - *`--create` explicit, never automatic.* If CI could create, every monthly run before the id was committed would mint another dataset (the workflow cannot commit: `contents: read`). Making the first deposit a person's step also puts the first review where the DOI is minted.
+  - *Replace by name, not delete-and-upload.* Replace keeps each file's history across versions in Dataverse and lets unchanged files be skipped (no re-upload of a large CSV whose bytes did not change). Files are matched on the original name, so a CSV that Dataverse ingested to `.tab` still matches.
+  - *No pyDataverse.* The kit needs six Native API calls (create, edit metadata, list files, add, replace, delete, plus publish and locks); `requests` is already a core dependency, the calls match the curl twin one for one, and a fake session tests them offline.
+- **Consequences:**
+  - Before the first real deposit of each pipeline, a person runs `--create`, commits `persistent-id.txt` in a PR, reviews, and publishes v1.0. Until then the monthly deposit step skips that pipeline with a warning, so `DATAVERSE_DEPOSIT=true` is safe to turn on early.
+  - Deposited files now keep their sub-folders (`code/streamflow/parsers/...`), not one flat `code/` folder. No deposit had been made, so nothing published changes.
+  - The `publish` extra still lists pyDataverse in each `pyproject.toml`; it is unused and can go the next time the locks are regenerated.
+  - The Python client builds each upload in memory; for a file over about 1 GB the curl twin, which streams, is the safer choice.
+
 ## 2026-12-09 — Groundwater: `usgsSiteId` is published as-is, including on rounded wells (#186)
 
 - **Context:** a 15-digit USGS site number encodes the site's latitude and longitude to the second. On the 20,115 rounded wells that carry one, it places the well a median of 46 m from DWR's coordinate (96.6% within 250 m), so it undoes the 0.01° rounding of GOVERNANCE.md rule 3. #186 asked whether the authoritative-ID rule (#103, #169) covers an ID that encodes a location.
