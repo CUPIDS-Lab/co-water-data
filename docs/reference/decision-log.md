@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Carry the State of Colorado's verbatim disclaimer on every DWR-derived dataset (#92)
+
+- **Context:** the State of Colorado's Terms of Service for its data (<https://dwr.state.co.us/Tools/TermsOfUse.htm>, retrieved 2026-12-09) require any product, output or accompanying documentation that incorporates, uses or redistributes the data to carry a quoted disclaimer verbatim. Three pipelines already republish DWR/CDSS data (`reservoir-storage`, `streamflow`, `climate-stations`) and none carried it.
+- **Decision:** keep the text once, in `co_pipeline_core.disclaimer` (copied from the terms page and checked word for word against it), and place it in each DWR pipeline's README, data dictionary and Dataverse `dataset.json` (a second `dsDescription` value: Dataverse doesn't allow custom terms alongside a CC BY license). A per-pipeline test fails CI if any of the three loses or rewords it. `LANDING.md` makes it a step for every new DWR pipeline.
+- **Why:** the disclaimer is a condition of redistribution, so a deposit without it would breach the State's terms. One copy in code plus a test prevents the slow drift that hand-pasted legal text suffers.
+- **Consequences:** unblocks the DWR part of the first Dataverse publishes (#36, #79). The terms URL and retrieval date live here and in the module, not in the catalog JSON: the catalog is edited by new vintage only (`AGENTS.md`), so the `water-state-cdss-dwr` entry picks them up in its next vintage. If the State revises the terms, re-copy the text, bump `RETRIEVED`, and log it here.
+
 ## 2026-06-23 — Quarantine the spurious NREL "nlr.gov" rebrand claim (#3)
 
 - **Context:** during catalog compilation, search content claimed NREL had been renamed "National Laboratory of the Rockies (NLR)" at `nlr.gov` with `developer.nrel.gov` retired. This is spurious — NREL (the DOE National Renewable Energy Laboratory, Golden CO) uses `nrel.gov`, which the catalog already records as the source's canonical host.

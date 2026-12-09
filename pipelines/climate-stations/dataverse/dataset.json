@@ -74,6 +74,14 @@
                   "multiple": false,
                   "value": "A tidy, documented, reproducible dataset of Colorado daily climate-station observations — temperature (max/mean/min), precipitation, snowfall / snow depth / snow water equivalent, pan evaporation, solar radiation, vapor pressure, and wind run (twelve measurement types) — liberated from the Colorado DWR/CDSS Climate Station Time Series (day) API into a single long-format CSV: one row per (source, site_id, datetime, variable). One API federates five observing networks (NOAA COOP/GHCN, CoCoRaHS, NRCS/SNOTEL, CoAgMet, NCWCD); units are harmonized PER measurement type (degF, in, mJ/m^2, kPa, km), not globally. Each station carries its full period of record. The committed seed is a 40-station active cross-section, expandable to the full CDSS catalog (~4,962 distinct stations). Part of the Colorado Environmental Data Hub (CUPIDS Lab); implements issue #44. Note: an apiKey is effectively required (anonymous pulls hit a daily-data limit). Snow variables (SnowSWE/SnowDepth) overlap NRCS SNOTEL — build the site crosswalk before treating CDSS and NRCS values for the same physical site as independent. Each extract carries per-source provenance (source URL, retrieval time, SHA-256, license). Regenerated and re-audited monthly from the CDSS API; see the repository for the re-runnable pipeline."
                 }
+              },
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "State of Colorado data disclaimer, required verbatim by the State's Terms of Service (https://dwr.state.co.us/Tools/TermsOfUse.htm): The data presented here may have been modified, processed, or incorporated into other data, products, or analyses, and may differ from the original source data obtained from the State of Colorado. The State of Colorado has not verified the appropriateness or accuracy of the data's use for this purpose.\n\nTHE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.\n\nThe source data is subject to change as corrections, modifications, and updates are made. Use of the data is at one's own risk."
+                }
               }
             ]
           },
