@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
-from co_pipeline_core import personal_info
+from co_pipeline_core import personal_info, reference
 
 from well_permits import config, schema, sources
 from well_permits.parsers import dwr_rest, socrata
@@ -88,6 +88,23 @@ def _stamp(df: pd.DataFrame, source: str, vintage: str, run_id: str) -> pd.DataF
     return df
 
 
+def with_reference_names(df: pd.DataFrame, which: str) -> pd.DataFrame:
+    """Add the DWR division / district names (``co_pipeline_core.reference``, #122)
+    after the table's own code columns. District numbers are unique statewide; a
+    blank, ``0`` or unknown code gets a blank name."""
+    div_col, wd_col, (div_name, wd_name) = schema.NAME_COLUMNS[which]
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    out = df.copy()
+    division = pd.to_numeric(out[div_col], errors="coerce").astype("Int64")
+    district = pd.to_numeric(out[wd_col], errors="coerce").astype("Int64")
+    out[div_name] = division.map(
+        dict(zip(div["division"], div["divisionName"], strict=True))).astype("string")
+    out[wd_name] = district.map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out
+
+
 def build_permits(raw: pd.DataFrame, vintage: str, run_id: str) -> pd.DataFrame:
     df = raw.drop_duplicates().reset_index(drop=True)
     df = personal_info.generalize_coords(df)
@@ -95,6 +112,7 @@ def build_permits(raw: pd.DataFrame, vintage: str, run_id: str) -> pd.DataFrame:
     df = df.drop_duplicates().reset_index(drop=True)
     df = _stamp(df, "dwr_wellpermit", vintage, run_id)
     df["receipt"] = df["receipt"].astype(str)
+    df = with_reference_names(df, "permits")
     return df[schema.PERMIT_COLUMNS]
 
 
@@ -116,8 +134,10 @@ def run(vintage: str | None = None, *, run_id: str | None = None,
 
     permits = schema.validate(build_permits(permits_raw, vintage, run_id), "permits")
     finals = schema.validate(
-        _stamp(finals_raw.drop_duplicates().reset_index(drop=True), "gwc_final_permits",
-               vintage, run_id)[schema.FINAL_PERMIT_COLUMNS], "final_permits")
+        with_reference_names(
+            _stamp(finals_raw.drop_duplicates().reset_index(drop=True), "gwc_final_permits",
+                   vintage, run_id), "final_permits")[schema.FINAL_PERMIT_COLUMNS],
+        "final_permits")
 
     if fail_on_empty and permits.empty:
         raise RuntimeError("clean.run produced zero permits — likely a layout/endpoint regression.")

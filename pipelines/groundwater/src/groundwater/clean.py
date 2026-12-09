@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
-from co_pipeline_core import personal_info
+from co_pipeline_core import personal_info, reference
 
 from groundwater import config, schema, sources
 from groundwater.parsers import dwr_rest
@@ -83,8 +83,26 @@ def _stamp(df: pd.DataFrame, table: str, vintage: str, run_id: str) -> pd.DataFr
     return df
 
 
+def with_reference_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Add ``divisionName`` / ``waterDistrictName`` from the shared DWR reference
+    lookups (``co_pipeline_core.reference``, #122; district numbers are unique
+    statewide). A blank, ``0`` or unknown code gets a blank name."""
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    out = df.copy()
+    division = pd.to_numeric(out["division"], errors="coerce").astype("Int64")
+    district = pd.to_numeric(out["waterDistrict"], errors="coerce").astype("Int64")
+    out["divisionName"] = division.map(
+        dict(zip(div["division"], div["divisionName"], strict=True))).astype("string")
+    out["waterDistrictName"] = district.map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out
+
+
 def build(raw: pd.DataFrame, table: str, vintage: str, run_id: str) -> pd.DataFrame:
     df = latest_per_key(raw, table)
+    if table in ("wells", "log_wells"):
+        df = with_reference_names(df)
     if table == "wells":
         df["monitoring_network"] = df["publicationName"].notna()
         df = personal_info.generalize_coords(df, exempt=df["monitoring_network"])
