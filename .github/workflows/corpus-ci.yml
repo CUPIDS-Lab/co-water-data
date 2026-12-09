@@ -1,0 +1,55 @@
+# Offline CI for the journalism-corpus scaffold (corpus/, issue #5).
+#
+# The corpus lives outside pipelines/ on purpose: .github/scripts/discover-pipelines.sh
+# adds every pipelines/*/pyproject.toml to the monthly LIVE refresh, and the corpus must
+# never retrieve news content on a schedule (its ingest is gated on #32-#36, #83). This
+# job only runs the offline tests and the dry-run. It also reruns when the shared
+# co_pipeline_core changes, since the corpus depends on it.
+name: corpus-ci
+
+on:
+  pull_request:
+    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources.json",
+            ".github/workflows/corpus-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources.json",
+            ".github/workflows/corpus-ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: corpus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install (pinned env + dev tools)
+        run: uv sync --locked --extra dev   # --locked: fail if uv.lock is stale
+      - name: Tests (offline, synthetic fixtures; includes a dry-run of every notebook)
+        run: uv run pytest -q
+      - name: Doc-accuracy - README test count matches reality
+        run: |
+          actual=$(grep -rho 'def test_' tests | wc -l | tr -d ' ')
+          stated=$(grep -oE '[0-9]+ tests' README.md | head -1 | grep -oE '[0-9]+' || true)
+          echo "README states '${stated:-<none>}' tests; actual def test_ = $actual"
+          if [ -n "$stated" ] && [ "$stated" != "$actual" ]; then
+            echo "::error::README test count ($stated) != actual ($actual) in corpus/ - update the README."
+            exit 1
+          fi
+      - name: Dry-run (no network, no writes)
+        run: uv run python -m cejcorpus.pipeline --dry-run
+      - name: Live mode stays refused while the governance gate is closed
+        run: |
+          cp config.example.yaml config.yaml
+          if uv run python -m cejcorpus.pipeline --live; then
+            echo "::error::pipeline --live succeeded; the ingest gate must refuse it."
+            exit 1
+          fi
