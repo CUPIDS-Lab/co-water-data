@@ -13,7 +13,10 @@ live API)::
 
 The measurement is ``measValue`` (not ``value``); the date is ``measDate``. We
 map the CDSS ``parameter`` code to a canonical ``variable`` and reshape to tidy
-long. ``flagA``/``flagB`` carry CDSS quality flags → ``qa_flag``.
+long. ``flagA``/``flagB`` carry CDSS quality flags → ``qa_flag``, tagged with
+their field (``A:O B:Eqp``) because the same code can appear in either field
+(``*`` does). An absent flag is ``null`` in the JSON; it is skipped, never written
+as the string ``"None"`` (#41). No flag at all → NA.
 """
 from __future__ import annotations
 
@@ -32,6 +35,16 @@ PARAM_MAP = {
 }
 
 
+def qa_flag(row: dict) -> str | None:
+    """``A:<flagA> B:<flagB>``, skipping null/blank fields; None when both are empty."""
+    parts = []
+    for tag, key in (("A", "flagA"), ("B", "flagB")):
+        val = row.get(key)
+        if val is not None and str(val).strip():
+            parts.append(f"{tag}:{str(val).strip()}")
+    return " ".join(parts) or None
+
+
 def parse(path: Path, artifact: Artifact) -> pd.DataFrame:
     payload = json.loads(Path(path).read_text())
     rows = payload.get("ResultList", []) or []
@@ -41,7 +54,7 @@ def parse(path: Path, artifact: Artifact) -> pd.DataFrame:
         if param not in PARAM_MAP:
             continue
         variable, concept = PARAM_MAP[param]
-        flag = " ".join(str(r.get(k, "")).strip() for k in ("flagA", "flagB")).strip()
+        flag = qa_flag(r)
         records.append({
             "source": "dwr_cdss",
             "vintage": artifact.vintage,

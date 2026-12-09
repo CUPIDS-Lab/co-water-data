@@ -26,3 +26,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+
+# The reconciliation result is a reviewed record (#38): dated anchors make it
+# stable across runs, so a change in it is a signal worth a diff.
+!data/audit/reconcile.json

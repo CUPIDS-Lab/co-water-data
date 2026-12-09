@@ -10,13 +10,13 @@ Acronyms and specialist terms (DWR, CDSS, RISE, C-BT, USBR, …) are spelled out
 
 | source | reservoir_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|
-| dwr_cdss | Green Mountain Reservoir | 2026-06-17 | storage_af | 138214 | acre-ft | Approved |
-| dwr_cdss | Green Mountain Reservoir | 2026-06-17 | elevation_ft | 7942.1 | ft | Approved |
-| reclamation_rise | Blue Mesa Reservoir | 2026-06-17 | storage_af | 561800 | acre-ft | |
-| reclamation_rise | Blue Mesa Reservoir | 2026-06-17 | release_cfs | 1050 | cfs | |
-| northern_water | Carter Lake | 2026-06-17 | storage_af | 108900 | acre-ft | |
+| dwr_cdss | Green Mountain Reservoir | 2026-12-06 | storage_af | 19688.9375 | acre-ft | A:O |
+| dwr_cdss | Green Mountain Reservoir | 2026-12-06 | elevation_ft | 7836.594583 | ft | A:O |
+| reclamation_rise | Blue Mesa Reservoir | 2026-12-07 | storage_af | 203273.0 | acre-ft | |
+| reclamation_rise | Blue Mesa Reservoir | 2026-12-07 | elevation_ft | 7428.23 | ft | |
+| reclamation_rise | Blue Mesa Reservoir | 2026-12-07 | release_cfs | 130.232 | cfs | |
 
-*(illustrative rows; run the pipeline for live values.)*
+*(rows from the 2026-12-09 pull; run the pipeline for current values.)*
 
 ## Movement context
 
@@ -31,7 +31,7 @@ uses* note in `AGENTS.md`.
 ```bash
 cd pipelines/reservoir-storage
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (40 tests, offline)
+uv run pytest                # verify the scaffold (48 tests, offline)
 uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top to bottom
 ```
 
@@ -41,7 +41,8 @@ uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top t
 2. **Audit** — profile the retrieval (did we get data? shapes? counts?).
 3. **Cleanup** — parse → tidy long → screen out impossible values → validate →
    `data/processed/*.csv` (removed rows: `data/audit/screened_out.csv`).
-4. **Publish** — finalize the CSV deliverable + audit summary + reconcile.
+4. **Publish** — finalize the CSV deliverable + audit summary + reconcile (our
+   storage on dated anchor days vs. Reclamation's published values; must pass).
 
 The retrieve cell has a small config block: **`MODE`** (`"live"` = fetch from the
 APIs / `"demo"` = offline 1-reservoir sample), **`FRESH`** (`True` clears the
@@ -61,7 +62,8 @@ uv run python -m reservoir.pipeline --mode demo --fresh   # offline smoke test
 ```
 
 It exits non-zero on a regression (zero rows / empty retrieval / reconcile
-mismatch), which is what the scheduled monthly refresh keys off — see
+mismatch / an expected reservoir missing from the CSV, e.g. dropped by a CDSS 403
+throttle — see `data/audit/coverage_gaps.json`), which is what the scheduled monthly refresh keys off — see
 [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)

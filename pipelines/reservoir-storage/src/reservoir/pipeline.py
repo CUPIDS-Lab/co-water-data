@@ -17,8 +17,10 @@ Stages
               rebuild yields a superset of last month plus the new rows, and
               self-heals upstream revisions/backfills a pure append would miss.
 4. audit      ``audit.audit_processed`` + ``coverage_report`` + ``variables_report``;
-              ``reconcile`` is the optional accuracy gate (drift vs. the agency's
-              own published totals).
+              in live mode, ``coverage_gaps`` (every expected reservoir present)
+              and ``reconcile`` (our storage on dated anchor days vs. values
+              published outside the API, ``data/lookups/reconcile_anchors.csv``)
+              are the accuracy gates.
 5. publish    finalize the local deliverable + a stable-named ``summary-latest.md``
               the CI surfaces in the run. External publication (Dataverse) is a
               documented seam wired in the workflow — see ``.github/workflows``.
@@ -26,7 +28,8 @@ Stages
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
-mismatch · 3 retrieval produced no raw files (empty/failed live pull).
+mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 an
+expected reservoir is missing from the CSV (``audit.coverage_gaps``; live mode).
 """
 from __future__ import annotations
 
@@ -37,7 +40,7 @@ from pathlib import Path
 from reservoir import audit, clean, config, fetch, screen
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_COVERAGE = 0, 1, 2, 3, 4
 
 
 def _seed_demo() -> None:
@@ -96,6 +99,19 @@ def publish(summary: str) -> Path:
     return out
 
 
+def _reconcile_markdown(label: str, res) -> str:
+    """The reconcile table as a Markdown section for ``summary-latest.md``."""
+    lines = ["", f"## {label.capitalize()} (#38)", "",
+             "| source | reservoir | date | reference (acre-ft) | ours | diff % | match |",
+             "|---|---|---|--:|--:|--:|---|"]
+    for r in res.itertuples(index=False):
+        got = "—" if r.got_af is None or r.got_af != r.got_af else f"{r.got_af:,.0f}"
+        diff = "—" if r.diff_pct is None or r.diff_pct != r.diff_pct else f"{r.diff_pct:+.2f}"
+        lines.append(f"| {r.source} | {r.reservoir_id} | {r.date or 'latest'} | "
+                     f"{r.expected_af:,.0f} | {got} | {diff} | {'yes' if r.match else '**no**'} |")
+    return "\n".join(lines) + "\n"
+
+
 def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = None,
         fail_on_empty: bool = True, reconcile_expected: dict | None = None,
         do_publish: bool = True, log=print) -> int:
@@ -120,19 +136,33 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         f"→ {config.CANONICAL_CSV}")
 
     log("[4/5] audit · processed + coverage + variables"
-        + (" + reconcile" if reconcile_expected else ""))
+        + (" + coverage gate + reconcile" if mode == "live" else ""))
     summary = audit.audit_processed() + screen.summary_markdown(config.AUDIT)
     audit.coverage_report()
     audit.variables_report()
     rc = EX_OK
+    if mode == "live":   # demo seeds one reservoir; the gate only means something live
+        gaps = audit.coverage_gaps(sources)
+        if gaps["missing"]:
+            log(f"✗ coverage: {len(gaps['missing'])} of {gaps['expected']} expected reservoirs "
+                f"missing {gaps['missing_by_reason']} — see data/audit/coverage_gaps.json.")
+            rc = EX_COVERAGE
+        else:
+            log(f"      coverage: all {gaps['expected']} expected reservoirs present ✓")
+    checks = []
+    if mode == "live":   # the anchors name real reservoirs; the demo seed has none of them
+        checks.append(("reconcile", audit.reconcile(sources=sources)))
     if reconcile_expected:
-        res = audit.reconcile(reconcile_expected)
+        checks.append(("reconcile (ad hoc)", audit.reconcile(reconcile_expected)))
+    for label, res in checks:
+        summary += _reconcile_markdown(label, res)
         bad = res[~res["match"]]
         if len(bad):
-            log(f"✗ reconcile: {len(bad)} mismatch(es) — investigate before publishing.")
-            rc = EX_RECONCILE
+            log(f"✗ {label}: {len(bad)} of {len(res)} mismatch(es) — investigate before "
+                f"publishing: {bad['reservoir_id'].tolist()}")
+            rc = rc or EX_RECONCILE
         else:
-            log(f"      reconcile: all {len(res)} within tolerance ✓")
+            log(f"      {label}: all {len(res)} within tolerance ✓")
 
     if do_publish:
         log("[5/5] publish · finalize deliverable + summary-latest.md")

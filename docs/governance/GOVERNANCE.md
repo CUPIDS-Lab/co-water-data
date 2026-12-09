@@ -36,7 +36,7 @@ DWR records are public, and anyone can look up a single well permit to see who o
 | Dataset | Columns | Rule |
 | --- | --- | --- |
 | Well permits (`wellpermits/wellpermit`, `wellpermits/wellpermitactionhistory`, Socrata `wumm-7awb`) | every `contact*` column: `contactName`, `contactType`, `contactAddress`, `contactCity`, `contactStateOrProvince`, `contactPostalCode` | Drop |
-| Well permits | every `physical*` column: `physicalAddress`, `physicalCity`, `physicalStateOrProvince`, `physicalPostalCode` | Drop |
+| Well permits | every `physical*` column: `physicalAddress`, `physicalCity`, `physicalStateOrProvince`, `physicalPostalCode` | Drop. (Dam safety's `physicalStatus`, a dam's condition such as Active or Breached, is not an address and is kept.) |
 | Well permits, any dataset that carries them | `parcelName`, `parcelId` | Drop. A parcel ID joins straight to county assessor ownership records. |
 | Well permits | `latitude`, `longitude` | Generalize (rule 3) |
 | Well permits, wells, geophysical logs, structures (well rows) | `utmX`, `utmY`, `coordsNs`, `coordsNsDir`, `coordsEw`, `coordsEwDir` (footage from section lines; the water-level wells spell them `coordinatesNs`, `coordinatesNsDir`, `coordinatesEw`, `coordinatesEwDir`), `section`, `q160`, `q40`, `q10`, `locationNumber` / `locnum` (the Bureau of Reclamation location string, which encodes the section and quarters) | Drop. Each one restores a precise location. |
@@ -45,6 +45,7 @@ DWR records are public, and anyone can look up a single well permit to see who o
 | Structures, water rights | `structureName`, `waterRightName` | Keep when `structureType` is not a well (ditch, canal, reservoir, pipeline, spring, and so on). Drop when it is a well or blank. |
 | Dam safety | `primaryName`, `primaryContact`, `applicantName` (owners) | Drop |
 | Dam safety | `inspector`, `assignedTo` (State staff) | Drop |
+| Dam safety, livestock water tanks and erosion-control dams (`damsafetydaminfolswtecd`) | `title` (the application's title, usually the applicant's name, such as a surname or a full name) | Drop |
 | Final permits | `claimant` | Drop |
 | Discharge measurements | `measMadeBy` (staff initials) | Drop |
 | Any DWR dataset | any other column holding a person's name, street address, phone, email or parcel | Drop, and add it to this table in the same PR |

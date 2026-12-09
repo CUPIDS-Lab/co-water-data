@@ -1,10 +1,10 @@
 # Data bulletproofing checklist — Colorado Environmental Data Hub
 
-> **Applied per dataset in the dated QA audits** in [`audits/`](../../audits/): [reservoir (2026-06-22)](../../audits/qa/2026-06-22-qa-audit.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
+> **Applied per dataset in the dated QA audits** in [`audits/`](../../audits/): [reservoir (2026-06-22)](../../audits/qa/2026-06-22-qa-audit.md), [reservoir reconciliation (2026-12-09)](../../audits/qa/2026-12-09-reservoir-reconciliation.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
 
 Run this before any number leaves the building. Bulletproofing is the pre-publication QA that makes a dataset defensible: you reconcile the data against the source's own published totals, recompute the key figures a second way, and have someone else replicate the result. Surprising findings get double-checked *before* they get shipped, not after a correction. Keep a data notebook recording every procedure you run here (this complements `decision-log.md` and the pipeline).
 
-**On this project** the canonical example is the reservoir pipeline's **reconciliation spot-check** against each agency's current-storage page — that *is* this checklist applied. Use it as the model for every liberated dataset and for any corpus finding.
+**On this project** the canonical example is the reservoir pipeline's **reconciliation** against dated storage values Reclamation publishes outside the APIs we pull (`pipelines/reservoir-storage/data/lookups/reconcile_anchors.csv`) — that *is* this checklist applied. Use it as the model for every liberated dataset and for any corpus finding.
 
 ## Integrity
 

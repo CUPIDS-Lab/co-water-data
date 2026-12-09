@@ -1,0 +1,60 @@
+# Non-secret configuration for the dam-safety pipeline (issue #101).
+# Edited by hand; read by dam_safety.config.load_sources_config().
+#
+# Verified live on 2026-12-09 (see docs/survey-notes.md). A full run is 3 anonymous
+# DWR REST calls (about 23,600 rows, under the 600,000-row anonymous daily limit)
+# plus 2 data.colorado.gov requests. No API key.
+#
+# Personal information (GOVERNANCE.md §Personal information in public agency records,
+# #93): each `fields` / `select` list names only person-free columns, so owners
+# (primaryName, primaryContact, applicantName, primary_name, primary_contact), State
+# staff (inspector, assignedTo) and the livestock-tank application title (usually the
+# applicant's name) are never requested, cached or published.
+
+dwr_rest:
+  base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
+  license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+  page_size: 50000   # the largest table (livestock tanks, 19,016 rows) fits one page
+  tables:
+    # Dams the State Engineer regulates for safety (C.R.S. 37-87-105): more than
+    # 10 ft high, or more than 20 acre-feet of storage, or more than 20 surface acres.
+    jurisdictional:
+      path: damsafety/damsafetydaminfojd
+      fields: [damId, damName, otherDamNames, nidId, wdid, physicalStatus, division,
+               waterDistrict, county, pm, township, range, section, q160, q40, utmX, utmY,
+               latitude, longitude, locationAccuracy, stream, downstreamTown, townDistance,
+               yearCompleted, purposes, federalLand, federalRegulations, damType, damLength,
+               damHeight, crestElevation, normalStorage, surfaceArea, drainageArea,
+               spillwayCapacity, outletDescription, outletCapacity, outletInspection,
+               hazardClass, eap, eapDate, eapInundationMap, inundationMapDate,
+               lastInspectionDate, overallConditions, safeStorage, currentRestrictions,
+               modified, moreInformation]
+    # Smaller dams on record that fall below the jurisdictional thresholds.
+    non_jurisdictional:
+      path: damsafety/damsafetydaminfonjd
+      fields: [damId, damName, otherDamNames, wdid, physicalStatus, division, waterDistrict,
+               county, pm, township, range, section, q160, q40, utmX, utmY, latitude,
+               longitude, locationAccuracy, stream, damLength, damHeight, normalStorage,
+               surfaceArea, drainageArea, outletDescription, modified, moreInformation]
+    # Livestock water tanks and erosion-control dams (C.R.S. 35-49), filed since 1941.
+    livestock_erosion:
+      path: damsafety/damsafetydaminfolswtecd
+      fields: [receipt, applicationType, titleNo, applicationDate, completionDate, division,
+               waterDistrict, county, pm, township, range, section, q160, utmX, utmY,
+               latitude, longitude, locationAccuracy, stream, damHeight, drainageArea,
+               tankCapacity, outletSize, outletType, spillwayHeight, spillwayWidth, modified,
+               moreInformation]
+
+socrata:
+  domain: "data.colorado.gov"
+  license: "Public Domain (data.colorado.gov dataset license); State of Colorado Terms of Service disclaimer applies"
+  datasets:
+    # Socrata-only: a rolling window (projects under review, plus those approved or
+    # rejected in the last 45 days). Its history is kept only by our dated snapshots.
+    design_review:
+      id: m6vb-k9fw
+      title: DWR Dam Safety Active Design Review
+      select: [damid, dam_name, div, wd, county, pm, township, range, section, q160, q40,
+               utm_x, umt_y, location_accuracy, latdecdeg, longdecdeg, project_type,
+               received, rejected, approved, company, status, days_under_seo_review,
+               more_information]

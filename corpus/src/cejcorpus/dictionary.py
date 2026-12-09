@@ -2,9 +2,15 @@
 
 ``from_catalog`` turns each catalog source into host[/path] match rules: from
 ``match_hosts`` when the catalog carries it (issue #4), otherwise from the URLs under
-``links.*``. Rules on shared parent hosts (``epa.gov``, ``usgs.gov``, ``colorado.gov``,
-``*.arcgis.com``, ...) must carry a path prefix; a bare shared host would match every
+``links.*``. Rules on umbrella hosts (``epa.gov``, ``usgs.gov``, ``colorado.gov``,
+``*.arcgis.com``, ...) must carry a path prefix; a bare umbrella host would match every
 page on it, so such rules are dropped and reported for curation (register M6).
+
+The rule semantics (host canonicalization, what a rule matches, which rule wins, the
+umbrella-host list) are not defined here. They come from ``catalog_match`` in
+``tools/catalog/``, the single implementation the catalog validator and ``catalog-ci``
+also test (#130); the corpus installs it as the ``co-catalog-tools`` path dependency.
+This module only decides which rules to build from a catalog.
 
 The catalog is read-only input. Hosts come only from the catalog; this module adds
 none of its own.
@@ -14,52 +20,27 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from urllib.parse import urlsplit
+
+from catalog_match import UMBRELLA_HOSTS, Rule, match_url, split_url
 
 from . import stub
 
-# Parents shared by many unrelated agencies or tools: a rule here needs a subpath.
-SHARED_HOSTS: frozenset[str] = frozenset({
-    "epa.gov", "usgs.gov", "usda.gov", "colorado.gov", "state.co.us", "arcgis.com",
-    "hub.arcgis.com", "opendata.arcgis.com", "maps.arcgis.com", "shinyapps.io",
-    "github.com", "doi.org", "data.gov", "catalog.data.gov",
-    # platform hosts that serve many unrelated tenants or apps
-    "apps.usgs.gov", "experience.arcgis.com", "storymaps.arcgis.com",
-    "registry.opendata.aws",
-})
+__all__ = [
+    "UMBRELLA_HOSTS",
+    "Rule",
+    "SourceDictionary",
+    "canonicalize_host",
+    "curate_aliases",
+    "data_source_rows",
+    "from_catalog",
+    "load_catalog",
+    "match",
+]
 
 
 def canonicalize_host(url_or_host: str) -> str:
-    """Lowercase the host, drop the scheme, port, and a leading ``www.``."""
-    text = url_or_host.strip()
-    host = urlsplit(text if "//" in text else f"//{text}").hostname or ""
-    host = host.lower().rstrip(".")
-    return host.removeprefix("www.")
-
-
-def _path(url: str) -> str:
-    text = url.strip()
-    path = urlsplit(text if "//" in text else f"//{text}").path
-    return path.rstrip("/").lower()
-
-
-@dataclass(frozen=True)
-class Rule:
-    source_id: str
-    host: str
-    path_prefix: str = ""          # "" = whole host
-
-    def matches(self, host: str, path: str) -> bool:
-        host_ok = host == self.host or host.endswith("." + self.host)
-        if not host_ok:
-            return False
-        if not self.path_prefix:
-            return True
-        return path == self.path_prefix or path.startswith(self.path_prefix + "/")
-
-    @property
-    def specificity(self) -> tuple[int, int]:
-        return (len(self.host), len(self.path_prefix))
+    """Lowercase the host, drop the scheme, userinfo, port, and a leading ``www.``."""
+    return split_url(url_or_host)[0]
 
 
 @dataclass
@@ -84,22 +65,23 @@ class SourceDictionary:
         return path
 
 
-def _rule_for(source_id: str, url: str) -> tuple[Rule | None, str | None]:
-    host = canonicalize_host(url)
-    if not host:
+def _rule_for(source_id: str, url: str, explicit: bool) -> tuple[Rule | None, str | None]:
+    # A match_hosts entry parses exactly as catalog_match.build_rules parses it; a
+    # links.* URL is split into host and path first.
+    rule = Rule.parse(source_id, url) if explicit else Rule.from_url(source_id, url)
+    if not rule.host:
         return None, "no host"
-    prefix = _path(url)
-    if host in SHARED_HOSTS and not prefix:
-        return None, f"bare shared host {host} needs a subpath"
-    return Rule(source_id, host, prefix), None
+    if rule.host in UMBRELLA_HOSTS and not rule.path:
+        return None, f"bare umbrella host {rule.host} needs a subpath"
+    return rule, None
 
 
 def from_catalog(catalog: dict) -> SourceDictionary:
     """Build match rules and keyword aliases from the catalog JSON (``sources`` list).
 
     ``match_hosts`` entries are used verbatim. URLs derived from ``links.*`` match the
-    whole host when only one catalog source uses that host; when the host is a shared
-    parent or several sources use it, the URL path is kept as a prefix so one agency's
+    whole host when only one catalog source uses that host; when the host is an
+    umbrella host or several sources use it, the URL path is kept as a prefix so one agency's
     page does not credit another agency's dataset.
     """
     out = SourceDictionary()
@@ -113,7 +95,7 @@ def from_catalog(catalog: dict) -> SourceDictionary:
             candidates = [u for u in (src.get("links") or {}).values()
                           if isinstance(u, str) and u.startswith(("http://", "https://"))]
         for url in candidates:
-            rule, problem = _rule_for(sid, url)
+            rule, problem = _rule_for(sid, url, explicit)
             if problem:
                 out.needs_curation.append({"source_id": sid, "value": url, "reason": problem})
                 continue
@@ -125,7 +107,7 @@ def from_catalog(catalog: dict) -> SourceDictionary:
         sources_per_host.setdefault(rule.host, set()).add(rule.source_id)
     seen: set[Rule] = set()
     for rule, explicit in pending:
-        if (not explicit and rule.host not in SHARED_HOSTS
+        if (not explicit and rule.host not in UMBRELLA_HOSTS
                 and len(sources_per_host[rule.host]) == 1):
             rule = Rule(rule.source_id, rule.host, "")       # host unique to this source
         if rule not in seen:
@@ -143,7 +125,7 @@ def data_source_rows(catalog: dict, source_dictionary: SourceDictionary) -> list
     """Rows for the ``data_sources`` table: the catalog plus its compiled match rules."""
     rules: dict[str, list[str]] = {}
     for r in source_dictionary.rules:
-        rules.setdefault(r.source_id, []).append(r.host + r.path_prefix)
+        rules.setdefault(r.source_id, []).append(r.text)
     rows = []
     for src in catalog.get("sources", []):
         links = src.get("links") or {}
@@ -162,13 +144,11 @@ def data_source_rows(catalog: dict, source_dictionary: SourceDictionary) -> list
 
 
 def match(url: str, dictionary: SourceDictionary) -> list[str]:
-    """Source IDs whose most specific rule matches ``url`` (ties return all, sorted)."""
-    host, path = canonicalize_host(url), _path(url)
-    hits = [r for r in dictionary.rules if r.matches(host, path)]
-    if not hits:
-        return []
-    best = max(r.specificity for r in hits)
-    return sorted({r.source_id for r in hits if r.specificity == best})
+    """Source IDs whose most specific rule matches ``url`` (ties return all, sorted).
+
+    ``catalog_match.match_url`` decides; see ``DATA-DICTIONARY.md`` § Matching rules.
+    """
+    return match_url(url, dictionary.rules)
 
 
 # === STUB:MANUAL-CONFIG ===  register M6: keyword aliases + host/subpath disambiguation.

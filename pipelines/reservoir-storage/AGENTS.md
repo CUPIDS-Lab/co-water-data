@@ -47,7 +47,8 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 | `src/reservoir/parsers/*.py` | Per-source response → tidy long (`dwr_cdss`, `reclamation_rise`, `northern_water`). |
 | `src/reservoir/clean.py` | Orchestrator: ingest all → concat → screen → validate → write CSV + provenance. |
 | `src/reservoir/screen.py` | Plausibility screen: removes impossible values before the CSV is written; lists them in `data/audit/screened_out.csv` (#40). |
-| `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile`. |
+| `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile` (dated anchors), `coverage_gaps`. |
+| `scripts/build_reconcile_anchors.py` | Builds `data/lookups/reconcile_anchors.csv` from Reclamation's published storage (#38). |
 | `src/reservoir/stations.py` | Reservoir enumeration: build each source's catalog/station-list URL + parse it into the seed (`merge_into_seed`). |
 | `src/reservoir/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
 | `data/{original,processed,audit,lookups}/` | Immutable raw · deliverable CSV · reports · crosswalks/config. |
@@ -102,6 +103,13 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   (counts in `screen_summary.json` and `summary-latest.md`). Many CDSS stations report
   a **gage height** under `ELEV`; those values fall below 3,000 ft and are screened out,
   so `elevation_ft` always means feet above sea level. See the decision log (2026-12-09).
+- **A missing reservoir is a failure, not a quiet gap.** `fetch` logs failures to
+  `fetch_errors.json` and 404 "zero records" answers to `fetch_nodata.json`; after a
+  live clean, `audit.coverage_gaps` checks the CSV against the expected-non-empty set
+  (RISE rows with a storage item id; DWR stations reporting within a year of the
+  seed's newest period-of-record end) and the pipeline exits 4 if any is missing,
+  with each reason in `coverage_gaps.json`. A keyless CDSS pull usually hits the
+  daily limit (HTTP 403) partway through the 236 DWR requests; set `CDSS_API_KEY`.
 - **Errors durable, not fatal.** A failed parse appends to
   `data/audit/extraction_errors.json`; the run continues. `clean.run(fail_on_empty=True)`
   turns a zero-row result (silent regression) into a hard error.
@@ -112,7 +120,7 @@ All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,nor
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
 schema + composite-key uniqueness, and the enumeration helpers
-(`test_stations.py`), and the plausibility screen (`test_screen.py`). 40 tests; the suite runs offline with no network.
+(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), and the reconciliation (`test_reconcile.py`). 48 tests; the suite runs offline with no network.
 
 ## Known limitations
 
@@ -133,7 +141,13 @@ schema + composite-key uniqueness, and the enumeration helpers
   large** (records back to the 1930s–50s) — window with `start_date` for speed.
 - RISE `discover()` skips reservoirs whose `rise_item_ids` are still null
   placeholders, so a live run is safe before every id is filled.
-- `reconcile()` has no expected totals filled yet.
+- `reconcile()` runs on every live refresh against 14 dated anchors (4 RISE + 4 DWR
+  reservoirs) in `data/lookups/reconcile_anchors.csv`, built from Reclamation's Upper
+  Colorado Basin reservoir data pages by `scripts/build_reconcile_anchors.py`; all 14
+  passed on 2026-12-09 (`data/audit/reconcile.json`, committed). For the RISE
+  reservoirs that reference publishes from the same Reclamation database, so it tests
+  our extraction, not the measurement. Before ~2005, DWR and Reclamation records of the
+  same reservoir disagree by more than 1% on 2-12% of days (see the data dictionary).
 - Single response shape per source assumed (no vintage bands yet); add
   `parsers/<source>_<vintage>.py` if a source's API response shape changes.
 

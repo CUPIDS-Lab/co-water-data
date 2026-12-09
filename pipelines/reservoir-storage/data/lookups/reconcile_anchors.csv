@@ -1,0 +1,15 @@
+source,reservoir_id,reservoir_name,date,expected_af,reference,reference_url,retrieved
+reclamation_rise,powell,Lake Powell,2026-06-21,5674713.28,"Reclamation UC reservoir data, site 919, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/919/csv/17.csv,2026-12-09
+reclamation_rise,powell,Lake Powell,2026-12-07,6558544.52,"Reclamation UC reservoir data, site 919, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/919/csv/17.csv,2026-12-09
+reclamation_rise,blue-mesa,Blue Mesa Reservoir,2026-06-21,309743.05,"Reclamation UC reservoir data, site 913, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/913/csv/17.csv,2026-12-09
+reclamation_rise,blue-mesa,Blue Mesa Reservoir,2026-12-07,203272.59,"Reclamation UC reservoir data, site 913, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/913/csv/17.csv,2026-12-09
+reclamation_rise,taylor-park,Taylor Park Reservoir,2026-06-21,67583.84,"Reclamation UC reservoir data, site 912, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/912/csv/17.csv,2026-12-09
+reclamation_rise,crystal,Crystal Reservoir,2026-06-21,17004.9,"Reclamation UC reservoir data, site 915, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/915/csv/17.csv,2026-12-09
+dwr_cdss,DILRESCO,Dillon Reservoir,2026-06-20,204746.0,"Reclamation UC reservoir data, site 100002, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100002/csv/17.csv,2026-12-09
+dwr_cdss,DILRESCO,Dillon Reservoir,2026-12-06,148133.0,"Reclamation UC reservoir data, site 100002, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100002/csv/17.csv,2026-12-09
+dwr_cdss,GRERESCO,Green Mountain Reservoir,2026-06-20,55700.0,"Reclamation UC reservoir data, site 100089, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100089/csv/17.csv,2026-12-09
+dwr_cdss,GRERESCO,Green Mountain Reservoir,2026-12-06,19737.81,"Reclamation UC reservoir data, site 100089, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100089/csv/17.csv,2026-12-09
+dwr_cdss,GRARESCO,Granby Reservoir,2026-06-21,370760.4,"Reclamation UC reservoir data, site 100010, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100010/csv/17.csv,2026-12-09
+dwr_cdss,GRARESCO,Granby Reservoir,2026-12-06,236149.6,"Reclamation UC reservoir data, site 100010, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100010/csv/17.csv,2026-12-09
+dwr_cdss,RUERESCO,Ruedi Reservoir,2026-06-21,73214.05,"Reclamation UC reservoir data, site 100032, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100032/csv/17.csv,2026-12-09
+dwr_cdss,RUERESCO,Ruedi Reservoir,2026-12-06,37842.15,"Reclamation UC reservoir data, site 100032, storage",https://www.usbr.gov/uc/water/hydrodata/reservoir_data/100032/csv/17.csv,2026-12-09

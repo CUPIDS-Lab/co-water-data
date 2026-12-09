@@ -26,6 +26,10 @@ def test_check_fields_rejects_dropped_columns_in_any_spelling():
                 ["coordinatesNsDir"], ["locationNumber"], ["locnum"]):
         with pytest.raises(pi.PersonalInfoError):
             pi.check_fields(bad)
+    # a prefix match that is not personal: a dam's condition (#101)
+    assert pi.check_fields(["damId", "physicalStatus"]) == ["damId", "physicalStatus"]
+    with pytest.raises(pi.PersonalInfoError):
+        pi.check_fields(["receipt", "title"])
     # Socrata mirrors: generic words checked only when asked
     assert pi.check_fields(["receipt", "address", "location"])
     with pytest.raises(pi.PersonalInfoError):
