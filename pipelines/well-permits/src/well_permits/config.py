@@ -23,6 +23,7 @@ SOURCES_YAML = LOOKUPS / "sources.yaml"
 
 PERMITS_CSV = PROCESSED / "well-permits.csv"
 FINAL_PERMITS_CSV = PROCESSED / "final-permits.csv"
+ACTIONS_CSV = PROCESSED / "permit-actions.csv"
 PROVENANCE_CSV = PROCESSED / "provenance.csv"
 MANIFEST = ORIGINAL / "manifest.json"
 

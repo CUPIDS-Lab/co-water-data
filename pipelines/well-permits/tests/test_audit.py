@@ -38,8 +38,11 @@ def test_demo_run_publishes_and_audits(sandbox):
     assert "rows with more precision = **0**" in summary
     assert "+2,351" in summary
     prov = pd.read_csv(sandbox / "processed" / "provenance.csv")
-    assert set(prov["source"]) == {"dwr_wellpermit", "gwc_final_permits"}
+    assert set(prov["source"]) == {"dwr_wellpermit", "gwc_final_permits", "dwr_permitaction"}
     assert prov["source_url"].str.contains("fields=|%24select=").all()
+    actions = pd.read_csv(sandbox / "processed" / "permit-actions.csv", dtype={"receipt": str})
+    assert len(actions) == 6                        # 8 raw rows, 2 per-contact duplicates
+    assert "Actions whose `receipt` is not in `well-permits.csv`: **2**" in summary
 
 
 def test_duplicate_contact_rows_collapse():
