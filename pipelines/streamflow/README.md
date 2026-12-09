@@ -45,7 +45,7 @@ This follows the civic data-liberation tradition (Sunlight → PDF Liberation �
 ```bash
 cd pipelines/streamflow
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (48 tests, offline)
+uv run pytest                # verify the scaffold (53 tests, offline)
 uv run jupyter lab           # then run notebooks/streamflow-pipeline.ipynb top to bottom
 ```
 
@@ -57,7 +57,7 @@ uv run python -m streamflow.pipeline --mode live --fresh \
     --sites 09095500,09106150,08220000,06714000,07091200
 
 # The monthly refresh: every active in-scope gage × both sources, full POR
-# (~1,120 series, up to ~18M rows, ~2 GB CSV; set CDSS_API_KEY, see below)
+# (~1,120 series, ~16M rows, ~2 GB CSV, about an hour; set CDSS_API_KEY, see below)
 uv run python -m streamflow.pipeline --mode live --fresh            # --tier active
 
 # The one-off historical extract of discontinued gages -> streamflow-discontinued.csv
@@ -69,7 +69,7 @@ uv run python -m streamflow.pipeline --mode demo --fresh
 
 `--sites` is the sampling hook (comma-separated `site_id`s or USGS site numbers; a USGS number also selects its DWR mirror). It names gages explicitly, so it overrides `--tier` and also reaches deferred or discontinued stations. `--sources` restricts to `usgs_nwis` or `dwr_cdss`.
 
-**Rate limits.** The anonymous CDSS limit (about 1,000 calls a day; a 403 "Exceeded Daily Data Limit" when spent) is too tight for ~800 DWR series a month, so set `CDSS_API_KEY` (the `CDSS_API_KEY` repository secret in CI). If the limit is hit anyway, the fetch stops asking that source after three throttled requests in a row (`STREAMFLOW_MAX_THROTTLED`), records the skipped gages in `data/audit/fetch_errors.json`, and finishes with what it has; `--no-fresh` resumes later without re-downloading saved files. USGS needs no key; an optional `USGS_API_KEY` raises its rate limit. The CLI exits non-zero on a regression (zero rows / empty retrieval / reconcile mismatch), which is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
+**Rate limits.** CDSS limits calls and rows per day (anonymous: 1,000 calls and 600,000 rows; a 403 "Exceeded Daily Data Limit" when spent), so set `CDSS_API_KEY` (the `CDSS_API_KEY` repository secret in CI). A key raises the limit but does not lift it: on 2026-12-09 the keyed pull of the active tier stopped after 207 of 786 DWR series, about 2.45 million rows of the roughly 10.7 million the DWR half needs ([#128](https://github.com/CUPIDS-Lab/co-water-data/issues/128), [audit](../../audits/qa/2026-12-09-streamflow-keyed-refresh.md)). When the limit is hit, the fetch stops asking that source after three throttled requests in a row (`STREAMFLOW_MAX_THROTTLED`), records the skipped gages in `data/audit/fetch_errors.json`, finishes with what it has, reports the gap in `summary-latest.md` and **exits 4**; `--no-fresh` resumes later on the same machine without re-downloading saved files. USGS needs no key; an optional `USGS_API_KEY` raises its rate limit. The CLI exits non-zero on a regression (1 zero rows · 2 reconcile mismatch · 3 empty retrieval · 4 partial retrieval), which is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)
 
@@ -78,6 +78,10 @@ import pandas as pd
 df = pd.read_csv("data/processed/streamflow.csv", parse_dates=["datetime"])
 # one series per gage (drop the DWR re-serve of USGS):
 usgs = df[df.source == "usgs_nwis"]
+# station table: basin, coordinates, status; DWR division / district names on DWR rows
+sites = pd.read_csv("data/processed/sites.csv", dtype={"site_id": str})
+dwr = df[df.source == "dwr_cdss"].merge(
+    sites[["source", "site_id", "division_name", "water_district_name"]], on=["source", "site_id"])
 ```
 ```r
 df <- readr::read_csv("data/processed/streamflow.csv")

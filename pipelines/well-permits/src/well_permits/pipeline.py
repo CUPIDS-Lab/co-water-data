@@ -3,9 +3,10 @@
 Three modes, because this dataset is a **dated archive snapshot, not a monthly
 refresh** (issue #99):
 
-- ``--mode snapshot`` — the full pull: every well permit and the Ground Water
-  Commission final permits, saved under ``data/original/<source>/<date>/``, then
-  clean → audit → publish. About 16 calls of up to 50,000 rows; anonymous
+- ``--mode snapshot`` — the full pull: every well permit, the Ground Water
+  Commission final permits and the permit action history (#140), saved under
+  ``data/original/<source>/<date>/``, then clean → audit → publish. About 16
+  permit calls of up to 50,000 rows plus about 150 action-history calls; anonymous
   DWR access allows 600,000 rows a day, so set ``CDSS_API_KEY`` (or split the pull
   with ``--prefixes``). A maintainer runs this deliberately, then deposits the
   result to Dataverse as a new dated version.
@@ -36,6 +37,8 @@ DEMO_FILES = {  # fixture → path under data/original/<source>/<vintage>/
     "gwc_final_permits_sample.json": ("gwc_final_permits", "p001.json"),
     "dwr_wellpermit_counts.json": ("counts", "dwr_wellpermit_counts.json"),
     "socrata_wumm_counts.json": ("counts", "socrata_wumm_counts.json"),
+    "dwr_permitaction_div6_permit-issued_sample.json":
+        ("dwr_permitaction", "div6_permit-issued_18500101-20261210_p001.json"),
 }
 
 
@@ -88,7 +91,8 @@ def publish(summary: str) -> Path:
 
 
 def run(*, mode: str = "demo", fresh: bool = True, prefixes: str | None = None,
-        sources: list[str] | None = None, vintage: str | None = None, log=print) -> int:
+        sources: list[str] | None = None, vintage: str | None = None,
+        divisions: list[int] | None = None, log=print) -> int:
     vintage = vintage or _dt.datetime.now(_dt.UTC).date().isoformat()
     if fresh and mode != "live":
         _clear_original()
@@ -111,7 +115,8 @@ def run(*, mode: str = "demo", fresh: bool = True, prefixes: str | None = None,
     log(f"[1/5] retrieve · mode={mode} vintage={vintage} receipt prefixes={prefixes or 'all'}")
     if mode == "snapshot":
         fetch.fetch_counts(vintage=vintage)
-        saved = fetch.fetch_all(vintage, sources_=sources, prefixes=prefixes, log=log)
+        saved = fetch.fetch_all(vintage, sources_=sources, prefixes=prefixes,
+                                divisions=divisions, log=log)
         if not saved:
             log("✗ retrieval produced no raw files — empty/failed pull; aborting.")
             return EX_NO_RAW
@@ -128,7 +133,7 @@ def run(*, mode: str = "demo", fresh: bool = True, prefixes: str | None = None,
         log(f"✗ {err}")
         return EX_EMPTY
     log(f"      permits={len(tables['permits']):,} "
-        f"final_permits={len(tables['final_permits']):,}")
+        f"final_permits={len(tables['final_permits']):,} actions={len(tables['actions']):,}")
 
     log("[4/5] audit · summary + count reconciliation")
     summary = audit.summarize(tables, raw_permit_rows=int(tables["raw_permit_rows"]["n"][0]))
@@ -155,15 +160,19 @@ def main(argv: list[str] | None = None) -> int:
                    help="receipt first characters to pull, e.g. 0 or 123456789CU, for a "
                         "snapshot split over days (default: 0-9 and A-Z)")
     p.add_argument("--sources", default=None,
-                   help="comma-separated: dwr_wellpermit,gwc_final_permits")
+                   help="comma-separated: dwr_wellpermit,gwc_final_permits,dwr_permitaction")
+    p.add_argument("--divisions", default=None,
+                   help="action history only: water divisions to sweep, e.g. 6 or 1,2 "
+                        "(default: all seven)")
     p.add_argument("--vintage", default=None,
                    help="snapshot date YYYY-MM-DD (default today); with --no-fresh, resumes "
                         "a snapshot begun on an earlier day")
     p.set_defaults(fresh=True)
     a = p.parse_args(argv)
     sources = [s.strip() for s in a.sources.split(",")] if a.sources else None
+    divisions = [int(d) for d in a.divisions.split(",")] if a.divisions else None
     return run(mode=a.mode, fresh=a.fresh, prefixes=a.prefixes, sources=sources,
-               vintage=a.vintage)
+               vintage=a.vintage, divisions=divisions)
 
 
 if __name__ == "__main__":

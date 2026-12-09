@@ -54,8 +54,6 @@ RAW_TO_COLUMN: dict[str, str] = {
     "boundingStructureLongitude": "bounding_longitude",
     "dateTimeSet": "set_at",
     "dateTimeReleased": "released_at",
-    "setComments": "set_comments",
-    "releaseComment": "release_comment",
     "modified": "modified",
     "moreInformation": "more_information",
 }
@@ -87,17 +85,44 @@ CALL_COLUMNS = [
     "set_date",                 # local calendar date of set_at (YYYY-MM-DD)
     "released_date",            # local calendar date of released_at
     "is_active",                # True when released_at is blank
-    "set_comments",
-    "release_comment",
     "modified",                 # last edit in DWR's database (ISO-8601)
     "more_information",         # DWR call-detail page
 ]
 
-#: The processed call table: one row per call.
+#: A parsed call frame: one row per call, as each endpoint returns it.
 LONG_COLUMNS = ["source", "vintage", *CALL_COLUMNS]
+
+#: Reference labels the processed table adds (#122), from the shared DWR lookups
+#: (``co_pipeline_core.reference``): the division's name, and the calling
+#: structure's water district (the first two digits of ``location_wdid``) and its
+#: name. Not in the archive: committed snapshots keep their columns.
+REFERENCE_COLUMNS = ["division_name", "location_water_district", "location_water_district_name"]
+
+
+def _with_reference_columns(cols: list[str]) -> list[str]:
+    out: list[str] = []
+    for c in cols:
+        out.append(c)
+        if c == "division":
+            out.append("division_name")
+        elif c == "location_wdid":
+            out += ["location_water_district", "location_water_district_name"]
+    return out
+
+
+#: The processed call table (``admin-calls.csv``): one row per call.
+TABLE_COLUMNS = _with_reference_columns(LONG_COLUMNS)
 
 #: The daily archive: one row per (snapshot_date, call_number).
 ARCHIVE_COLUMNS = ["snapshot_date", "retrieved_at", "run_id", "response_sha256", *CALL_COLUMNS]
+
+#: The archive columns before the free-text comments were dropped (#142). Snapshots
+#: committed under that contract keep it (they are never rewritten under a newer
+#: rule); their comments were checked on 2026-12-09 and name districts and pools,
+#: not people. New snapshots use :data:`ARCHIVE_COLUMNS`.
+ARCHIVE_COLUMNS_BEFORE_142 = [*ARCHIVE_COLUMNS[:ARCHIVE_COLUMNS.index("modified")],
+                              "set_comments", "release_comment",
+                              *ARCHIVE_COLUMNS[ARCHIVE_COLUMNS.index("modified"):]]
 
 CALL_TYPES = ("CALL", "FUTILE CALL", "NONCONSUMPTIVE CALL", "AUTHORIZED DIVERSION")
 SOURCE_SLUGS = ("dwr_calls_historical", "dwr_calls_active")
@@ -177,15 +202,18 @@ def redact_well_names(df: pd.DataFrame,
 if _HAVE_PANDERA:
 
     class CanonicalCalls(pa.DataFrameModel):
-        """Pandera contract for the processed call table."""
+        """Pandera contract for the processed call table (``TABLE_COLUMNS``)."""
 
         source: Series[str] = pa.Field(isin=list(SOURCE_SLUGS))
         vintage: Series[str]
         call_number: Series[int] = pa.Field(gt=0, unique=True)
         call_type: Series[str] = pa.Field(isin=list(CALL_TYPES))
         division: Series[pd.Int64Dtype] = pa.Field(ge=1, le=7, nullable=True)
+        division_name: Series[str] = pa.Field(nullable=True)
         water_source: Series[str] = pa.Field(nullable=True)
         location_wdid: Series[str] = pa.Field(str_matches=_WDID)
+        location_water_district: Series[pd.Int64Dtype] = pa.Field(ge=1, nullable=True)
+        location_water_district_name: Series[str] = pa.Field(nullable=True)
         location_structure_name: Series[str] = pa.Field(nullable=True)
         location_stream_mile: Series[float] = pa.Field(nullable=True)
         location_latitude: Series[float] = pa.Field(ge=36.5, le=41.5, nullable=True)
@@ -206,8 +234,6 @@ if _HAVE_PANDERA:
         set_date: Series[str] = pa.Field(str_matches=_DATE)
         released_date: Series[str] = pa.Field(str_matches=_DATE, nullable=True)
         is_active: Series[bool]
-        set_comments: Series[str] = pa.Field(nullable=True)
-        release_comment: Series[str] = pa.Field(nullable=True)
         modified: Series[str] = pa.Field(nullable=True)
         more_information: Series[str] = pa.Field(nullable=True)
 
@@ -222,6 +248,31 @@ else:  # pragma: no cover
 
     def validate(df: pd.DataFrame) -> pd.DataFrame:
         raise RuntimeError("pandera not installed; run `uv sync` (or `pip install -e .`)")
+
+
+def with_reference_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Add ``REFERENCE_COLUMNS`` from the shared DWR reference lookups (#122) and
+    return the frame in ``TABLE_COLUMNS`` order.
+
+    ``division_name`` joins ``division`` to the ``waterdivision`` table; the calling
+    structure's district comes from its WDID
+    (``co_pipeline_core.reference.water_district_of_wdid``) and is named from the
+    ``waterdistrict`` table. A blank, ``0`` or unknown code gets a blank name."""
+    from co_pipeline_core import reference
+
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    out = df.copy()
+    division = pd.to_numeric(out["division"], errors="coerce").astype("Int64")
+    out["division_name"] = division.map(
+        dict(zip(div["division"], div["divisionName"], strict=True))).astype("string")
+    district = pd.Series(
+        [reference.water_district_of_wdid(w) if isinstance(w, str) else None
+         for w in out["location_wdid"]], index=out.index, dtype="Int64")
+    out["location_water_district"] = district.mask(district == 0)
+    out["location_water_district_name"] = out["location_water_district"].map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out[TABLE_COLUMNS]
 
 
 def admin_number_dates(pan: float) -> tuple[str, str | None]:

@@ -16,7 +16,7 @@ jobs:
   conflict-markers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: No merge-conflict markers in tracked text files
         run: |
           # A line that is exactly ======= is legal Markdown (setext heading), so only

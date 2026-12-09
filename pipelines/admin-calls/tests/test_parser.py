@@ -17,7 +17,7 @@ def test_historical_fixture_parses_to_the_contract(fixtures_dir):
     df = _parse(fixtures_dir / "dwr_calls_historical_sample.json")
     assert list(df.columns) == schema.LONG_COLUMNS
     assert len(df) == 13
-    schema.validate(df)                       # raises on a contract violation
+    schema.validate(schema.with_reference_names(df))   # raises on a contract violation
     assert set(df["call_type"]) == set(schema.CALL_TYPES)
 
 

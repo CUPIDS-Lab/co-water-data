@@ -7,7 +7,7 @@ governance:
   # journalist records until EVERY blocking issue is listed here. Add an issue only after
   # it is closed on GitHub and the clearance is recorded in docs/reference/decision-log.md.
   # Blocking items: #32 CEJ contact, #33 fair-use/ToS review, #34 codebook + calibration,
-  # #35 LLM detector validation, #36 QA gates, #83 disposal + breach response.
+  # #35 LLM detector validation, #36 QA gates. (#83 was dropped 2026-12-09.)
   cleared_issues: []
 
 paths:

@@ -32,6 +32,7 @@ def parse(paths: Iterable[Path], *, vintage: str) -> tuple[pd.DataFrame, pd.Data
     facts = pd.DataFrame({
         "right_id": num("waterRightNetAmtNum").astype("Int64"),
         "wdid": raw["wdid"].astype(str),
+        "permit": blank_to_na(raw["permit"]),
         "division": num("division").astype("Int64"),
         "water_district": num("waterDistrict").astype("Int64"),
         "admin_number": num("adminNumber").astype(float),

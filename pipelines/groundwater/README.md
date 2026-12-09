@@ -35,7 +35,7 @@ Join keys to other datasets: `receipt` / `permit` → [well permits](../well-per
 ```bash
 cd pipelines/groundwater
 uv sync --extra dev
-uv run pytest -q                                      # 17 tests, offline
+uv run pytest -q                                      # 18 tests, offline
 uv run python -m groundwater.pipeline --mode demo     # offline: fixtures → clean → audit
 uv run python -m groundwater.pipeline --mode live     # wells + last two years of changes (~20 calls)
 CDSS_API_KEY=... uv run python -m groundwater.pipeline --mode history                 # full record

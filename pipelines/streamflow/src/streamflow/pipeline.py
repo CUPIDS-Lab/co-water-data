@@ -30,18 +30,23 @@ their scope or tier, and writes the tier's file.
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
-mismatch · 3 retrieval produced no raw files (empty/failed live pull).
+mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 the
+retrieval was partial: a series failed or a source was skipped after its daily
+limit (``data/audit/fetch_errors.json``; the CSV is published but incomplete, and
+``summary-latest.md`` says so). Before #128 a partial pull exited 0, so a monthly
+refresh that lost three quarters of the DWR series looked green.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 from pathlib import Path
 
 from streamflow import audit, clean, config, fetch
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_PARTIAL = 0, 1, 2, 3, 4
 
 DEMO_SITE = "09095500"  # Colorado River near Cameo — the demo gage (must exist in sites.csv)
 
@@ -89,6 +94,33 @@ def retrieve(*, mode: str, fresh: bool, sources: list[str] | None,
     return len(_raw_files())
 
 
+def fetch_gaps() -> dict:
+    """What ``fetch_errors.json`` says the retrieval missed: failed series and series
+    skipped after a source's daily limit, per source."""
+    path = config.AUDIT / "fetch_errors.json"
+    errors = json.loads(path.read_text()) if path.exists() else []
+    out: dict[str, dict[str, int]] = {}
+    for e in errors:
+        src = out.setdefault(e.get("source") or "?", {"failed": 0, "skipped": 0})
+        if str(e.get("error", "")).startswith("skipped_after_throttle"):
+            src["skipped"] += len(e.get("skipped") or [])
+        else:
+            src["failed"] += 1
+    return out
+
+
+def retrieval_section(gaps: dict) -> str:
+    """The summary's account of an incomplete retrieval (empty when complete)."""
+    if not gaps:
+        return ""
+    L = ["", "## ⚠️ Incomplete retrieval", "",
+         ("Some series are missing from this CSV (`data/audit/fetch_errors.json`); "
+          "the run exits 4."), "", "| source | failed | skipped after the daily limit |",
+         "|---|--:|--:|"]
+    L += [f"| {s} | {g['failed']} | {g['skipped']} |" for s, g in sorted(gaps.items())]
+    return "\n".join(L) + "\n"
+
+
 def publish(summary: str, tier: str = "active") -> Path:
     """Stage 5 (local). Finalize a stable-named summary the CI surfaces in the run
     and uploads as an artifact. External publication to **Dataverse** is wired in
@@ -124,6 +156,9 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         log(f"✗ {err}")
         return EX_EMPTY
     log(f"      rows={len(data):,} gages={data['site_id'].nunique()} → {csv}")
+    # The audits re-read the CSV; holding the cleaned frame too raised the peak from
+    # about 4.9 to 6.5 GB on a 7.6M-row pull (#128). Release it first.
+    del data, _prov
 
     log("[4/5] audit · processed + coverage + variables + cross-source"
         + (" + reconcile" if reconcile_expected else ""))
@@ -136,6 +171,12 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         log(f"      cross-source: {len(xs)} paired gage(s); "
             f"worst agreement {worst['agree_rate']:.0%} ({worst['usgs_site_no']})")
     rc = EX_OK
+    gaps = fetch_gaps() if mode == "live" else {}
+    if gaps:
+        missing = sum(g["failed"] + g["skipped"] for g in gaps.values())
+        log(f"✗ partial retrieval: {missing} series missing (data/audit/fetch_errors.json)")
+        summary += retrieval_section(gaps)
+        rc = EX_PARTIAL
     if reconcile_expected:
         res = audit.reconcile(reconcile_expected, csv=csv)
         bad = res[~res["match"]]

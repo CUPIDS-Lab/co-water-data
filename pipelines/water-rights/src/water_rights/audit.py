@@ -18,7 +18,7 @@ import pandas as pd
 from co_pipeline_core import audit as _coreaudit
 from co_pipeline_core import personal_info
 
-from water_rights import config, priority, privacy
+from water_rights import codes, config, priority, privacy
 
 CO_LAT, CO_LON = (36.9, 41.1), (-109.1, -102.0)   # Colorado bounding box, padded
 
@@ -33,7 +33,7 @@ def profile_raw(original_dir: Path | None = None) -> str:
 
 
 def _read(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path, dtype={"wdid": str, "associated_wdid": str, "plan_wdid": str,
+    return pd.read_csv(path, dtype={"wdid": str, "associated_wdid": str, "plan_wdid": str, "plan_type": str,
                                     "gnis_id": str, "priority_number": str})
 
 
@@ -90,6 +90,20 @@ def audit_processed() -> str:
               f"- Net-amount priorities with ≥1 transaction: **{len(nk & tk):,} / {len(nk):,}**",
               (f"- Transaction priorities with no net-amount row (e.g. fully abandoned): "
                f"**{len(tk - nk):,}**")]
+
+    L += ["", "## Code legends (#143)", ""]
+    if len(tx):
+        unknown = codes.unknown_codes(tx["adjudication_type"])
+        plans = codes.load(codes.PLAN_TYPES_CSV)
+        new_plans = sorted(set(tx["plan_type"].dropna().astype(str)) - set(plans["code"]))
+        L += [(f"- `adjudication_type` codes not in DWR's legend "
+               f"(`data/lookups/adjudication-types.csv`): **{len(unknown)}**"
+               + (f" ({', '.join(f'`{k}` x{v:,}' for k, v in unknown.items())})" if unknown else "")),
+              ("- `plan_type` (undecoded, no published legend): "
+               + ", ".join(f"`{k}` x{v:,}" for k, v in
+                           tx["plan_type"].dropna().astype(str).value_counts().items())),
+              (f"- `plan_type` codes not yet listed in `data/lookups/plan-types.csv`: "
+               f"**{len(new_plans)}**" + (f" ({', '.join(new_plans)})" if new_plans else ""))]
 
     red = st["privacy_redacted"].astype(str).str.lower() == "true"
     single_cells = personal_info.single_well_cells(st[red], id_column="wdid")

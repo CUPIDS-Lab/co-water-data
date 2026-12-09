@@ -12,13 +12,15 @@ sources, each with a `scope` (`in` / `deferred:<reason>` / `out:<reason>`) and a
 2. USGS `monitoring-locations` for those gages (in batches): name, coordinates,
    altitude, county, site type and hydrologic unit; only `state_code=08` is kept.
 3. CDSS `surfacewaterstations` (one call): every DWR-served station, with its
-   operator (`dataSource`), USGS cross-link, coordinates and period of record.
+   operator (`dataSource`), USGS cross-link, coordinates, period of record and
+   DWR division / water district (#122).
 4. CDSS `telemetrystation` (one call): DWR's own `stationType` for active stations
    (Stream Gage / Diversion Structure / Storage Structure), used to classify
    stations USGS does not type.
 5. `data/lookups/station_class_review.csv`: hand-reviewed classes that override 2-4.
 
-Four CDSS calls at most and about ten USGS calls; no key is needed. Set
+Both CDSS calls name their columns with `fields=` (`scope.DWR_STATION_FIELDS`,
+`scope.DWR_TELEMETRY_FIELDS`; GOVERNANCE.md rule 1). Four CDSS calls at most and about ten USGS calls; no key is needed. Set
 CDSS_API_KEY (sent only to dwr.state.co.us, as the `Token` header) or
 USGS_API_KEY (sent only to api.waterdata.usgs.gov, as `X-Api-Key`) to raise the
 rate limits. Set CO_WATER_CONTACT to add a contact to the User-Agent.
@@ -95,11 +97,12 @@ def ogc_features(url: str) -> list[dict]:
     return feats
 
 
-def cdss_results(path: str) -> list[dict]:
-    """GET a CDSS catalog, following its PageNumber/PageCount pages."""
+def cdss_results(path: str, fields: list[str]) -> list[dict]:
+    """GET a CDSS catalog (named columns only), following its PageNumber/PageCount pages."""
     out, page, count = [], 1, 1
     while page <= count:
-        body = get_json(f"{CDSS}/{path}?format=json&pageSize=50000&pageIndex={page}")
+        body = get_json(f"{CDSS}/{path}?format=json&pageSize=50000&pageIndex={page}"
+                        f"&fields={','.join(fields)}")
         out.extend(body.get("ResultList", []) or [])
         count, page = int(body.get("PageCount") or 1), page + 1
         time.sleep(1)
@@ -146,9 +149,11 @@ def main() -> int:
 
     locations = cached(raw, "usgs_locations", locations_fetch)
     stations = cached(raw, "dwr_stations",
-                      lambda: cdss_results("surfacewater/surfacewaterstations/"))
+                      lambda: cdss_results("surfacewater/surfacewaterstations/",
+                                           scope.DWR_STATION_FIELDS))
     telemetry = cached(raw, "dwr_telemetry",
-                       lambda: cdss_results("telemetrystations/telemetrystation/"))
+                       lambda: cdss_results("telemetrystations/telemetrystation/",
+                                            scope.DWR_TELEMETRY_FIELDS))
     no_abbrev = [r for r in stations if not r.get("abbrev")]
     print(f"CDSS: {len(stations)} surface-water stations ({len(no_abbrev)} without an abbrev, "
           f"{sum(r.get('dataSource') == 'USGS' for r in no_abbrev)} of them USGS gages; not listed), "

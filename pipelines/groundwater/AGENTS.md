@@ -8,7 +8,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 
 1. **Never fetch personal columns.** Each table's `fields=` list (`sources.WELL_FIELDS`, `LEVEL_FIELDS`, `LOG_WELL_FIELDS`, `PICK_FIELDS`) is wrapped in `personal_info.check_fields`. Left out: `wellName` (often the owner's surname), `contact`, `section`, quarters, footage (`coordinatesNs`… / `coordsns`…), `locationNumber` / `locnum`, and the picks' free-text `comment`. Never request a page without `fields=`.
 2. **Coordinates.** A water-level well with `publicationName` set is on a DWR published monitoring network: identified by its data source, it keeps full precision (`monitoring_network = True`, blank `coord_precision_deg`). Every other water-level well and every geophysical-log well is rounded to 0.01°. Never grant the exception from a name or an inferred owner.
-3. **Residual risk.** The audit reports, for each well table, rows over 0.01° outside the exception (must be 0) and the cells holding exactly one rounded well.
+3. **Residual risk.** The audit reports, for each well table, rows over 0.01° outside the exception (must be 0) and the cells holding exactly one rounded well. The lone-well count is informational: the maintainer accepted 0.01° rounding as-is for those wells on 2026-12-09 (9,530 water-level wells and 3,944 log wells then; decision log), so it does not need sign-off before a deposit.
 
 `tests/test_personal_info.py` enforces 1 and 2 offline.
 
@@ -29,7 +29,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 | `src/groundwater/sources.py` | Person-free column lists; URL builder; `discover` (monthly) and `discover_history` (per well) |
 | `src/groundwater/fetch.py` | The only writer to `data/original/<source>/<vintage>/`; page walking; 404 = no records; 403 retried; URLs recorded in `_urls.json`; errors to `data/audit/fetch_errors.json` |
 | `src/groundwater/parsers/dwr_rest.py` | Page → typed frame with exactly the fetch columns; local measurement dates |
-| `src/groundwater/clean.py` | Latest row per key, coordinate rounding with the network exception, stamps, validation, CSVs + `provenance.csv` |
+| `src/groundwater/clean.py` | Latest row per key, DWR division / district names on the two well tables (`with_reference_names`, from `co_pipeline_core.reference`, #122), coordinate rounding with the network exception, stamps, validation, CSVs + `provenance.csv` |
 | `src/groundwater/schema.py` | Published column lists and pandera contracts |
 | `src/groundwater/audit.py` | Summary with the personal-information checks, coverage, sources, networks, join-key counts |
 | `src/groundwater/pipeline.py` | CLI |

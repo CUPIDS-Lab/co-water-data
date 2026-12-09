@@ -140,14 +140,16 @@ def archive_index(snapshot_dir: Path | None = None) -> pd.DataFrame:
 
 
 def load_archive(snapshot_dir: Path | None = None) -> pd.DataFrame:
-    """Concatenate every archived snapshot into one long frame."""
+    """Concatenate every archived snapshot into one long frame, in the current
+    :data:`schema.ARCHIVE_COLUMNS` (snapshots written before #142 also hold the
+    free-text comment columns; they are left out here)."""
     idx = archive_index(snapshot_dir)
     if idx.empty:
         return pd.DataFrame(columns=schema.ARCHIVE_COLUMNS)
     frames = [pd.read_csv(p, dtype={"location_wdid": str, "priority_wdid": str,
                                     "bounding_wdid": str, "priority_number": str})
               for p in idx["path"]]
-    return pd.concat(frames, ignore_index=True)
+    return pd.concat(frames, ignore_index=True).reindex(columns=schema.ARCHIVE_COLUMNS)
 
 
 def main(argv: list[str] | None = None) -> int:
