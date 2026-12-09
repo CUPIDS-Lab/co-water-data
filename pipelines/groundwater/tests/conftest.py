@@ -21,6 +21,7 @@ def sandbox(tmp_path, monkeypatch):
     for name, fname in (("WELLS_CSV", "wells.csv"), ("LEVELS_CSV", "water-levels.csv"),
                         ("LOG_WELLS_CSV", "geophysical-log-wells.csv"),
                         ("PICKS_CSV", "geophysical-log-picks.csv"),
+                        ("USGS_XWALK_CSV", "usgs-crosswalk.csv"),
                         ("PROVENANCE_CSV", "provenance.csv")):
         monkeypatch.setattr(config, name, data / "processed" / fname)
     return data

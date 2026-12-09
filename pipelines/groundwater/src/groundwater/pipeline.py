@@ -12,6 +12,12 @@ Modes:
   limits it to a sample, ``--network-only`` to the monitoring-network wells.
 - ``--mode demo``: offline, from the trimmed real responses in ``tests/fixtures/``.
 
+``live`` and ``history`` also fetch the USGS cross-walk (#155): about 210 batched
+USGS Water Data API calls for the site ids the wells carry (``USGS_API_KEY``
+optional). ``--levels-base CSV`` merges a previous ``water-levels.csv`` (a history
+vintage) under this run's measurements, latest ``modified`` winning, so a monthly
+run can publish the full record (docs/reference/decision-log.md, 2026-12-09).
+
 Exit codes: 0 ok · 1 clean produced zero wells · 3 retrieval produced nothing.
 """
 from __future__ import annotations
@@ -22,7 +28,7 @@ import json
 import shutil
 from pathlib import Path
 
-from groundwater import audit, clean, config, fetch, sources
+from groundwater import audit, clean, config, fetch, sources, usgs
 
 EX_OK, EX_EMPTY, EX_PARTIAL, EX_NO_RAW = 0, 1, 2, 3
 
@@ -54,6 +60,28 @@ def seed_demo(vintage: str) -> None:
         fetch._record_url(dest, sources.url(table, params))
 
 
+USGS_FIXTURES = {"locations": "usgs_locations_sample.json", "levels": "usgs_levels_sample.json"}
+
+
+def seed_demo_usgs(vintage: str) -> None:
+    """The USGS cross-walk responses for the demo wells (trimmed real responses)."""
+    folder = config.ORIGINAL / usgs.SOURCE / vintage
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, url in usgs.discover(_usgs_ids(vintage)):
+        dest = folder / name
+        shutil.copyfile(FIXTURES / USGS_FIXTURES[name.split("_b")[0]], dest)
+        fetch._record_url(dest, url)
+
+
+def _usgs_ids(vintage: str) -> list[str]:
+    """Distinct USGS site ids carried by the saved water-level wells."""
+    folder = config.ORIGINAL / sources.SOURCE_SLUG["wells"] / vintage
+    ids = {usgs.normalize_site_id(row.get("usgsSiteId"))
+           for path in folder.glob("div*_p*.json")
+           for row in json.loads(path.read_text()).get("ResultList", [])}
+    return sorted(i for i in ids if i)
+
+
 def _ids(vintage: str, table: str, *, network_only: bool = False) -> list[int]:
     folder = config.ORIGINAL / sources.SOURCE_SLUG[table] / vintage
     ids = set()
@@ -72,7 +100,8 @@ def publish(summary: str) -> Path:
 
 
 def run(*, mode: str = "demo", fresh: bool = True, vintage: str | None = None,
-        wells: list[int] | None = None, network_only: bool = False, log=print) -> int:
+        wells: list[int] | None = None, network_only: bool = False,
+        levels_base: Path | None = None, log=print) -> int:
     vintage = vintage or _dt.datetime.now(_dt.UTC).date().isoformat()
     if fresh:
         _clear_original()
@@ -81,9 +110,11 @@ def run(*, mode: str = "demo", fresh: bool = True, vintage: str | None = None,
     log(f"[1/5] retrieve · mode={mode} vintage={vintage}")
     if mode == "demo":
         seed_demo(vintage)
+        seed_demo_usgs(vintage)
     else:
         n_errors = len(_fetch_errors())
         saved = fetch.fetch_all(sources.discover(vintage), log=log)
+        saved += fetch.fetch_usgs(vintage, _usgs_ids(vintage), log=log)
         if mode == "history":
             well_ids = wells or _ids(vintage, "wells", network_only=network_only)
             log_ids = [] if wells else _ids(vintage, "log_wells")
@@ -98,12 +129,13 @@ def run(*, mode: str = "demo", fresh: bool = True, vintage: str | None = None,
 
     log("[3/5] clean · person-free columns; non-network wells rounded to 0.01°")
     try:
-        tables = clean.run(vintage, fail_on_empty=True)
+        tables = clean.run(vintage, fail_on_empty=True, levels_base=levels_base)
     except RuntimeError as err:
         log(f"✗ {err}")
         return EX_EMPTY
     log("      " + " ".join(f"{t}={len(tables[t]):,}"
-                            for t in ("wells", "levels", "log_wells", "picks")))
+                            for t in ("wells", "levels", "log_wells", "picks", "usgs_crosswalk")
+                            if t in tables))
 
     log("[4/5] audit · summary")
     summary = audit.summarize(tables)
@@ -138,11 +170,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--wells", default=None, help="comma-separated wellIds for a history sample")
     p.add_argument("--network-only", action="store_true",
                    help="history for monitoring-network wells only (publicationName set)")
+    p.add_argument("--levels-base", type=Path, default=None,
+                   help="a previous water-levels.csv (a history vintage) to merge this run onto")
     p.set_defaults(fresh=True)
     a = p.parse_args(argv)
     wells = [int(w) for w in a.wells.split(",")] if a.wells else None
     return run(mode=a.mode, fresh=a.fresh, vintage=a.vintage, wells=wells,
-               network_only=a.network_only)
+               network_only=a.network_only, levels_base=a.levels_base)
 
 
 if __name__ == "__main__":
