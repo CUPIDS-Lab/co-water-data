@@ -8,13 +8,13 @@ Make this project usable by the widest possible range of people — including th
 
 ## Language & summary
 
-- [ ] A plain-language summary explains what the project is, who it serves, and what it found, without jargon or unexplained acronyms (the `README.md` "What & why" is this; keep it jargon-light as the corpus lands).
-- [ ] Specialist terms — "vertical datum," "coverage_tier," "citation_type," "enclosure/erosion" — are defined on first use, and sentences are kept short enough to follow. Every acronym and these terms are also in [`GLOSSARY.md`](../reference/GLOSSARY.md).
+- [ ] A plain-language summary explains what the project is, who it serves, and what it found, without jargon or unexplained acronyms (the `README.md` opening is this; keep it jargon-light as pipelines land).
+- [ ] Specialist terms — "vertical datum," "SWE," "WDID," "enclosure/erosion" — are defined on first use, and sentences are kept short enough to follow. Every acronym and these terms are also in [`GLOSSARY.md`](../reference/GLOSSARY.md).
 
 ## Figures & color
 
 - [ ] Every figure, chart, and image (in notebooks, the site, and reports) has alternative text describing what it shows and the point it makes.
-- [ ] Charts use a colorblind-safe palette and do not rely on color alone — pair it with labels, patterns, or shape (relevant for any reservoir-storage or citation time-series viz).
+- [ ] Charts use a colorblind-safe palette and do not rely on color alone — pair it with labels, patterns, or shape (relevant for any reservoir-storage, streamflow or snowpack time-series viz).
 - [ ] Text and graphical elements meet sufficient contrast against their background.
 
 ## Document structure
@@ -35,5 +35,5 @@ Make this project usable by the widest possible range of people — including th
 
 ## Meetings & communication
 
-- [ ] Team and partner meetings (the per-semester check-ins, codebook adjudication sessions) are run inclusively — captions or notes provided, materials shared in advance, and multiple ways to contribute offered. The practice is in [`collaboration-protocol.md`](../governance/collaboration-protocol.md#inclusive-meetings-and-contribution).
-- [ ] Communication channels and documents are available in formats people can actually access, and you invite people — students, CEJ collaborators, the public — to tell you what they need. The invitation is in the [`README.md`](../../README.md#contact) Contact section and `collaboration-protocol.md`, routed to the remedy path in `GOVERNANCE.md`.
+- [ ] Team and partner meetings (the per-semester check-ins and working sessions) are run inclusively — captions or notes provided, materials shared in advance, and multiple ways to contribute offered. The practice is in [`collaboration-protocol.md`](../governance/collaboration-protocol.md#inclusive-meetings-and-contribution).
+- [ ] Communication channels and documents are available in formats people can actually access, and you invite people — students, partners, the public — to tell you what they need. The invitation is in the [`README.md`](../../README.md#contact) Contact section and `collaboration-protocol.md`, routed to the remedy path in `GOVERNANCE.md`.

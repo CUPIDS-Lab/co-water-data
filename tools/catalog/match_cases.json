@@ -1,5 +1,5 @@
 {
-  "description": "Known-good and known-bad citation URLs for the Stage-A matcher (#4, #130). Both tools/catalog/test_catalog.py and corpus/tests/test_dictionary.py run every case against the newest catalog vintage, so the two callers cannot drift.",
+  "description": "Known-good and known-bad URLs for the Stage-A matcher (#4, #130). tools/catalog/test_catalog.py runs every case against the newest catalog vintage.",
   "known_good": {
     "https://waterdata.usgs.gov/monitoring-location/09085000/": [
       "water-fed-usgs-nwis"
@@ -87,6 +87,15 @@
     ],
     "https://www.waterqualitydata.us/": [
       "water-fed-epa-wqp"
+    ],
+    "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncdc.noaa.gov/cdo-web/datasets": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncei.noaa.gov/access/billions/state-summary/CO": [
+      "water-fed-noaa-ncei"
     ]
   },
   "known_bad": [
@@ -98,6 +107,7 @@
     "https://evilnlr.gov/",
     "https://www.nytimes.com/2025/12/01/climate/nrel-rename.html",
     "https://www.colostate.edu/",
+    "https://www.noaa.gov/",
     "mailto:someone",
     ""
   ]

@@ -2,6 +2,31 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Catalog vintage 2026-12-09.3: NOAA NCEI under existing themes; met towers narrowed and verified (#159, #2)
+
+- **Context:** #159 asks for a NOAA NCEI record. The catalog's six themes have no climate theme, and vintage 2026-12-09.2 parked the NCEI Wayback captures in `uncatalogued_archive_snapshots`. #2 has two records left at `needs_followup`. `wind-local-met-towers`'s live links did not show the CU, CSU and Xcel towers the record claimed. `minerals-local-county-gis`'s live links did not show county mining overlays. On 2026-12-09 the maintainer narrowed the repository to water supply, weather and water governance, and #85 (thin fire, minerals and wind cells) was closed as out of scope.
+- **Decision:**
+  1. NCEI goes in as `water-fed-noaa-ncei` with themes `water` and `fire`. No `climate` theme is added. Its 10 parked captures move to the record, with 3 more added.
+  2. `wind-local-met-towers` keeps its id and is narrowed to what official pages confirmed, then marked verified. It now covers the NLR Flatirons Campus M2 tower (MIDC), NSF NCAR's Foothills Lab and Mesa Lab weather stations, and the EOL Field Data Archive. That is meteorological data, in scope.
+  3. `minerals-local-county-gis` stays `needs_followup`, because minerals are out of scope.
+  4. No #85 records are added.
+- **Why:**
+  - The theme list is the catalog's cross-tab. A seventh theme for one record would change it.
+  - NCEI's Colorado series serve water (precipitation, snowfall, drought indices; the climate-stations pipeline decodes GHCN-Daily flags, #81) and fire (drought and wildfire events in the Billion-Dollar database).
+  - Narrowing a record is more honest than keeping a broad name verified by a narrower page, and keeping the id keeps older citations resolvable.
+- **Consequences:**
+  - 57 sources, 56 verified.
+  - A citation coded against `wind-local-met-towers` in an older vintage may mean the broader record; read the vintage with the citation.
+  - The two NCEI Climate at a Glance Colorado CSVs still have no Wayback capture. Save Page Now was unreachable again.
+  - The water-and-weather vintage that follows this one drops the out-of-scope themes.
+
+## 2026-12-09 — Drop the news-citation study (corpus) from the repo's scope
+
+- **Context:** the repo held two projects. One liberates Colorado water data (fourteen pipelines and the source catalog). The other was a planned study of which public datasets Colorado environmental journalists cite: a journalist → article → data-citation corpus, scaffolded as stubs in `corpus/` (the `cejcorpus` package, notebooks `nb-00`…`nb-09`, `corpus-ci.yml`) and specified in `context/methodology.md` and `context/architecture.md`. Its ingest was blocked on privacy, copyright, codebook and detector issues (#32–#35, #83), and its pilot and later phases were #82 and #120. The study shaped the repo's governance: a future Sensitive access tier for journalist records, fair-use and licensed-database rules, the Center for Environmental Journalism partnership, and coding roles.
+- **Decision (maintainer, 2026-12-09):** the repo is scoped only to Colorado water supply, weather and water governance. The corpus is out of scope and removed everywhere. Deleted: `corpus/` (57 files), `.github/workflows/corpus-ci.yml`, `context/methodology.md`, `context/architecture.md`, `docs/governance/contributed-data-intake.md` (licensed news-database exports), `docs/governance/disposal-and-breach-response.md` (a draft for journalist and corpus data that was never adopted), and `tools/catalog/pyproject.toml` (packaging that existed only so the corpus could import the matcher). The governance, responsible-data, contributor and agent docs drop the corpus duties and keep everything about the water pipelines, including the personal-information rules for DWR records and the remedy path. Issues #32, #33, #34, #35, #82 and #120 are closed.
+- **Why:** one scope is easier to explain, staff and maintain. The corpus had no data and no running code, only stubs and gates, yet it set the repo's heaviest governance duties. The water pipelines carry their own privacy duties (DWR records name private people), and those stay.
+- **Consequences:** the corpus's last state is preserved on the branch `claude/corpus-archive` (commit e15d70f); restore from there if the study returns. `tools/catalog/` keeps the catalog validator and the Stage-A URL matcher unchanged (`catalog_match.py`, `match_cases.json`, the tests). The catalog vintages, `audits/`, earlier CHANGELOG entries and earlier decision-log entries still mention the corpus; they are dated records and are not edited. The Restricted tier now covers interim outputs and unredacted DWR records only, and there is no Sensitive tier.
+
 ## 2026-12-09 — Reservoir: screen storage against dam-register capacities; keep flat-lined runs (#134)
 
 - **Context:** the #40 screen removes only values no reservoir can have. Some storage readings are impossible for their own reservoir: DWR Dillon reads 3.6-20.3 million acre-ft on four days (capacity about 305,000), DWR Bear Creek 391,113 acre-ft (capacity 75,000), DWR Upper Blue 4,400-58,500 acre-ft for 821 days in the 1990s (capacity 2,635). The seed carried no capacities. Flood-control reservoirs legitimately hold far more than their normal pool (Bear Creek: 2,000 acre-ft normal), and some register figures sit below years of a reservoir's own record.
