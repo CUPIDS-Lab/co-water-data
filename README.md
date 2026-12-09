@@ -1,4 +1,4 @@
-# Colorado Environmental Data Hub
+# Colorado Water Data Hub
 
 Colorado's water data is scattered across state and federal websites, and some of it is disappearing. This project collects it into clean, documented tables and keeps them up to date every month. Every number keeps a record of exactly where it came from, so anyone can check it against the original.
 
@@ -128,7 +128,7 @@ Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG
 
 ## Citation
 
-If you use this project, please cite it. Brian Keegan et al., *Colorado Environmental Data Hub*, CUPIDS Lab, 2026.
+If you use this project, please cite it. Brian Keegan et al., *Colorado Water Data Hub*, CUPIDS Lab, 2026.
 
 ## License
 

@@ -1,7 +1,7 @@
 [project]
 name = "co-snowpack"
 version = "0.1.0"
-description = "Colorado snowpack (SWE) liberation pipeline (NRCS SNOTEL + snow courses via the AWDB REST API) — issue #11 of the Colorado Environmental Data Hub."
+description = "Colorado snowpack (SWE) liberation pipeline (NRCS SNOTEL + snow courses via the AWDB REST API) — issue #11 of the Colorado Water Data Hub."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

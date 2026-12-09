@@ -1,7 +1,7 @@
 ---
 name: release-and-share
 description: >-
-  Read before packaging, publishing, or sharing any output from the Colorado Environmental Data Hub. Covers
+  Read before packaging, publishing, or sharing any output from the Colorado Water Data Hub. Covers
   exporting processed data in open, version-stamped formats with a defined export, applying the access tier from
   GOVERNANCE.md, routing anything touching sensitive traces through the escalation rules, and completing the
   bulletproofing and data-quality checks first. Trigger on "publish," "release," "share data," "export,"

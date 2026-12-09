@@ -1,7 +1,7 @@
 [project]
 name = "co-water-rights"
 version = "0.1.0"
-description = "Colorado water-rights liberation pipeline (CO DWR/CDSS net amounts + decree transactions) — issue #95 of the Colorado Environmental Data Hub."
+description = "Colorado water-rights liberation pipeline (CO DWR/CDSS net amounts + decree transactions) — issue #95 of the Colorado Water Data Hub."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

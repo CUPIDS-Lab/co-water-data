@@ -1,7 +1,7 @@
 [project]
 name = "co-dwr-reference"
 version = "0.1.0"
-description = "Colorado DWR reference tables, stream network and boundary attributes — the lookups every DWR pipeline joins through (issue #94 of the Colorado Environmental Data Hub)."
+description = "Colorado DWR reference tables, stream network and boundary attributes — the lookups every DWR pipeline joins through (issue #94 of the Colorado Water Data Hub)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

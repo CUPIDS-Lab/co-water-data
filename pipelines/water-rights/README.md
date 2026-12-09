@@ -1,6 +1,6 @@
 # Colorado water rights (net amounts + decree transactions)
 
-Who holds the river: a tidy, documented, reproducible copy of the **Colorado Division of Water Resources (DWR) water-rights tabulation**, liberated from the CDSS REST API into three related tables. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#95](https://github.com/CUPIDS-Lab/co-water-data/issues/95) under the DWR epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104). A thin domain package over the shared [`co_pipeline_core`](../_core/README.md).
+Who holds the river: a tidy, documented, reproducible copy of the **Colorado Division of Water Resources (DWR) water-rights tabulation**, liberated from the CDSS REST API into three related tables. Part of the [Colorado Water Data Hub](../../README.md); implements issue [#95](https://github.com/CUPIDS-Lab/co-water-data/issues/95) under the DWR epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104). A thin domain package over the shared [`co_pipeline_core`](../_core/README.md).
 
 | table | one row per | key | rows statewide (per #95) |
 |---|---|---|---|

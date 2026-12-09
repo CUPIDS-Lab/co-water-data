@@ -1,7 +1,7 @@
 [project]
 name = "co-well-permits"
 version = "0.1.0"
-description = "Colorado well permits: a dated archive snapshot with personal fields removed (CO DWR REST + Ground Water Commission final permits) — issue #99 of the Colorado Environmental Data Hub."
+description = "Colorado well permits: a dated archive snapshot with personal fields removed (CO DWR REST + Ground Water Commission final permits) — issue #99 of the Colorado Water Data Hub."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

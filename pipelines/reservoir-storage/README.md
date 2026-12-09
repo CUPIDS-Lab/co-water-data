@@ -3,7 +3,7 @@
 A tidy, documented, reproducible dataset of **Colorado reservoir storage** —
 volume, pool elevation, and releases — liberated from three public APIs
 (CO DWR/CDSS — the Colorado Division of Water Resources' data platform; USBR Reclamation RISE — the U.S. Bureau of Reclamation's Reclamation Information Sharing Environment; Northern Water) into a single long-format
-CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements
+CSV. Part of the [Colorado Water Data Hub](../../README.md); implements
 issue [#9](https://github.com/CUPIDS-Lab/co-water-data/issues/9).
 
 Acronyms and specialist terms (DWR, CDSS, RISE, C-BT, USBR, …) are spelled out in the repo [glossary](../../docs/reference/GLOSSARY.md).
@@ -123,5 +123,5 @@ This dataset redistributes data published by the State of Colorado (Colorado Div
 
 ## Citation
 
-> Keegan, B. et al. *Colorado Reservoir Storage* (Colorado Environmental Data Hub),
+> Keegan, B. et al. *Colorado Reservoir Storage* (Colorado Water Data Hub),
 > CUPIDS Lab, 2026. https://github.com/CUPIDS-Lab/co-water-data
