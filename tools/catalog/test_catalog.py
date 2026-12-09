@@ -22,7 +22,7 @@ from validate_catalog import validate
 
 CATALOG = load_catalog()
 MATCH = Matcher(CATALOG)
-WTK = "wind-fed-nrel-wtk"
+MET_TOWERS = "wind-local-met-towers"
 
 # The URL cases live in match_cases.json (#130).
 CASES = json.loads((Path(__file__).resolve().parent / "match_cases.json").read_text(encoding="utf-8"))
@@ -42,8 +42,8 @@ class TestMatcher(unittest.TestCase):
                 self.assertEqual(MATCH(url), [])
 
     def test_shared_host_returns_every_tied_source(self):
-        self.assertEqual(MATCH("https://www.eia.gov/todayinenergy/"),
-                         ["minerals-fed-eia-coal-og", "wind-fed-eia"])
+        rules = [Rule.parse("b-source", "example.gov"), Rule.parse("a-source", "example.gov")]
+        self.assertEqual(match_url("https://www.example.gov/x", rules), ["a-source", "b-source"])
 
     def test_canonicalization(self):
         self.assertEqual(split_url("HTTPS://User@WWW.Example.GOV:8443/A/b"), ("example.gov", "/a/b"))
@@ -79,9 +79,7 @@ class TestCatalog(unittest.TestCase):
 
     def test_at_risk_federal_sources_carry_archive_snapshots(self):  # #84
         by_id = {s["id"]: s for s in CATALOG["sources"]}
-        for sid in ("pollution-fed-epa-envirofacts-tri", "pollution-fed-epa-echo",
-                    "pollution-fed-epa-ejscreen-removed", "pollution-state-enviroscreen",
-                    "water-fed-noaa-ncei"):
+        for sid in ("water-fed-noaa-ncei",):   # the EPA records left with the 2026-12-09.4 scope
             with self.subTest(source=sid):
                 snaps = by_id[sid].get("archive_snapshots", [])
                 self.assertTrue(snaps)
@@ -90,10 +88,15 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(CATALOG.get("uncatalogued_archive_snapshots", []), [])
 
     def test_nrel_and_nlr_both_map_to_one_source(self):  # #75
-        wtk = next(s for s in CATALOG["sources"] if s["id"] == WTK)
-        self.assertIn("nrel.gov", wtk["match_hosts"])
-        self.assertIn("nlr.gov", wtk["match_hosts"])
-        self.assertEqual(MATCH("https://nrel.gov/"), MATCH("https://nlr.gov/"))
+        # The WIND Toolkit left with the 2026-12-09.4 scope; MIDC keeps both hosts.
+        self.assertEqual(MATCH("https://midcdmz.nrel.gov/apps/sitehome.pl?site=NWTC"), [MET_TOWERS])
+        self.assertEqual(MATCH("https://midcdmz.nlr.gov/apps/sitehome.pl?site=NWTC"), [MET_TOWERS])
+
+    def test_only_water_and_weather_themes(self):  # 2026-12-09.4 scope
+        self.assertEqual(CATALOG["themes"], ["water", "weather"])
+        for s in CATALOG["sources"]:
+            with self.subTest(source=s["id"]):
+                self.assertLessEqual(set(s["themes"]), {"water", "weather"})
 
     def test_landing_pages_match_their_own_source(self):
         # Composite cross-reference records point at another record's landing page.
@@ -127,6 +130,10 @@ class TestValidator(unittest.TestCase):
     def test_flags_http_link(self):
         errors = self.mutate(lambda s: s["links"].update(download="http://example.gov/"))
         self.assertTrue(any("not https" in e for e in errors), errors)
+
+    def test_flags_theme_outside_the_vintage_themes(self):
+        errors = self.mutate(lambda s: s.__setitem__("themes", ["fire"]))
+        self.assertTrue(any("not in the vintage's themes" in e for e in errors))
 
     def test_flags_bad_enums_and_missing_fields(self):
         errors = self.mutate(lambda s: s.update(license_class="open", auth="maybe") or s.pop("rate_limit"))

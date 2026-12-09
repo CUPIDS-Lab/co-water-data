@@ -1,0 +1,1102 @@
+{
+  "title": "Colorado Environmental Data Hub - Source Inventory",
+  "description": "Discovery catalog of Colorado water and weather data sources, cross-tabulated by theme and government/provenance tier, with default metadata and enclosure/erosion risk flags. From vintage 2026-12-09.4 it covers water supply, weather and water governance only; earlier vintages also covered fire, wind, minerals, pollution and land use.",
+  "compiled_date": "2026-12-09",
+  "vintage": "2026-12-09.4",
+  "previous_vintage": {
+    "file": "docs/planning/colorado_environmental_data_sources.2026-12-09.3.json",
+    "compiled_date": "2026-12-09",
+    "vintage": "2026-12-09.3",
+    "schema_version": "1.2"
+  },
+  "project": "CU Environmental Data Hub (CUPIDS / CEJ)",
+  "schema_version": "1.3",
+  "themes": [
+    "water",
+    "weather"
+  ],
+  "tiers": [
+    "federal",
+    "state",
+    "local_regional"
+  ],
+  "metadata_fields": [
+    "id",
+    "name",
+    "agency",
+    "tier",
+    "themes",
+    "granularity",
+    "temporal_coverage",
+    "access_method",
+    "formats",
+    "license",
+    "license_class",
+    "terms_of_use",
+    "update_cadence",
+    "auth",
+    "auth_note",
+    "rate_limit",
+    "limits_url",
+    "links",
+    "match_hosts",
+    "match_keywords",
+    "enclosure_flag",
+    "erosion_flag",
+    "archive_snapshots",
+    "verification_status",
+    "verification_note"
+  ],
+  "optional_fields": [
+    "archive_snapshots",
+    "auth_note",
+    "limits_url",
+    "terms_of_use"
+  ],
+  "flag_legend": {
+    "enclosure_flag": "Is data privatized, paywalled, login-gated, vendor-mediated, or records-request-only? (yes|no|partial)",
+    "erosion_flag": "Is data at risk of disappearing/degrading (federal defunding/removal, link rot, migration, obsolescence, soft funding)? (yes|no|partial)",
+    "verification_status": "verified | needs_followup",
+    "license_class": "public-domain | cc0 | cc-by | terms-of-use | restricted | verify. 'terms-of-use': public access under the publisher's own stated terms or disclaimer, not an open license. 'verify': no license or terms found yet; treat as restricted until confirmed.",
+    "auth": "none | optional_key | required_key | account | request_only. 'account': a sign-in to a web application (no API key); 'request_only': data only by records or data request.",
+    "rate_limit": "Published request limits in plain words, or null when the publisher documents none. limits_url points to the page that states them.",
+    "match_hosts": "Citation-matching rules: a bare host (lowercase, no scheme, no leading 'www.') matches that host and its subdomains; 'host/path' matches that exact host and a path prefix. The most specific rule wins (see tools/catalog/catalog_match.py).",
+    "archive_snapshots": "Internet Archive Wayback captures of the source's pages and Colorado extracts: {url, archive_url, captured (UTC), role: baseline (last capture before 2025-01-20, the End-of-Term 2024 window) | pre_removal (last capture before the page was taken down) | latest (newest capture when checked), method: existing_capture | save_page_now, checked}."
+  },
+  "data_integrity_caveat": "CORRECTED 2026-12-09 (#75): the 2026-06-17 vintage called NREL's rename to the 'National Laboratory of the Rockies (NLR)' at nlr.gov spurious and quarantined the domain (#3). That was wrong. DOE renamed NREL the National Laboratory of the Rockies on 2025-12-01 (https://www.energy.gov/eere/articles/energy-department-renames-nrel-national-lab-rockies). NREL and NLR are one institution under two names; both nrel.gov and nlr.gov are valid hosts and both map to wind-fed-nrel-wtk. Verify provenance claims against the primary source, not against expectation.",
+  "source_count": 16,
+  "changelog": [
+    {
+      "vintage": "2026-12-09.4",
+      "schema_version": "1.3",
+      "issues": [],
+      "changes": [
+        "Scope change (maintainer, 2026-12-09): the repository covers water supply, weather and water governance. This vintage keeps only sources whose data are water or weather (decision log).",
+        "Schema 1.3: the theme vocabulary gains `weather`; this vintage's `themes` list is [water, weather], and each kept source carries only those themes (out-of-scope themes removed; meteorological sources tagged weather). No other field changes.",
+        "Dropped 41 sources: fire-fed-nifc-wfigs, fire-fed-mtbs, fire-fed-landfire, fire-fed-usgs-debris-flow, fire-state-dfpc, fire-state-cowra, fire-local-county-oem-cfri, wind-fed-nrel-wtk, wind-fed-eia, minerals-fed-blm-mlrs, minerals-fed-usgs-mrds, minerals-fed-eia-coal-og, minerals-state-drms, minerals-state-cgs, minerals-state-ecmc-cogis, minerals-local-county-gis, pollution-fed-epa-echo, pollution-fed-epa-envirofacts-tri, pollution-fed-epa-aqs-airnow, pollution-fed-epa-superfund-sems, pollution-fed-epa-ejscreen-removed, pollution-state-cdphe-apcd, pollution-state-enviroscreen, pollution-state-cdphe-opendata-cohid, pollution-local-raqc, pollution-local-county-health-nfrmpo, landuse-fed-nlcd-mrlc, landuse-fed-padus, landuse-fed-usda-cdl, landuse-fed-usda-agcensus-usfs-facts, landuse-fed-census-tiger-fema-nfhl, landuse-state-cpw, landuse-state-geospatial-portal, landuse-state-dola, landuse-local-drcog, landuse-local-denver-opendata, landuse-local-boulder-county, landuse-local-city-boulder, landuse-local-el-paso-county, landuse-local-jefferson-county, landuse-local-larimer-county.",
+        "Borderline sources dropped: fire-fed-usgs-debris-flow (post-fire hazard assessments), landuse-fed-census-tiger-fema-nfhl (boundaries and flood-insurance zones), wind-fed-nrel-wtk (modeled wind-energy resource), pollution-fed-epa-aqs-airnow (air quality). Borderline sources kept: landuse-fed-tnm (it carries the National Hydrography Dataset), water-fed-epa-wqp (water quality), water-state-data-colorado (hosts DWR and CWCB water datasets).",
+        "source_count 57 -> 16."
+      ]
+    },
+    {
+      "vintage": "2026-12-09.3",
+      "schema_version": "1.2",
+      "issues": [
+        "#159",
+        "#2"
+      ],
+      "changes": [
+        "#159: new record water-fed-noaa-ncei (NOAA NCEI: Climate Data Online, GHCN-Daily, Climate at a Glance, Billion-Dollar Disasters), themes water and fire; no climate theme added (decision log). The 10 NCEI Wayback captures moved from uncatalogued_archive_snapshots (now empty) to the record, plus 3 more (Climate at a Glance baseline and latest; the Billion-Dollar archive landing page).",
+        "#2: wind-local-met-towers verified and narrowed to what was confirmed (NLR Flatirons Campus M2 on MIDC; NCAR Foothills/Mesa Lab stations and the EOL archive; Xcel triaged). minerals-local-county-gis stays needs_followup: out of scope after the 2026-12-09 scope change to water supply, weather and water governance.",
+        "source_count 56 -> 57."
+      ]
+    },
+    {
+      "vintage": "2026-12-09.2",
+      "schema_version": "1.2",
+      "issues": [
+        "#84"
+      ],
+      "changes": [
+        "Schema 1.2 (additive): optional per-source archive_snapshots; optional erosion_flag.reviewed; container fields vintage and uncatalogued_archive_snapshots; same-day vintages are named <compiled_date>.<n>.json.",
+        "#84: recorded 38 existing Internet Archive Wayback captures (found with the Wayback availability API on 2026-12-09) for EPA Envirofacts/TRI/GHGRP, ECHO, EJScreen and its PEDP reconstruction, the CEJST input to Colorado EnviroScreen, EnviroScreen itself, and NOAA NCEI Colorado climate series; erosion_flag notes for the four catalog sources re-reviewed (statuses unchanged).",
+        "#84: not archived: Save Page Now (web.archive.org/save) could not be reached from the compiling environment, so no new captures were submitted. URLs with no capture found: https://data.epa.gov/efservice/downloads/tri/mv_tri_basic_download/2023_CO/csv; https://data.epa.gov/efservice/pub_dim_facility/state/CO/CSV; https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series/5/tavg/12/12/1895-2025.csv; https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series/5/pcp/12/12/1895-2025.csv."
+      ]
+    },
+    {
+      "vintage": "2026-12-09",
+      "schema_version": "1.1",
+      "issues": [
+        "#75",
+        "#42",
+        "#86",
+        "#4",
+        "#2",
+        "#92"
+      ],
+      "changes": [
+        "Schema 1.1 (additive): new per-source fields license_class, terms_of_use (optional), auth, auth_note (optional), rate_limit, limits_url (optional), match_hosts, match_keywords; links.download declared; container fields previous_vintage, optional_fields, changelog.",
+        "#75: NREL renamed the National Laboratory of the Rockies on 2025-12-01; data_integrity_caveat rewritten; wind-fed-nrel-wtk moved to nlr.gov with both nrel.gov and nlr.gov as match hosts.",
+        "#42: free-text licenses mapped to license_class (the verbatim license string is kept); WIND Toolkit license corrected from public domain to CC BY; the two empty links objects (wind-local-met-towers, minerals-local-county-gis) now have landing pages; the http:// Denver Water download URL replaced with the https Data Request Application.",
+        "#86: auth and rate_limit recorded for every source, with limits_url for the APIs that publish limits (CDSS, NLR developer API, EPA AQS/AirNow, EIA, Socrata/data.colorado.gov, USGS Water Data OGC API, NRCS AWDB).",
+        "#4: match_hosts and match_keywords added to every source; matcher and tests in tools/catalog/.",
+        "#2: of the 9 needs_followup sources, 7 verified (RISE, CoAgMet, CFRI/county OEM, WIND Toolkit, CoAgMet/CDSS wind, NFRMPO, Larimer County); 2 stay needs_followup with new live links (wind-local-met-towers, minerals-local-county-gis).",
+        "#92: water-state-cdss-dwr records the State of Colorado Terms of Service URL (https://dwr.state.co.us/Tools/TermsOfUse.htm) retrieved 2026-12-09."
+      ]
+    }
+  ],
+  "uncatalogued_archive_snapshots": [],
+  "sources": [
+    {
+      "id": "water-fed-usgs-nwis",
+      "name": "USGS National Water Information System (NWIS) / Water Data for the Nation (WDFN)",
+      "agency": "U.S. Geological Survey",
+      "tier": "federal",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Point/station (hundreds of CO sites); national",
+      "temporal_coverage": "135+ years to present; ongoing",
+      "access_method": [
+        "modernized web pages",
+        "Water Data APIs",
+        "bulk download",
+        "interactive map"
+      ],
+      "formats": [
+        "CSV/RDB",
+        "JSON",
+        "WaterML",
+        "API"
+      ],
+      "license": "Public domain (U.S. federal)",
+      "license_class": "public-domain",
+      "update_cadence": "Real-time (15-min many gages) to daily",
+      "auth": "optional_key",
+      "auth_note": "A free api.data.gov key raises the hourly limit on the Water Data OGC API. Legacy WaterServices (waterservices.usgs.gov) is decommissioned 2027-02-22.",
+      "rate_limit": "Hourly limit not published; a key raises it. Over-limit requests get HTTP 429; the current limit is reported in X-RateLimit-* response headers.",
+      "limits_url": "https://api.waterdata.usgs.gov/docs/ogcapi/keys/",
+      "links": {
+        "landing_page": "https://waterdata.usgs.gov/",
+        "documentation": "https://api.waterdata.usgs.gov/",
+        "api": "https://api.waterdata.usgs.gov/",
+        "notes_url": "https://apps.usgs.gov/nwismapper/"
+      },
+      "match_hosts": [
+        "waterdata.usgs.gov",
+        "api.waterdata.usgs.gov",
+        "waterservices.usgs.gov",
+        "nwis.waterservices.usgs.gov",
+        "apps.usgs.gov/nwismapper",
+        "dashboard.waterdata.usgs.gov"
+      ],
+      "match_keywords": [
+        "NWIS",
+        "National Water Information System",
+        "Water Data for the Nation",
+        "WDFN",
+        "USGS streamgage",
+        "USGS stream gage",
+        "USGS gage"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": "Open, public domain."
+      },
+      "erosion_flag": {
+        "status": "yes",
+        "note": "Legacy NWISWeb pages retired by March 2026; full decommission Oct 2024-Feb 2027. Legacy WaterServices /iv and /dv APIs slated for retirement late 2026/early 2027. Data persists in WDFN but old URLs/APIs break. Timeline compressed by appropriations lapse."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-fed-usgs-streamstats",
+      "name": "USGS StreamStats",
+      "agency": "U.S. Geological Survey",
+      "tier": "federal",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Watershed/basin; user-defined points",
+      "temporal_coverage": "Statistical summaries (period-of-record based)",
+      "access_method": [
+        "interactive web app",
+        "National Streamflow Statistics (NSS)"
+      ],
+      "formats": [
+        "map outputs",
+        "downloadable basin characteristics"
+      ],
+      "license": "Public domain",
+      "license_class": "public-domain",
+      "update_cadence": "Periodic/static",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://streamstats.usgs.gov/ss/",
+        "documentation": "https://www.usgs.gov/streamstats"
+      },
+      "match_hosts": [
+        "streamstats.usgs.gov",
+        "usgs.gov/streamstats"
+      ],
+      "match_keywords": [
+        "StreamStats",
+        "National Streamflow Statistics"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Federal funding dependence; otherwise stable national app."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-fed-nrcs-snotel",
+      "name": "USDA NRCS SNOTEL / Snow Survey & Water Supply Forecasting (AWDB)",
+      "agency": "USDA Natural Resources Conservation Service, National Water and Climate Center",
+      "tier": "federal",
+      "themes": [
+        "water",
+        "weather"
+      ],
+      "granularity": "Point/station (~600-800 western sites; CO well covered) + basin summaries",
+      "temporal_coverage": "Since 1980 (SNOTEL); snow courses earlier; ongoing",
+      "access_method": [
+        "interactive map",
+        "report generator",
+        "predefined reports",
+        "AWDB API"
+      ],
+      "formats": [
+        "CSV",
+        "HTML tables",
+        "charts",
+        "API"
+      ],
+      "license": "Public domain",
+      "license_class": "public-domain",
+      "update_cadence": "Daily (near-real-time, ~1-day lag)",
+      "auth": "none",
+      "rate_limit": "None published for the AWDB REST API; no throttle observed by this repo's snowpack pipeline.",
+      "limits_url": "https://wcc.sc.egov.usda.gov/awdbRestApi/swagger-ui/index.html",
+      "links": {
+        "landing_page": "https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-water-interactive-map",
+        "documentation": "https://www.nrcs.usda.gov/wps/portal/nrcs/main/co/snow",
+        "api": "https://wcc.sc.egov.usda.gov/awdbRestApi/swagger-ui/index.html"
+      },
+      "match_hosts": [
+        "wcc.sc.egov.usda.gov",
+        "nwcc-apps.sc.egov.usda.gov",
+        "wcc.nrcs.usda.gov",
+        "nrcs.usda.gov/resources/data-and-reports/snow-and-water-interactive-map",
+        "nrcs.usda.gov/wps/portal/nrcs/main/co/snow",
+        "nrcs.usda.gov/wps/portal/wcc"
+      ],
+      "match_keywords": [
+        "SNOTEL",
+        "snow telemetry",
+        "snow course",
+        "Snow Survey",
+        "AWDB",
+        "Air and Water Database",
+        "National Water and Climate Center",
+        "snow water equivalent"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Federal staffing/funding; documented data-bias note on extended-range temperature sensors."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-fed-epa-wqp",
+      "name": "EPA Water Quality Portal (WQP)",
+      "agency": "EPA + USGS + National Water Quality Monitoring Council",
+      "tier": "federal",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Point/station; national",
+      "temporal_coverage": "Historical-present",
+      "access_method": [
+        "web portal",
+        "REST/web services",
+        "bulk download"
+      ],
+      "formats": [
+        "CSV",
+        "WQX XML",
+        "API"
+      ],
+      "license": "Public domain",
+      "license_class": "public-domain",
+      "update_cadence": "Continuous aggregation",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://www.waterqualitydata.us/"
+      },
+      "match_hosts": [
+        "waterqualitydata.us"
+      ],
+      "match_keywords": [
+        "Water Quality Portal",
+        "WQP",
+        "STORET",
+        "WQX"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Aggregates federal+state feeds; vulnerable to upstream federal changes."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-fed-reclamation-rise",
+      "name": "U.S. Bureau of Reclamation reservoir/operations data (RISE / HydroData)",
+      "agency": "DOI Bureau of Reclamation (Upper Colorado Region)",
+      "tier": "federal",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Reservoir/point",
+      "temporal_coverage": "Multi-decadal; ongoing",
+      "access_method": [
+        "RISE web data portal/HydroData"
+      ],
+      "formats": [
+        "CSV",
+        "JSON"
+      ],
+      "license": "Public domain",
+      "license_class": "public-domain",
+      "update_cadence": "Daily",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://data.usbr.gov/",
+        "documentation": "https://data.usbr.gov/rise-api",
+        "api": "https://data.usbr.gov/rise/api"
+      },
+      "match_hosts": [
+        "data.usbr.gov",
+        "usbr.gov/uc/water/hydrodata"
+      ],
+      "match_keywords": [
+        "RISE",
+        "Reclamation Information Sharing Environment",
+        "HydroData",
+        "Bureau of Reclamation reservoir data"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Federal funding dependence."
+      },
+      "verification_status": "verified",
+      "verification_note": "Verified 2026-12-09 (#2): data.usbr.gov answers 200 and serves RISE; the RISE API (data.usbr.gov/rise/api, docs at data.usbr.gov/rise-api) is live and used by the reservoir-storage pipeline."
+    },
+    {
+      "id": "water-fed-noaa-ncei",
+      "name": "NOAA NCEI climate data: Climate Data Online, GHCN-Daily, Climate at a Glance and the Billion-Dollar Weather and Climate Disasters database",
+      "agency": "NOAA National Centers for Environmental Information (NCEI; formerly the National Climatic Data Center, NCDC)",
+      "tier": "federal",
+      "themes": [
+        "weather",
+        "water"
+      ],
+      "granularity": "Point/station (GHCN-Daily, Local Climatological Data); statewide and climate-division series (Climate at a Glance); state and national event summaries (Billion-Dollar Disasters)",
+      "temporal_coverage": "Station records from the 19th century on (varies by station); Colorado statewide series 1895-present; Billion-Dollar Disasters 1980-2024 (no longer updated)",
+      "access_method": [
+        "Climate Data Online search and order",
+        "CDO Web Services v2 API (token)",
+        "NCEI Access Data Service API (no token)",
+        "bulk HTTPS download (GHCN-Daily by-station files)",
+        "Climate at a Glance CSV/JSON"
+      ],
+      "formats": [
+        "CSV",
+        "JSON",
+        "fixed-width text (.dly)",
+        "NetCDF",
+        "PDF"
+      ],
+      "license": "U.S. federal data, public domain in the United States (NCEI Open Data Policy, PD-10-2-02); NOAA/NCEI distribution-liability disclaimer (no warranty); citation requested per dataset",
+      "license_class": "public-domain",
+      "update_cadence": "Daily (GHCN-Daily); monthly (Climate at a Glance); Billion-Dollar Disasters retired 2025-05-08 (no updates after calendar year 2024)",
+      "auth": "optional_key",
+      "auth_note": "Only the CDO Web Services v2 API needs a free token (sent in the token header). The Access Data Service, the /pub/data bulk files and the Climate at a Glance downloads need none.",
+      "rate_limit": "CDO Web Services v2: 5 requests per second and 10,000 requests per day per token; at most 1,000 results per request. No limits are published for the Access Data Service or the bulk files.",
+      "limits_url": "https://www.ncei.noaa.gov/cdo-web/webservices/v2",
+      "links": {
+        "landing_page": "https://www.ncei.noaa.gov/",
+        "documentation": "https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation",
+        "api": "https://www.ncei.noaa.gov/cdo-web/webservices/v2",
+        "download": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/",
+        "notes_url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/"
+      },
+      "match_hosts": [
+        "ncei.noaa.gov",
+        "ncdc.noaa.gov"
+      ],
+      "match_keywords": [
+        "NCEI",
+        "National Centers for Environmental Information",
+        "NCDC",
+        "National Climatic Data Center",
+        "Climate Data Online",
+        "GHCN-Daily",
+        "Global Historical Climatology Network",
+        "Climate at a Glance",
+        "Local Climatological Data",
+        "Billion-Dollar Weather and Climate Disasters"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": "Bulk files, Climate at a Glance and the Access Data Service are open with no key; the CDO API needs only a free token."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "NOAA retired the Billion-Dollar Weather and Climate Disasters product on 2025-05-08 (NESDIS 2025 Notice of Changes): no updates after calendar year 2024; the 1980-2024 data stay archived as NCEI accession 0209268. On 2026-12-09 the NCEI home page, CDO, the CDO v2 API documentation, GHCN-Daily (product page and /pub/data/ghcn/daily/), Climate at a Glance (including the Colorado temperature and precipitation CSVs) and the Billion-Dollar pages answered 200. Wayback captures are in archive_snapshots.",
+        "reviewed": "2026-12-09"
+      },
+      "archive_snapshots": [
+        {
+          "url": "https://www.ncei.noaa.gov/",
+          "archive_url": "https://web.archive.org/web/20250115225050/https://www.ncei.noaa.gov/",
+          "captured": "2025-01-15T22:50:50Z",
+          "role": "baseline",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series/5/tavg/12/12/1895-2025",
+          "archive_url": "https://web.archive.org/web/20260407142245/https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/statewide/time-series/5/tavg/12/12/1895-2025",
+          "captured": "2026-04-07T14:22:45Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/billions/state-summary/CO",
+          "archive_url": "https://web.archive.org/web/20250119120655/https://www.ncei.noaa.gov/access/billions/state-summary/CO",
+          "captured": "2025-01-19T12:06:55Z",
+          "role": "baseline",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/billions/state-summary/CO",
+          "archive_url": "https://web.archive.org/web/20260720223553/https://www.ncei.noaa.gov/access/billions/state-summary/CO",
+          "captured": "2026-07-20T22:35:53Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/billions/",
+          "archive_url": "https://web.archive.org/web/20250116001041/https://www.ncei.noaa.gov/access/billions/",
+          "captured": "2025-01-16T00:10:41Z",
+          "role": "baseline",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/billions/",
+          "archive_url": "https://web.archive.org/web/20261208140055/https://www.ncei.noaa.gov/access/billions/",
+          "captured": "2026-12-08T14:00:55Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/cdo-web/",
+          "archive_url": "https://web.archive.org/web/20250114234251/https://www.ncei.noaa.gov/cdo-web/",
+          "captured": "2025-01-14T23:42:51Z",
+          "role": "baseline",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/cdo-web/",
+          "archive_url": "https://web.archive.org/web/20261208014948/https://www.ncei.noaa.gov/cdo-web/",
+          "captured": "2026-12-08T01:49:48Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+          "archive_url": "https://web.archive.org/web/20250115230627/https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+          "captured": "2025-01-15T23:06:27Z",
+          "role": "baseline",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+          "archive_url": "https://web.archive.org/web/20261118184208/https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+          "captured": "2026-11-18T18:42:08Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/",
+          "archive_url": "https://web.archive.org/web/20250119203657/https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/",
+          "captured": "2025-01-19T20:36:57Z",
+          "role": "baseline",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/",
+          "archive_url": "https://web.archive.org/web/20261206180119/https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/",
+          "captured": "2026-12-06T18:01:19Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        },
+        {
+          "url": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.nodc:0209268",
+          "archive_url": "https://web.archive.org/web/20261201191549/https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.nodc:0209268",
+          "captured": "2026-12-01T19:15:49Z",
+          "role": "latest",
+          "method": "existing_capture",
+          "checked": "2026-12-09"
+        }
+      ],
+      "verification_status": "verified",
+      "verification_note": "Added and verified 2026-12-09 (#159). Checked live (HTTP 200): ncei.noaa.gov, cdo-web, cdo-web/webservices/v2 (states the token and the 5/s, 10,000/day limits), the Access Data Service documentation, the GHCN-Daily product page and bulk directory, Climate at a Glance and its Colorado CSVs (state code 5), and the Billion-Dollar pages. Public-domain status from NCEI's signed Open Data Policy (PD-10-2-02, https://www.ncei.noaa.gov/sites/default/files/2023-12/NCEI%20PD-10-2-02%20-%20Open%20Data%20Policy%20Signed.pdf). Retirement of the Billion-Dollar product from the NESDIS notice (https://www.nesdis.noaa.gov/about/documents-reports/notice-of-changes/2025-notice-of-changes/billion-dollar-weather-and-climate-disasters). Theme: placed under water and fire rather than a new climate theme (decision log, 2026-12-09). The 10 Wayback captures recorded in vintage 2026-12-09.2 under uncatalogued_archive_snapshots moved here, plus 3 more found on 2026-12-09. The climate-stations pipeline decodes GHCN-Daily flags from /pub/data/ghcn/daily/readme.txt (#81)."
+    },
+    {
+      "id": "water-state-cdss-dwr",
+      "name": "Colorado's Decision Support Systems (CDSS) / HydroBase + DWR REST Web Services",
+      "agency": "Colorado Division of Water Resources (DWR) + CWCB, within DNR",
+      "tier": "state",
+      "themes": [
+        "water",
+        "weather"
+      ],
+      "granularity": "Point/structure, water district, division (7 basins), statewide",
+      "temporal_coverage": "Water-right priority dates from 1850s to present; ongoing",
+      "access_method": [
+        "open REST API",
+        "web tools/map viewer",
+        "bulk download"
+      ],
+      "formats": [
+        "JSON",
+        "GeoJSON",
+        "CSV",
+        "XML"
+      ],
+      "license": "Public/as-is (indemnification disclaimer; no warranty)",
+      "license_class": "terms-of-use",
+      "terms_of_use": {
+        "url": "https://dwr.state.co.us/Tools/TermsOfUse.htm",
+        "retrieved": "2026-12-09",
+        "note": "State of Colorado Terms of Service. Anyone who redistributes the data must include the State's disclaimer verbatim; this repo keeps it in co_pipeline_core.disclaimer (#92)."
+      },
+      "update_cadence": "Real-time to daily; records updated continuously",
+      "auth": "optional_key",
+      "auth_note": "Anonymous use is allowed but the daily limits (since 2025-12-10) are too low for full-history pulls; register on the DWR portal for a key and send it in the Token header.",
+      "rate_limit": "Anonymous: 1,000 calls and 600,000 rows per day. Any user: at most 500,000 rows per request (default 50,000). Registered keys get higher limits on request. This repo's pipelines see HTTP 403 once a keyless client exceeds the limit.",
+      "limits_url": "https://dwr.state.co.us/Rest/GET/Help",
+      "links": {
+        "landing_page": "https://dwr.colorado.gov/services/data-information",
+        "documentation": "https://dwr.state.co.us/rest/get/help",
+        "api": "https://dwr.state.co.us/rest/get/help",
+        "notes_url": "https://cdss.colorado.gov/"
+      },
+      "match_hosts": [
+        "dwr.state.co.us",
+        "cdss.colorado.gov",
+        "dwr.colorado.gov",
+        "cdss.state.co.us",
+        "water.state.co.us"
+      ],
+      "match_keywords": [
+        "CDSS",
+        "Colorado's Decision Support Systems",
+        "HydroBase",
+        "Colorado Division of Water Resources",
+        "DWR",
+        "State Engineer's Office",
+        "Colorado water rights"
+      ],
+      "enclosure_flag": {
+        "status": "partial",
+        "note": "Core data open via API; some permanent records only via Laserfiche WebLink. API key recommended for higher limits."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Grant/state-funded (via CWCB); web-service enhancements limited by funding. State-controlled lowers federal-removal risk."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-state-cwcb",
+      "name": "Colorado Water Conservation Board (CWCB) flood/hazard & water planning",
+      "agency": "CWCB (DNR)",
+      "tier": "state",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Statewide / basin",
+      "temporal_coverage": "Ongoing",
+      "access_method": [
+        "web portals",
+        "GIS",
+        "story maps",
+        "daily Flood Threat Bulletin"
+      ],
+      "formats": [
+        "GIS/shapefile",
+        "PDF",
+        "dashboards"
+      ],
+      "license": "Public",
+      "license_class": "verify",
+      "update_cadence": "Varies",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://cwcb.colorado.gov/"
+      },
+      "match_hosts": [
+        "cwcb.colorado.gov",
+        "cwcb.state.co.us",
+        "coloradofloodthreat.com"
+      ],
+      "match_keywords": [
+        "Colorado Water Conservation Board",
+        "CWCB",
+        "Flood Threat Bulletin",
+        "Colorado Water Plan"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "State grant funding."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-state-data-colorado",
+      "name": "Colorado Information Marketplace (data.colorado.gov)",
+      "agency": "State of Colorado (OIT/SIPA, Socrata platform)",
+      "tier": "state",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Varies",
+      "temporal_coverage": "Varies by dataset",
+      "access_method": [
+        "open data portal",
+        "SODA API",
+        "OData",
+        "bulk download"
+      ],
+      "formats": [
+        "CSV",
+        "JSON",
+        "GeoJSON",
+        "API"
+      ],
+      "license": "State terms of use (no single license)",
+      "license_class": "terms-of-use",
+      "update_cadence": "Varies by dataset",
+      "auth": "optional_key",
+      "auth_note": "Socrata app token optional; without one, requests share a low per-IP throttle.",
+      "rate_limit": "Without an app token: a lower, unpublished per-IP throttle. With a token: not throttled unless abusive (Socrata).",
+      "limits_url": "https://dev.socrata.com/docs/app-tokens.html",
+      "links": {
+        "landing_page": "https://data.colorado.gov/"
+      },
+      "match_hosts": [
+        "data.colorado.gov"
+      ],
+      "match_keywords": [
+        "Colorado Information Marketplace",
+        "data.colorado.gov"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": "Some datasets marked private."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Vendor-hosted SaaS (Socrata); platform/migration dependency."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-local-denver-water",
+      "name": "Denver Water GIS data & water-quality story maps",
+      "agency": "Denver Water (municipal utility)",
+      "tier": "local_regional",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Service area / ~1 sq-mi per request",
+      "temporal_coverage": "Current",
+      "access_method": [
+        "registered Data Request Application (account required)",
+        "public water-quality story maps"
+      ],
+      "formats": [
+        "shapefile",
+        "PDF"
+      ],
+      "license": "Restricted (security/confidentiality withholding)",
+      "license_class": "restricted",
+      "update_cadence": "Request-based",
+      "auth": "account",
+      "auth_note": "GIS data only through the registered Data Request Application (sign-in required); requests are reviewed and some data are withheld.",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://www.denverwater.org/contractors/construction-information/gis-maps-and-data-requests",
+        "download": "https://edrweb.denverwater.org/"
+      },
+      "match_hosts": [
+        "denverwater.org",
+        "edrweb.denverwater.org",
+        "gisdatarequest.denverwater.org",
+        "dw.maps.arcgis.com"
+      ],
+      "match_keywords": [
+        "Denver Water"
+      ],
+      "enclosure_flag": {
+        "status": "yes",
+        "note": "Login/account-gated, request-limited, some data withheld."
+      },
+      "erosion_flag": {
+        "status": "no",
+        "note": "Utility-funded, stable."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-local-northern-water",
+      "name": "Northern Water (Northern Colorado Water Conservancy District) data",
+      "agency": "Northern Colorado Water Conservancy District",
+      "tier": "local_regional",
+      "themes": [
+        "water"
+      ],
+      "granularity": "Canal/stream/reservoir/point + district",
+      "temporal_coverage": "Ongoing",
+      "access_method": [
+        "web data portal (real-time flow viewer/download)",
+        "Open Data ArcGIS Hub"
+      ],
+      "formats": [
+        "CSV",
+        "shapefile/GeoJSON",
+        "web services"
+      ],
+      "license": "Public (verify per dataset)",
+      "license_class": "verify",
+      "update_cadence": "Real-time flows; boundary updated through May 2026",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://www.northernwater.org/data",
+        "download": "https://data-nw.opendata.arcgis.com/"
+      },
+      "match_hosts": [
+        "northernwater.org",
+        "data-nw.opendata.arcgis.com"
+      ],
+      "match_keywords": [
+        "Northern Water",
+        "Northern Colorado Water Conservancy District",
+        "Colorado-Big Thompson",
+        "C-BT"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "no",
+        "note": "District-funded."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-local-secwcd",
+      "name": "Southeastern Colorado Water Conservancy District (SECWCD)",
+      "agency": "SECWCD",
+      "tier": "local_regional",
+      "themes": [
+        "water"
+      ],
+      "granularity": "District",
+      "temporal_coverage": "N/A",
+      "access_method": [
+        "public-information request only (no open portal)"
+      ],
+      "formats": [
+        "documents"
+      ],
+      "license": "Unclear",
+      "license_class": "verify",
+      "update_cadence": "N/A",
+      "auth": "request_only",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://www.secwcd.org/"
+      },
+      "match_hosts": [
+        "secwcd.org"
+      ],
+      "match_keywords": [
+        "Southeastern Colorado Water Conservancy District",
+        "SECWCD",
+        "Fryingpan-Arkansas Project"
+      ],
+      "enclosure_flag": {
+        "status": "yes",
+        "note": "No machine-readable open data; records-request only (phone 719-948-2400)."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "No preservation infrastructure for public data."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    },
+    {
+      "id": "water-local-coagmet",
+      "name": "CoAgMet (Colorado Agricultural Meteorological Network)",
+      "agency": "Colorado Climate Center, Colorado State University (with CWCB; integrates Northern Water stations)",
+      "tier": "local_regional",
+      "themes": [
+        "weather",
+        "water"
+      ],
+      "granularity": "Point/station (90+ stations, mostly rural/agricultural)",
+      "temporal_coverage": "Long-term stations ~30-yr records; ongoing",
+      "access_method": [
+        "station selector/map",
+        "daily/monthly tables",
+        "Data API",
+        "daily maps"
+      ],
+      "formats": [
+        "CSV",
+        "tables",
+        "5-min and hourly data",
+        "API"
+      ],
+      "license": "Not explicitly stated (verify)",
+      "license_class": "verify",
+      "update_cadence": "5-minute/real-time",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://coagmet.colostate.edu/",
+        "api": "https://coagmet.colostate.edu/data/url-builder"
+      },
+      "match_hosts": [
+        "coagmet.colostate.edu",
+        "climate.colostate.edu/coagmet"
+      ],
+      "match_keywords": [
+        "CoAgMet",
+        "CoAgMET",
+        "Colorado Agricultural Meteorological Network",
+        "Colorado Climate Center"
+      ],
+      "enclosure_flag": {
+        "status": "partial",
+        "note": "Some legacy form pages; license unstated."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "University/soft-funded; recent site redesign - legacy endpoints flagged."
+      },
+      "verification_status": "verified",
+      "verification_note": "Verified 2026-12-09 (#2): coagmet.colostate.edu and its Data API URL builder answer 200; the API needs no key. License re-checked: no data license or terms are posted on the CoAgMet site (only CSU's site-wide disclaimer), so license_class stays 'verify' (treat as restricted until the Colorado Climate Center confirms)."
+    },
+    {
+      "id": "wind-state-coagmet-cdss",
+      "name": "CoAgMet / CDSS climate stations (wind speed/direction)",
+      "agency": "Colorado Climate Center (CSU) / Colorado DWR (CDSS)",
+      "tier": "state",
+      "themes": [
+        "weather"
+      ],
+      "granularity": "Point/station",
+      "temporal_coverage": "Varies; ongoing",
+      "access_method": [
+        "see CoAgMet and CDSS entries"
+      ],
+      "formats": [
+        "CSV",
+        "API"
+      ],
+      "license": "Varies/unstated (verify)",
+      "license_class": "verify",
+      "update_cadence": "Real-time to daily",
+      "auth": "optional_key",
+      "auth_note": "CoAgMet needs no key; CDSS climate data need a DWR key in practice (see water-state-cdss-dwr).",
+      "rate_limit": "CDSS limits apply to the CDSS part (see water-state-cdss-dwr); none published for CoAgMet.",
+      "limits_url": "https://dwr.state.co.us/Rest/GET/Help",
+      "links": {
+        "landing_page": "https://coagmet.colostate.edu/",
+        "documentation": "https://coagmet.colostate.edu/wind_summaries.php",
+        "notes_url": "https://dwr.colorado.gov/services/data-information"
+      },
+      "match_hosts": [
+        "coagmet.colostate.edu/wind_summaries.php",
+        "dwr.state.co.us/rest/get/api/v2/climatedata"
+      ],
+      "match_keywords": [
+        "CoAgMet wind",
+        "CDSS climate stations"
+      ],
+      "enclosure_flag": {
+        "status": "partial",
+        "note": "License partly unstated."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "University/state, soft funding. Thin cell."
+      },
+      "verification_status": "verified",
+      "verification_note": "Verified 2026-12-09 (#2): CoAgMet (and its wind summaries page) answer 200; the CDSS REST API is live (used by the climate-stations pipeline). dwr.colorado.gov pages return 403 to automated clients (bot protection), not a dead link. License stays 'verify': CoAgMet posts none; CDSS is under the State terms (see water-state-cdss-dwr)."
+    },
+    {
+      "id": "wind-local-met-towers",
+      "name": "Front Range research meteorological towers: NLR Flatirons Campus M2 tower (MIDC) and NSF NCAR weather stations and Field Data Archive (EOL)",
+      "agency": "National Laboratory of the Rockies (NLR, formerly NREL; DOE) Measurement and Instrumentation Data Center; NSF NCAR Earth Observing Laboratory (EOL, operated by UCAR)",
+      "tier": "local_regional",
+      "themes": [
+        "weather"
+      ],
+      "granularity": "Point/tower or station (M2 at 39.9106 N, 105.2347 W; NCAR Foothills Lab and Mesa Lab, Boulder)",
+      "temporal_coverage": "M2: daily data files 1996-09-23 to present; NCAR stations: 5-minute observations, current; EOL field campaigns: project periods",
+      "access_method": [
+        "MIDC live display and daily raw data files",
+        "NCAR weather station web pages",
+        "EOL Field Data Archive downloads"
+      ],
+      "formats": [
+        "CSV",
+        "text",
+        "NetCDF"
+      ],
+      "license": "NLR M2 (MIDC): NLR site disclaimer (DOE-sponsored, no warranty; no data license named). NCAR EOL: EOL Data Policy (full and open sharing; users add EOL's acknowledgment and data citation; some datasets need a license agreement or login).",
+      "license_class": "terms-of-use",
+      "update_cadence": "M2 and NCAR stations: every 1-5 minutes; EOL archive: per field campaign",
+      "auth": "none",
+      "auth_note": "MIDC data and the NCAR station pages are open; some EOL Field Data Archive datasets need a free login or a license agreement.",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://midcdmz.nlr.gov/apps/sitehome.pl?site=NWTC",
+        "documentation": "https://www.eol.ucar.edu/data-software/data-services/eol-data-policy",
+        "download": "https://archive.eol.ucar.edu/cgi-bin/weather.cgi",
+        "notes_url": "https://data.eol.ucar.edu/"
+      },
+      "match_hosts": [
+        "midcdmz.nlr.gov",
+        "midcdmz.nrel.gov",
+        "data.eol.ucar.edu",
+        "eol.ucar.edu",
+        "nlr.gov/wind/nwtc",
+        "nrel.gov/wind/nwtc"
+      ],
+      "match_keywords": [
+        "met tower",
+        "meteorological tower",
+        "M2 tower",
+        "Flatirons Campus",
+        "National Wind Technology Center",
+        "NWTC",
+        "MIDC",
+        "NCAR EOL",
+        "Earth Observing Laboratory",
+        "NCAR Foothills Lab",
+        "NCAR Mesa Lab"
+      ],
+      "enclosure_flag": {
+        "status": "partial",
+        "note": "MIDC and NCAR station data are open; some EOL datasets need a login or a license agreement."
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Federally funded research infrastructure (DOE, NSF). MIDC moved from nrel.gov to nlr.gov with the 2025 rename (#75); legacy midcdmz.nrel.gov links still match this record."
+      },
+      "verification_status": "verified",
+      "verification_note": "Verified 2026-12-09 (#2). Live (HTTP 200): the MIDC Flatirons Campus M2 page (daily data from 1996-09-23; also lists the Flatirons M4 tower), the NCAR Foothills Lab / Mesa Lab weather page on archive.eol.ucar.edu (5-minute wind, temperature, pressure, rain), and the EOL Field Data Archive and Data Policy. The record was narrowed to these towers. Xcel Energy: no public Xcel tower release was found; the one Xcel site with public data is MIDC's inactive Xcel Energy Comanche Station (XECS, Pueblo, 2007-06-20 to 2011-06-16), reachable from the same MIDC host. CSU: CoAgMet (water-local-coagmet) has its own record; the CSU Colorado Anemometer Loan Program wind data are not catalogued. CU Boulder: the Niwot Ridge LTER climate stations (nwt.lternet.edu, data at EDI) are a candidate, not added: the EDI API refused anonymous metadata requests on 2026-12-09, so their license was not confirmed."
+    },
+    {
+      "id": "landuse-fed-tnm",
+      "name": "USGS The National Map (TNM)",
+      "agency": "USGS National Geospatial Program",
+      "tier": "federal",
+      "themes": [
+        "water"
+      ],
+      "granularity": "National (CO covered)",
+      "temporal_coverage": "Ongoing",
+      "access_method": [
+        "TNM Downloader",
+        "web apps",
+        "WMS",
+        "bulk download"
+      ],
+      "formats": [
+        "GeoTIFF",
+        "shapefile/GeoPackage",
+        "LAS",
+        "WMS"
+      ],
+      "license": "Public domain",
+      "license_class": "public-domain",
+      "update_cadence": "Continuous",
+      "auth": "none",
+      "rate_limit": null,
+      "links": {
+        "landing_page": "https://www.usgs.gov/programs/national-geospatial-program/national-map",
+        "download": "https://apps.nationalmap.gov/downloader/"
+      },
+      "match_hosts": [
+        "apps.nationalmap.gov",
+        "nationalmap.gov",
+        "tnmaccess.nationalmap.gov",
+        "usgs.gov/programs/national-geospatial-program",
+        "earthexplorer.usgs.gov"
+      ],
+      "match_keywords": [
+        "The National Map",
+        "TNM",
+        "3DEP",
+        "National Hydrography Dataset",
+        "NHD",
+        "EarthExplorer"
+      ],
+      "enclosure_flag": {
+        "status": "no",
+        "note": ""
+      },
+      "erosion_flag": {
+        "status": "partial",
+        "note": "Federal funding dependence."
+      },
+      "verification_status": "verified",
+      "verification_note": ""
+    }
+  ]
+}

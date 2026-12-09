@@ -2,6 +2,36 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Catalog vintage 2026-12-09.4: water and weather sources only
+
+- **Context:** on 2026-12-09 the maintainer narrowed the repository to Colorado water supply, weather and water governance, and dropped the news-citation study (#198). Vintage 2026-12-09.3 still catalogs fire, wind, minerals, pollution and land-use sources (57 records, six themes).
+- **Decision:**
+  - A new vintage, `colorado_environmental_data_sources.2026-12-09.4.json`, keeps only sources whose data are water or weather: 16 of 57. Earlier vintages are unchanged.
+  - Schema 1.3 adds a `weather` theme. Each kept record carries only `water` and/or `weather`:
+    - weather: NOAA NCEI, CoAgMet, the CDSS climate-station record, the met towers;
+    - water and weather: SNOTEL and CDSS/DWR.
+  - The validator also checks that a record's themes are in its vintage's `themes` list. Ids keep their old prefixes, because ids are never renamed.
+- **Borderline calls:**
+  - Kept:
+    - `landuse-fed-tnm`, which carries the National Hydrography Dataset;
+    - `water-fed-epa-wqp`, which is water quality data;
+    - `water-state-data-colorado`, which hosts DWR and CWCB water datasets the pipelines read;
+    - `wind-local-met-towers`, which is meteorological observations.
+  - Dropped:
+    - `fire-fed-usgs-debris-flow` (post-fire hazard assessments);
+    - `landuse-fed-census-tiger-fema-nfhl` (boundaries and flood-insurance zones);
+    - `wind-fed-nrel-wtk` (a modeled wind-energy resource, not observations);
+    - `pollution-fed-epa-aqs-airnow` (air quality).
+- **Dropped (41):** `fire-fed-nifc-wfigs`, `fire-fed-mtbs`, `fire-fed-landfire`, `fire-fed-usgs-debris-flow`, `fire-state-dfpc`, `fire-state-cowra`, `fire-local-county-oem-cfri`, `wind-fed-nrel-wtk`, `wind-fed-eia`, `minerals-fed-blm-mlrs`, `minerals-fed-usgs-mrds`, `minerals-fed-eia-coal-og`, `minerals-state-drms`, `minerals-state-cgs`, `minerals-state-ecmc-cogis`, `minerals-local-county-gis`, `pollution-fed-epa-echo`, `pollution-fed-epa-envirofacts-tri`, `pollution-fed-epa-aqs-airnow`, `pollution-fed-epa-superfund-sems`, `pollution-fed-epa-ejscreen-removed`, `pollution-state-cdphe-apcd`, `pollution-state-enviroscreen`, `pollution-state-cdphe-opendata-cohid`, `pollution-local-raqc`, `pollution-local-county-health-nfrmpo`, `landuse-fed-nlcd-mrlc`, `landuse-fed-padus`, `landuse-fed-usda-cdl`, `landuse-fed-usda-agcensus-usfs-facts`, `landuse-fed-census-tiger-fema-nfhl`, `landuse-state-cpw`, `landuse-state-geospatial-portal`, `landuse-state-dola`, `landuse-local-drcog`, `landuse-local-denver-opendata`, `landuse-local-boulder-county`, `landuse-local-city-boulder`, `landuse-local-el-paso-county`, `landuse-local-jefferson-county`, `landuse-local-larimer-county`.
+- **Why:**
+  - The catalog should describe what the repository covers.
+  - A `weather` theme names the meteorological sources honestly, where `wind` or `fire` did not.
+  - Keeping the dropped records in the earlier, never-edited vintages preserves their provenance.
+- **Consequences:**
+  - The matcher no longer resolves URLs of dropped sources. 19 of their known-good cases left `tools/catalog/match_cases.json`, and three tests that named dropped sources were rewritten.
+  - `minerals-local-county-gis` was the last `needs_followup` record, so every record in 2026-12-09.4 is verified (#2).
+  - The EPA records that carried Wayback captures (#84) are gone from the current vintage, but their captures stay in 2026-12-09.2 and .3.
+
 ## 2026-12-09 — Catalog vintage 2026-12-09.3: NOAA NCEI under existing themes; met towers narrowed and verified (#159, #2)
 
 - **Context:** #159 asks for a NOAA NCEI record. The catalog's six themes have no climate theme, and vintage 2026-12-09.2 parked the NCEI Wayback captures in `uncatalogued_archive_snapshots`. #2 has two records left at `needs_followup`. `wind-local-met-towers`'s live links did not show the CU, CSU and Xcel towers the record claimed. `minerals-local-county-gis`'s live links did not show county mining overlays. On 2026-12-09 the maintainer narrowed the repository to water supply, weather and water governance, and #85 (thin fire, minerals and wind cells) was closed as out of scope.

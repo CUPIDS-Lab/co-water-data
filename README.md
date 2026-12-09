@@ -2,7 +2,7 @@
 
 Colorado's water data is scattered across state and federal websites, and some of it is disappearing. This project collects it into clean, documented tables and keeps them up to date every month. Every number keeps a record of exactly where it came from, so anyone can check it against the original.
 
-It also keeps a **catalog of 57 Colorado environmental data sources**, each rated for how likely it is to disappear or end up behind a login or paywall. So far, 55 of the 57 are at some risk, 3 are already gone or slated to go (EPA's EJScreen, EPA greenhouse-gas reporting, USGS's old water-data service), and 21 are partly or fully behind logins, paywalls or records requests.
+It also keeps a **catalog of 16 Colorado environmental data sources**, each rated for how likely it is to disappear or end up behind a login or paywall. So far, 14 of the 16 are at some risk, 1 is slated to go (USGS's old water-data service), and 6 are partly or fully behind logins, paywalls or records requests.
 
 A CUPIDS Lab (CU Public Interest Data Science Lab) project. New to the acronyms? Every one used here (DWR, CDSS, SWE, …) is spelled out in the [glossary](docs/reference/GLOSSARY.md).
 
@@ -54,7 +54,7 @@ A scheduled job reruns the pipelines every month. Code that every pipeline needs
 
   The tables land in `data/processed/`. Some Division of Water Resources pipelines need a free [CDSS API key](https://dwr.state.co.us/Rest/GET/Help) for full history; each pipeline's README says so.
 - **Download with a DOI.** Versioned, citable deposits on Harvard Dataverse are being prepared. The first is targeted for January 2027 ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36), [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79)).
-- **The source catalog** is one JSON file: [`docs/planning/colorado_environmental_data_sources.2026-12-09.3.json`](docs/planning/colorado_environmental_data_sources.2026-12-09.3.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
+- **The source catalog** is one JSON file: [`docs/planning/colorado_environmental_data_sources.2026-12-09.4.json`](docs/planning/colorado_environmental_data_sources.2026-12-09.4.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
 
 Data from the State of Colorado comes with the State's terms of use; each pipeline's README repeats the State's disclaimer.
 
