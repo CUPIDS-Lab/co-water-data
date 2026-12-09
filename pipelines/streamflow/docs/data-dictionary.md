@@ -71,6 +71,7 @@ Sidecar metadata about each station (one row per `(source, site_id)`), joined to
 | `latitude` / `longitude` | float | Decimal degrees (USGS NAD83 ≈ WGS84). USGS from `monitoring-locations`; the DWR row from its own record — the two agree to ~5 decimals for a shared gage. Ten CDSS records have none. |
 | `elevation_ft` | float | Gage-datum elevation, feet (USGS `altitude`, NAVD88/NGVD29). **DWR rows borrow the USGS value** — the surfacewaterstations record has no elevation, and it is the same physical gage. Blank for DWR-only stations. |
 | `county` | string | County. |
+| `division` / `water_district` | int | **DWR rows only:** the station's DWR water division (1–7) and water district, from the CDSS `surfacewaterstations` record (`division`, `waterDistrict`; requested with `fields=`, #122). Blank on USGS rows and where CDSS gives none (1 DWR row). An out-of-state station can carry a code that is not a Colorado district (`WILHERNM`, district 99). |
 | `start_date` / `end_date` | date | Daily-discharge period of record (USGS daily-mean series metadata / DWR station POR). |
 | `operator` | string | Who runs the station: `USGS` for USGS rows; the CDSS `dataSource` for DWR rows (`USGS` = DWR re-serves a USGS gage; `DWR`; `NCWCD` Northern Water; `BOR`/`NWBOR` Reclamation; `AURO` Aurora; `COSP` Colorado Springs; `UAWCD`, `LPWCD`, `SLWCD` conservancy districts; …). |
 | `station_class` | string | `river` · `conveyance` (ditch, canal, feeder, pipeline, tunnel) · `storage` · `spring` · `lake` · `groundwater` · `facility` · `tunnel-mine` · `other` · `unclassified` (no structured type; stays in scope until reviewed). |
@@ -79,6 +80,17 @@ Sidecar metadata about each station (one row per `(source, site_id)`), joined to
 | `status` | string | `active` when `end_date` is within 365 days of the build date (keeps seasonal gages), else `discontinued`. Picks the refresh tier: `active` is refreshed monthly; `discontinued` is pulled once into `streamflow-discontinued.csv`. |
 | `notes` | string | Provenance note (e.g. "re-serves USGS 09106150"). |
 | `coord_precision_deg` | float | `0.01` where `latitude`/`longitude` were rounded to 0.01 degree because the station is on a well or well group (#93 rule 3, `co_pipeline_core.personal_info.generalize_coords`); blank = as published by the source. |
+
+### Published station table — `data/processed/sites.csv`
+
+Written by every pipeline run (`clean.run`) from the seed above: the same rows and columns, plus two names joined from the shared DWR reference lookups through `co_pipeline_core.reference` (#122), inserted after `water_district`:
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `division_name` | string | DWR's name for `division` (`divisionName` in the reference table `waterdivision`): South Platte, Arkansas, Rio Grande, Gunnison, Colorado, Yampa/White, San Juan/Dolores. Blank when `division` is blank. |
+| `water_district_name` | string | DWR's name for `water_district` (`waterDistrictName` in `waterdistrict`; district numbers are unique statewide). Blank when `water_district` is blank or not a Colorado district (2 DWR rows on 2026-12-09, both out of state). |
+
+`basin` (this pipeline's own major-river basin) and `division_name` (DWR's administrative division) are different groupings: use `basin` to compare with USGS and the other pipelines' basins, `division_name` / `water_district_name` to match DWR administration (calls, water rights, structures).
 
 ### Reviewed classes — `data/lookups/station_class_review.csv`
 

@@ -2,6 +2,7 @@
 helpers stay on the same schema (offline; reads the committed seed + parses
 in-memory responses)."""
 import pandas as pd
+from co_pipeline_core import reference
 
 from streamflow import config, stations
 
@@ -78,3 +79,34 @@ def test_merge_into_seed_fills_missing_columns():
         "agency_cd\tsite_no\tstation_nm\n5s\t15s\t50s\nUSGS\t09095500\tCAMEO\n")
     merged = stations.merge_into_seed([usgs])
     assert list(merged.columns) == stations.SEED_COLUMNS   # county/POR present though blank
+
+
+# ── reference names (#122): joined through co_pipeline_core.reference ─────────────
+
+def test_reference_names_join_and_blank_codes_stay_unassigned():
+    df = pd.DataFrame({"source": ["dwr_cdss", "dwr_cdss", "usgs_nwis"],
+                       "site_id": ["COLPALCO", "WILHERNM", "09106150"],
+                       "division": ["5", "3", None], "water_district": ["72", "99", None]})
+    out = stations.with_reference_names(df).set_index("site_id")
+    wd = reference.load("waterdistrict").set_index("waterDistrict")
+    assert out.loc["COLPALCO", "division_name"] == "Colorado"
+    assert out.loc["COLPALCO", "water_district_name"] == wd.loc[72, "waterDistrictName"]
+    assert out.loc["WILHERNM", "division_name"] == "Rio Grande"
+    assert pd.isna(out.loc["WILHERNM", "water_district_name"])           # 99: not a district
+    assert out.loc["09106150", ["division_name", "water_district_name"]].isna().all()
+
+
+def test_published_site_table_names_every_coded_colorado_station(tmp_path):
+    out = stations.write_site_dimension(tmp_path / "sites.csv")
+    seed = pd.read_csv(config.SITES_CSV, dtype=str)
+    assert len(out) == len(seed) and list(out.columns) == stations.DIMENSION_COLUMNS
+    dwr = out[out["source"] == "dwr_cdss"]
+    assert dwr["division"].notna().mean() > 0.99
+    colorado = dwr[dwr["scope"] != "out:outside-colorado"]
+    assert colorado["water_district_name"].notna().all()
+    assert colorado["division_name"].notna().all()
+    wd = reference.load("waterdistrict")
+    pairs = set(zip(wd["division"].astype(int), wd["waterDistrict"].astype(int), strict=True))
+    got = colorado[["division", "water_district"]].astype(int)
+    assert set(map(tuple, got.to_numpy())) <= pairs                       # district in division
+    assert out.loc[out["source"] == "usgs_nwis", "division_name"].isna().all()

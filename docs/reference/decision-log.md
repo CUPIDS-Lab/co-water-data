@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Streamflow seed regenerated for DWR division and district (#122)
+
+- **Context:** #122 asks streamflow to carry DWR's `division` / `waterDistrict` for its DWR stations. The CDSS `surfacewaterstations` record has both; the seed builder dropped them, and it requested the catalogs without `fields=`.
+- **Decision:** add `division` and `water_district` to `scope.SEED_COLUMNS` (DWR rows only; blank or `0` becomes blank), request both CDSS catalogs with `fields=` lists kept in `scope` (`DWR_STATION_FIELDS`, `DWR_TELEMETRY_FIELDS`), and regenerate `data/lookups/sites.csv` with `scripts/build_sites_seed.py --as-of 2026-12-09`. The names go in the published `data/processed/sites.csv`, joined through `co_pipeline_core.reference` (see the #122 entry below).
+- **Why:** the codes are DWR's own assignment for the station and need no inference; USGS rows are left blank rather than borrowing a DWR mirror's codes, so the column always means "what DWR says".
+- **Consequences:** apart from the two new columns, the regenerated seed differs from the morning's build only in 1,303 `end_date` values that moved forward by a day or two; stations, scopes and statuses are unchanged. 2,402 of 2,403 DWR rows have codes; two out-of-state stations get no district name.
+
 ## 2026-12-09 — Admin calls: wells by DWR structure type, from a committed seed (#157)
 
 - **Context:** the admin-calls pipeline (#96) treated a structure as a well when its name contained the word WELL, because DWR's call records carry no `structureType`. The structures pipeline (#97) now publishes DWR's types, but its processed output is not committed, and a run-time read of another pipeline's output would couple the two. On the 2026-12-09 call history, all 2,672 location, priority and bounding WDIDs are in DWR's `structures` list; 5 are typed WELL. The name test missed one of them (`MOGOTE CAMPGROUND NO 1`, 13 calls) and caught a structure DWR types DITCH (`... SUMP WELL`, 4 calls).

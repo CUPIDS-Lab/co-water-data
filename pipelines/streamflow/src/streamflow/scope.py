@@ -50,9 +50,18 @@ import pandas as pd
 from co_pipeline_core import personal_info
 
 SEED_COLUMNS = ["source", "site_id", "site_name", "basin", "usgs_site_no",
-                "latitude", "longitude", "elevation_ft", "county", "start_date",
-                "end_date", "operator", "station_class", "class_basis", "scope",
-                "status", "notes", personal_info.PRECISION_COLUMN]
+                "latitude", "longitude", "elevation_ft", "county", "division",
+                "water_district", "start_date", "end_date", "operator", "station_class",
+                "class_basis", "scope", "status", "notes", personal_info.PRECISION_COLUMN]
+
+#: The CDSS catalog columns the builder requests with ``fields=`` (GOVERNANCE.md
+#: rule 1, #93; ``division`` / ``waterDistrict`` for #122). Everything the rule reads.
+DWR_STATION_FIELDS = personal_info.check_fields(
+    ["stationNum", "abbrev", "usgsSiteId", "stationName", "dataSource", "division",
+     "waterDistrict", "county", "state", "latitude", "longitude", "startDate", "endDate"],
+    mixed=True)
+DWR_TELEMETRY_FIELDS = personal_info.check_fields(
+    ["abbrev", "stationType", "structureType"], mixed=True)
 
 #: A row is ``active`` when its record ends within this many days of the build
 #: date. A year keeps seasonal gages (operated April to October) active.
@@ -157,6 +166,15 @@ def _clean(s) -> str:
 
 def _date(s) -> str:
     return str(s or "")[:10]
+
+
+def _code(v) -> int | None:
+    """A DWR division / water-district code as an integer; blank or ``0`` -> None."""
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return n or None
 
 
 def _usgs_no(s) -> str:
@@ -274,6 +292,9 @@ def build_seed(usgs_locations: list[dict], usgs_series: list[dict], dwr_stations
             # DWR's record has no elevation: borrow the USGS gage's (same physical gage)
             "elevation_ft": (mirror or {}).get("alt"),
             "county": (r.get("county") or "").strip().title(),
+            # DWR's own administrative codes (#122); USGS rows carry none.
+            "division": _code(r.get("division")),
+            "water_district": _code(r.get("waterDistrict")),
             "start_date": _date(r.get("startDate")), "end_date": end, "operator": operator,
             "station_class": cls, "class_basis": basis,
             "scope": scope_for(cls, colorado=in_colorado(r.get("state"), r.get("latitude"),
@@ -285,6 +306,8 @@ def build_seed(usgs_locations: list[dict], usgs_series: list[dict], dwr_stations
     well = seed["_well"].fillna(False).astype(bool)
     seed = personal_info.generalize_coords(seed, exempt=~well).drop(columns="_well")
     seed = seed.reindex(columns=SEED_COLUMNS)
+    for col in ("division", "water_district"):
+        seed[col] = pd.to_numeric(seed[col], errors="coerce").astype("Int64")
     seed = seed.sort_values(["source", "site_id"], ascending=[False, True])
     return seed.drop_duplicates(["source", "site_id"]).reset_index(drop=True)
 
