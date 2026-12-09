@@ -1,0 +1,11 @@
+code,meaning,status,source_url,retrieved,note
+A,Absolute,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+AB,Abandoned,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+AP,Alternate Point,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+C,Conditional,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+CA,Conditional Made Absolute,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+EX,Exchange,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+O,Original,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+S,Supplemental,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+TF,Transfer from,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,
+TT,Transfer to,decoded,https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary,2026-12-09,

@@ -37,11 +37,18 @@ key = ["wdid", "admin_number", "order_number"]
 history = net.loc[net.right_id == 1865373, key].merge(tx, on=key).sort_values("adjudication_date")
 ```
 
-**Change-of-use and transfer cases.** `adjudication_type` codes are kept verbatim (no published legend); filter by code and read the case through `case_number_url`.
+**Transfer cases.** `adjudication_type_decoded` spells out DWR's codes. A transfer is a pair: `TF` (transfer from) on the structure the water leaves and `TT` (transfer to) on the one it moves to, in the same case and priority, linked by `associated_wdid`. In water district 6 (2026-12-09) all 346 `TF` rows carry an `associated_wdid`, and they match 375 `TT` rows this way (a transfer can split among several structures). `C` is *conditional*, not "change". Read the case through `case_number_url`.
 
 ```python
-changes = tx[tx.adjudication_type.fillna("").str.split(",").map(lambda c: "C" in c)]
+codes = tx.adjudication_type.fillna("").str.split(",")
+transfers_out = tx[codes.map(lambda c: "TF" in c)]
+key = ["case_number", "admin_number", "order_number"]
+pairs = transfers_out.merge(tx[codes.map(lambda c: "TT" in c)], left_on=key + ["associated_wdid"],
+                            right_on=key + ["wdid"], suffixes=("_from", "_to"))
+abandoned = tx[codes.map(lambda c: "AB" in c)]
 ```
+
+`plan_type` is not decoded (DWR publishes no legend; see the data dictionary).
 
 **Trace a decree change between monthly snapshots.** Load two snapshot artifacts and diff on `right_id`.
 
