@@ -2,6 +2,24 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Streamflow: the monthly refresh pulls a recent window and merges it onto the history (#128)
+
+- **Context:** the keyed full-record refresh stopped at 207 of 786 DWR series on 2026-12-09, when DWR's daily limit was spent. The full DWR half is about 10.7 million rows. The maintainer chose among three options in #128: ask DWR for a higher limit, pull a recent window merged onto the deposit, or drop DWR's copies of active USGS gages.
+- **Decision (maintainer, 2026-12-09):** a recent window, merged onto the deposited history.
+  - The full DWR history is pulled once, in five batches by DWR water division over about five keyed days. Each batch is resumable with `--no-fresh`; the sequence is in the streamflow README.
+  - Each month, both sources are pulled from October 1 of the previous water year (`--recent`) and merged onto the history (`--base`). The workflow reads the history from the `STREAMFLOW_BASE_URL` repository variable.
+  - Dedupe: on `(source, site_id, datetime, variable)` the window's row wins, because it is the most recently retrieved value. History rows outside the window are kept.
+  - There is no request to DWR for a higher limit, and DWR's copies of USGS gages stay in.
+- **Why:**
+  - A window is about 800 DWR calls and at most about 550,000 DWR rows, under even the anonymous limit, so a normal month no longer fails with exit 4.
+  - Starting the window with the previous water year picks up the agencies' approval of last year's provisional values, and a deposit up to a year old still meets the window.
+  - The merge streams the history in chunks, so it adds little memory beyond the audits.
+  - This is the pattern groundwater uses with `--levels-base` (#155).
+- **Consequences:**
+  - A value an agency deleted upstream stays in the merged file until the next full-history pull, so re-run the backfill about once a year.
+  - A history that ends before the window makes the run exit 5 rather than publish a gap. Without `STREAMFLOW_BASE_URL` the run publishes the window only, and its summary says so.
+  - The backfill has not run yet: the shared key's quota may be spent today.
+
 ## 2026-12-09 — Rename the project the Colorado Water Data Hub
 
 - **Context:** the project was named the Colorado Environmental Data Hub (2026-06-17 entry below) when it planned to cover six environmental themes and a news-citation corpus. On 2026-12-09 the maintainer narrowed the scope to water supply, weather and water governance and dropped the corpus.

@@ -55,20 +55,29 @@ class Source(ABC):
     license: str         # source's own license (propagated to provenance)
 
     @abstractmethod
-    def discover(self, sites: set[str] | None = None, tier: str = "active") -> Iterator[Artifact]:
+    def discover(self, sites: set[str] | None = None, tier: str = "active", *,
+                 since: _dt.date | None = None,
+                 divisions: set[str] | None = None) -> Iterator[Artifact]:
         """Enumerate available artifacts upstream. Cheap; builds URLs, no downloads.
 
         ``sites`` optionally restricts to a subset of ``site_id`` values (the
         sampling hook — a handful of gages for a fast end-to-end run). ``tier``
         (``active``, the default / ``discontinued`` / ``all``) picks the refresh
-        tier when no ``sites`` are given; see :meth:`_stations`."""
+        tier when no ``sites`` are given; see :meth:`_stations`. ``divisions``
+        keeps the stations in those DWR water divisions (the backfill batches, #128).
+
+        ``since`` asks for a recent window instead of the full period of record
+        (the monthly refresh, #128). A windowed artifact is saved under its own
+        file name (``…_since<YYYYMMDD>.json``), so it never stands in for a saved
+        full-history file or the other way round."""
 
     @abstractmethod
     def ingest(self, artifact: Artifact) -> pd.DataFrame:
         """Read the local saved response and return a canonical-schema frame."""
 
     # shared helper -----------------------------------------------------------
-    def _stations(self, sites: set[str] | None = None, tier: str = "active") -> pd.DataFrame:
+    def _stations(self, sites: set[str] | None = None, tier: str = "active",
+                  divisions: set[str] | None = None) -> pd.DataFrame:
         """This source's gages from the seed (``data/lookups/sites.csv``).
 
         Without ``sites``: the gages whose ``scope`` is ``in`` (the #76 rule; see
@@ -80,18 +89,29 @@ class Source(ABC):
         explicit request for a deferred or discontinued station is honored.
         ``sites`` matches ``site_id`` OR ``usgs_site_no``, so a USGS site number
         selects BOTH that USGS gage and the DWR station cross-linked to it (the two
-        sources use different id namespaces: USGS numbers vs DWR abbrevs)."""
+        sources use different id namespaces: USGS numbers vs DWR abbrevs).
+
+        ``divisions`` then keeps the stations whose DWR ``division`` is listed. Only
+        DWR stations carry a division, so it selects no USGS gage."""
         if tier not in TIERS:
             raise ValueError(f"tier must be one of {TIERS}, not {tier!r}")
         seed = pd.read_csv(config.SITES_CSV, dtype=str, keep_default_na=False)
         sub = seed[seed["source"] == self.name]
         if sites:
             keep = sub["site_id"].isin(sites) | sub["usgs_site_no"].isin(sites)
-            return sub[keep].copy()
-        sub = sub[sub["scope"] == "in"]
-        if tier != "all":
-            sub = sub[sub["status"] == tier]
+            sub = sub[keep]
+        else:
+            sub = sub[sub["scope"] == "in"]
+            if tier != "all":
+                sub = sub[sub["status"] == tier]
+        if divisions:
+            sub = sub[sub["division"].isin(divisions)]
         return sub.copy()
+
+
+def _suffix(since: _dt.date | None) -> str:
+    """File-name suffix of a windowed artifact (empty for the full period of record)."""
+    return f"_since{since:%Y%m%d}" if since else ""
 
 
 #: Refresh tiers (the seed's ``status`` values, plus ``all``).
@@ -116,7 +136,9 @@ class UsgsNwis(Source):
     #: vintage -> parser module under ``streamflow.parsers``
     PARSERS = {"ogcapi": "usgs_waterdata", "current": "usgs_nwis"}
 
-    def discover(self, sites: set[str] | None = None, tier: str = "active") -> Iterator[Artifact]:
+    def discover(self, sites: set[str] | None = None, tier: str = "active", *,
+                 since: _dt.date | None = None,
+                 divisions: set[str] | None = None) -> Iterator[Artifact]:
         cfg = config.load_sources_config()[self.name]
         vintage = cfg.get("vintage", "ogcapi")
         base = cfg["base_url"].rstrip("/")
@@ -125,7 +147,9 @@ class UsgsNwis(Source):
         stat_id = cfg.get("statistic_id", "00003")       # daily mean
         limit = int(cfg.get("page_limit", 50000))
         start, end = cfg.get("start_date") or "", cfg.get("end_date") or ""
-        for _, row in self._stations(sites, tier).iterrows():
+        if since:                                        # the monthly recent window (#128)
+            start = since.isoformat()
+        for _, row in self._stations(sites, tier, divisions).iterrows():
             for variable, param_cd in params_for.items():
                 q = {
                     "f": "json",
@@ -138,7 +162,7 @@ class UsgsNwis(Source):
                 if start or end:                         # omitted = full period of record
                     q["time"] = f"{start or '..'}/{end or '..'}"
                 url = f"{base}/{endpoint}?{urlencode(q)}"
-                local = config.ORIGINAL / self.name / vintage / f"{row['site_id']}_{param_cd}.json"
+                local = config.ORIGINAL / self.name / vintage / f"{row['site_id']}_{param_cd}{_suffix(since)}.json"
                 yield Artifact(self.name, vintage, url, local,
                                {"site_id": row["site_id"], "site_name": row["site_name"],
                                 "variable": variable, "param_cd": param_cd})
@@ -163,7 +187,9 @@ class DwrCdss(Source):
     label = "Colorado DWR / CDSS surface water (HydroBase REST API v2)"
     license = "Public / 'as-is' (Colorado DWR; no warranty, indemnification)"
 
-    def discover(self, sites: set[str] | None = None, tier: str = "active") -> Iterator[Artifact]:
+    def discover(self, sites: set[str] | None = None, tier: str = "active", *,
+                 since: _dt.date | None = None,
+                 divisions: set[str] | None = None) -> Iterator[Artifact]:
         cfg = config.load_sources_config()[self.name]
         base = cfg["base_url"].rstrip("/")
         endpoint = cfg["timeseries_endpoint"]            # surfacewater/surfacewatertsday/
@@ -175,7 +201,9 @@ class DwrCdss(Source):
         # station's period of record.
         start = cfg.get("start_date") or "01/01/1900"
         end = cfg.get("end_date") or _today_mmddyyyy()
-        for _, row in self._stations(sites, tier).iterrows():
+        if since:                                        # the monthly recent window (#128)
+            start = since.strftime("%m/%d/%Y")
+        for _, row in self._stations(sites, tier, divisions).iterrows():
             for variable, meas_type in params_for.items():
                 q = {
                     "format": "json",
@@ -188,7 +216,7 @@ class DwrCdss(Source):
                 # The CDSS key goes in the session's Token header, never in the URL
                 # (the URL is recorded as source_url in provenance.csv).
                 url = f"{base}/{endpoint}?{urlencode(q)}"
-                local = config.ORIGINAL / self.name / "current" / f"{row['site_id']}_{meas_type}.json"
+                local = config.ORIGINAL / self.name / "current" / f"{row['site_id']}_{meas_type}{_suffix(since)}.json"
                 yield Artifact(self.name, "current", url, local,
                                {"site_id": row["site_id"], "site_name": row["site_name"],
                                 "variable": variable, "meas_type": meas_type})

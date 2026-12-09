@@ -4,6 +4,8 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 
 **Grain:** one row per `(source, site_id, datetime, variable)` (tidy long). **Provenance:** join `(source, vintage)` → `data/processed/provenance.csv`.
 
+**Monthly merge (#128):** `streamflow.csv` is the deposited full history with each month's recent window (from October 1 of the previous water year) merged on. Where both hold a row for the same `(source, site_id, datetime, variable)`, the window's row wins: values within the window were retrieved that month, older values when the history was pulled. `provenance.csv` lists both retrievals (`retrieved_at`). A value an agency deleted upstream stays until the next full-history pull.
+
 **Files (#76 refresh tiers):** `streamflow.csv` + `provenance.csv` hold the **active** in-scope gages (the monthly refresh); `streamflow-discontinued.csv` + `provenance-discontinued.csv` are the one-off extract of discontinued gages; `streamflow-all.csv` + `provenance-all.csv` come from `--tier all`. All share this schema; which gages are in which tier is `status` in `data/lookups/sites.csv`.
 
 ## `source`
