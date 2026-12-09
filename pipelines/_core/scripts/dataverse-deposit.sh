@@ -26,14 +26,16 @@ dv_refuse() { echo "REFUSED: $*" >&2; exit 2; }
 dv_die() { echo "ERROR: $*" >&2; exit 1; }
 
 # dv_api METHOD PATH [curl args...] -> prints the response's .data; fails on an API error.
+# DV_OK_STATUS (default OK) is a space-separated list of accepted response statuses.
 dv_api() {
-  local method="$1" path="$2" out code body
+  local method="$1" path="$2" out code body status
   shift 2
   out="$(curl -sS -X "$method" -H "X-Dataverse-key:${DATAVERSE_API_TOKEN}" \
     -w $'\n%{http_code}' "$@" "${DV_URL}${path}")" || dv_die "$method $path: curl failed"
   code="${out##*$'\n'}"
   body="${out%$'\n'*}"
-  if [ "$code" -ge 400 ] || [ "$(printf '%s' "$body" | jq -r '.status // empty' 2>/dev/null)" != "OK" ]; then
+  status="$(printf '%s' "$body" | jq -r '.status // empty' 2>/dev/null)" || status=""
+  if [ "$code" -ge 400 ] || [ -z "$status" ] || [[ " ${DV_OK_STATUS:-OK} " != *" $status "* ]]; then
     dv_die "$method $path -> $code: $body"
   fi
   printf '%s' "$body" | jq -c '.data // {}'
@@ -240,7 +242,19 @@ dv_main() {
     echo "Publishing $pid (major version; the DOI is permanent)..."
     if [ "$dry" != 1 ]; then
       dv_wait_unlocked "$pid"
-      dv_api POST "/api/datasets/:persistentId/actions/publish?persistentId=$pid&type=major" >/dev/null
+      # Dataverse may finish publishing in the background (HTTP 202, WORKFLOW_IN_PROGRESS):
+      # wait out the locks, then confirm the latest version is released.
+      DV_OK_STATUS="OK WORKFLOW_IN_PROGRESS" \
+        dv_api POST "/api/datasets/:persistentId/actions/:publish?persistentId=$pid&type=major" >/dev/null
+      local waited=0 state
+      while :; do
+        dv_wait_unlocked "$pid"
+        state="$(dv_api GET "/api/datasets/:persistentId/versions/:latest?persistentId=$pid" | jq -r '.versionState')"
+        [ "$state" = RELEASED ] && break
+        [ "$waited" -ge "${DV_LOCK_TIMEOUT:-1800}" ] && dv_die "publish of $pid did not finish: latest version is $state"
+        sleep 10
+        waited=$((waited + 10))
+      done
     fi
     echo "Published: $DV_URL/dataset.xhtml?persistentId=$pid"
   else

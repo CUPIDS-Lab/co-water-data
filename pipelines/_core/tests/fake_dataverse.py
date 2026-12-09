@@ -5,7 +5,8 @@ Its state is plain JSON, so the same fake serves the Python client (through
 :func:`install_fake_curl` writes, which loads and saves the state per call). It models
 what matters for versioning: a dataset has versions; editing metadata or files of a
 released dataset opens a draft; replacing a file gives it a new id; ``.csv`` uploads are
-"ingested" to ``.tab`` with ``originalFileName`` kept, as Dataverse does.
+"ingested" to ``.tab`` with ``originalFileName`` kept, as Dataverse does; publishing answers
+202 ``WORKFLOW_IN_PROGRESS`` and finishes in the background, as demo.dataverse.org did (#227).
 """
 from __future__ import annotations
 
@@ -73,7 +74,11 @@ class FakeDataverse:
             n = self.state["locks"].get(pid, 0)
             if n:
                 self.state["locks"][pid] = n - 1
-            return 200, {"status": "OK", "data": [{"lockType": "Ingest"}] if n else []}
+                return 200, {"status": "OK", "data": [{"lockType": "Ingest"}]}
+            if pid in self.state.get("publishing", []):  # the background publication finishes
+                self.state["publishing"].remove(pid)
+                self._publish(pid)
+            return 200, {"status": "OK", "data": []}
         if method == "PUT" and path == "/api/datasets/:persistentId/editMetadata":
             doc = body if isinstance(body, dict) else json.loads(body)
             assert q.get("replace") == "true"
@@ -96,10 +101,18 @@ class FakeDataverse:
                         draft["files"][idx] = self._file(body, upload)
                         return 200, {"status": "OK", "data": {"files": []}}
             return 404, {"status": "ERROR", "message": f"file {fid} not found"}
-        if method == "POST" and path == "/api/datasets/:persistentId/actions/publish":
+        if method == "POST" and path == "/api/datasets/:persistentId/actions/:publish":
+            # Like demo.dataverse.org: 202 WORKFLOW_IN_PROGRESS, and the publication finishes
+            # in the background. With ``publish_lock`` set, the dataset stays locked (and the
+            # version a draft) for that many lock checks.
             assert q.get("type") == "major"
-            self._publish(pid)
-            return 200, {"status": "OK", "data": {}}
+            lock = self.state.get("publish_lock", 0)
+            if lock:
+                self.state["locks"][pid] = lock
+                self.state.setdefault("publishing", []).append(pid)
+            else:
+                self._publish(pid)
+            return 202, {"status": "WORKFLOW_IN_PROGRESS", "data": {"persistentUrl": pid}}
         return 400, {"status": "ERROR", "message": f"fake has no route for {method} {path}"}
 
     def _draft(self, pid: str) -> dict:
