@@ -48,7 +48,7 @@ USER_AGENT = ("co-water-data/1.0 (research data pipeline; "
 
 # Issues that must be closed before any article text or journalist record is ingested
 # (the `blocking` GitHub issues; GOVERNANCE.md sensitive tier).
-BLOCKING_ISSUES: tuple[int, ...] = (32, 33, 34, 35, 36, 83)
+BLOCKING_ISSUES: tuple[int, ...] = (32, 33, 34, 35, 36)
 
 # Secrets each stage needs (architecture section 9). Names only - never values.
 REQUIRED_SECRETS: dict[str, tuple[str, ...]] = {
@@ -147,7 +147,7 @@ def ingest_cleared(cfg: Config | None) -> bool:
 def ingest_gate(cfg: Config | None, stage: str) -> None:
     """Refuse a stage that would ingest article text or journalist records.
 
-    Clearing the gate is a human governance decision: close #32-#36 and #83, record
+    Clearing the gate is a human governance decision: close #32-#36, record
     it in ``docs/reference/decision-log.md``, then list the issues under
     ``governance.cleared_issues`` in ``config.yaml``.
     """

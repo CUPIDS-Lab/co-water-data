@@ -21,7 +21,7 @@ def test_drop_sets_match_the_governance_table():
 def test_check_fields_rejects_dropped_columns_in_any_spelling():
     ok = "receipt,permit,latitude,longitude,county,driller,drillerLic"
     assert pi.check_fields(ok) == ok.split(",")
-    for bad in (["receipt", "contactName"], ["permit", "parcel_id"], ["CONTACT_ADDRESS"],
+    for bad in (["receipt", "contactName"], ["permit", "parcel_name"], ["CONTACT_ADDRESS"],
                 ["physicalWhatever"], ["wellId", "wellName"], ["utmX"], ["section"],
                 ["coordinatesNsDir"], ["locationNumber"], ["locnum"]):
         with pytest.raises(pi.PersonalInfoError):
@@ -42,6 +42,21 @@ def test_check_fields_rejects_dropped_columns_in_any_spelling():
     assert pi.check_fields(["wdid", "structureName", "structureType", "utmX"], mixed=True)
     with pytest.raises(pi.PersonalInfoError):
         pi.check_fields(["wdid", "associatedContacts"], mixed=True)
+
+
+def test_authoritative_ids_are_published_not_dropped():
+    # Maintainer decision 2026-12-09 (#103): agency ID numbers are kept as-is,
+    # on well rows too; only the names beside them are dropped.
+    ids = sorted(pi.AUTHORITATIVE_IDS)
+    for mixed in (False, True):
+        for socrata in (False, True):
+            assert pi.personal_columns(ids, mixed=mixed, socrata=socrata) == []
+    assert pi.check_fields(["parcel_id", "master_id", "well_id"], socrata=True)
+    df = pd.DataFrame({"wdid": ["0100501"], "structureType": ["WELL"], "permit": ["12345-F"],
+                       "structureName": ["SMITH WELL 1"], "parcelName": ["SMITH FARM"]})
+    out = pi.blank_well_rows(pi.drop_personal(df, mixed=True))
+    assert out[["wdid", "permit"]].iloc[0].tolist() == ["0100501", "12345-F"]
+    assert pd.isna(out["structureName"].iloc[0]) and "parcelName" not in out
 
 
 def test_drop_personal_and_blank_well_rows():

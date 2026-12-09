@@ -402,7 +402,7 @@ Every coding row carries a `round`:
 
 The calibration batch and the reference labels are themselves built by human coders
 and adjudicated (register rows M8 and M9). No calibration set exists yet: the corpus
-has no articles until the governance items (#32-#36, #83) clear.
+has no articles until the governance items (#32-#36) clear.
 
 ---
 

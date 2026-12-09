@@ -336,7 +336,7 @@ def data_dictionary_markdown() -> str:
         "`uv run python -m cejcorpus.schema --markdown > docs/data-dictionary.md`.",
         "",
         "Status: **schema only**. No rows exist; nothing is ingested until the blocking",
-        "governance items (#32-#36, #83) clear. Access tiers are those in",
+        "governance items (#32-#36) clear. Access tiers are those in",
         "`docs/governance/GOVERNANCE.md`.",
         "",
         "## Enumerations",

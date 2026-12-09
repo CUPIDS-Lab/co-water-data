@@ -11,7 +11,7 @@ body:
     attributes:
       label: Dataset
       description: Which dataset, file, or table the problem is in, specific enough that a teammate can open the same data you saw.
-      placeholder: docs/planning/colorado_environmental_data_sources.2026-12-09.2.json (source "wind-fed-nrel-wtk")
+      placeholder: docs/planning/colorado_environmental_data_sources.2026-12-09.3.json (source "wind-fed-nrel-wtk")
     validations:
       required: true
   - type: textarea
@@ -43,19 +43,5 @@ body:
         - Low
         - Med
         - High
-    validations:
-      required: false
-  - type: dropdown
-    id: level
-    attributes:
-      label: Level
-      description: The escalation level (L0-L5) this belongs to, so it can be grouped under the matching milestone and Project field.
-      options:
-        - L0
-        - L1
-        - L2
-        - L3
-        - L4
-        - L5
     validations:
       required: false
