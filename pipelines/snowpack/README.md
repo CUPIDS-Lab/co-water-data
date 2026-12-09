@@ -94,7 +94,9 @@ uv run python -m snowpack.pipeline --mode demo --fresh
 
 `--sites` is the sampling hook (comma-separated station triplets **or** bare ids);
 `--sources` restricts to `nrcs_snotel` or `nrcs_snowcourse`. The CLI exits
-non-zero on a regression (zero rows / empty retrieval / reconcile mismatch), which
+non-zero on a regression (zero rows / empty retrieval / reconcile mismatch) and
+exits 4 when stations still fail to fetch after retries (#232; they are listed in
+`summary-latest.md`, and `--no-fresh` fetches only them), which
 is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)

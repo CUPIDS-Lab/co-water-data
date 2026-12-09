@@ -39,6 +39,11 @@ def _session():
 
 
 
+# AWDB answers a transient HTTP 500 now and then (two stations in the 2026-12-09
+# demo-trial build, both fine on a re-run), so 500 is retried with the 5xx gateway codes.
+RETRY_CODES = (429, 500, 502, 503, 504)
+
+
 def fetch_artifact(sess, art: Artifact, *, force: bool = False) -> Path | None:
     """Download one artifact. Returns its path, or ``None`` when the station is
     unknown upstream (HTTP 404) — a non-error 'no data' outcome. An empty-but-200
@@ -46,7 +51,7 @@ def fetch_artifact(sess, art: Artifact, *, force: bool = False) -> Path | None:
     art.local_path.parent.mkdir(parents=True, exist_ok=True)
     if art.local_path.exists() and not force:
         return art.local_path
-    resp = _corefetch.get_with_retry(sess, art.url, max_retries=config.MAX_RETRIES, timeout=config.REQUEST_TIMEOUT, retry_codes=(429, 502, 503, 504))
+    resp = _corefetch.get_with_retry(sess, art.url, max_retries=config.MAX_RETRIES, timeout=config.REQUEST_TIMEOUT, retry_codes=RETRY_CODES)
     if resp.status_code == 404:
         return None  # unknown station — treat as no data, not an error
     resp.raise_for_status()  # other 4xx/5xx are real failures (caught by fetch_all)
@@ -121,7 +126,8 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
             try:
                 path = fetch_artifact(sess, art, force=force)
             except Exception as err:  # durable, not fatal
-                errors.append({"source": slug, "url": art.url,
+                errors.append({"source": slug, "site_id": art.metadata.get("site_id"),
+                               "site_name": art.metadata.get("site_name"), "url": art.url,
                                "error": f"{type(err).__name__}: {err}",
                                "at": _dt.datetime.utcnow().isoformat() + "Z"})
                 path = None
