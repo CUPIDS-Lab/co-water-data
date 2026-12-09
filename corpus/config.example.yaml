@@ -12,7 +12,7 @@ governance:
 
 paths:
   sqlite: data/processed/corpus.db      # relative to corpus/
-  catalog: ../docs/planning/colorado_environmental_data_sources.2026-12-09.2.json   # newest dated vintage
+  catalog: ../docs/planning/colorado_environmental_data_sources.2026-12-09.3.json   # newest dated vintage
 
 window:
   start: "2014-01-01"

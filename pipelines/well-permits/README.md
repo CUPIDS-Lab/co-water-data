@@ -16,6 +16,7 @@ A dated archive snapshot of every **Colorado water-well permit and application**
 |---|---|---|
 | `data/processed/well-permits.csv` | about 650,000 | permit or application *location record* (`receipt` + `locationType`; a permit can have an application location and a construction-report location) |
 | `data/processed/final-permits.csv` | about 7,050 | Ground Water Commission final permit (`permit_no` + `permit_suf`) |
+| `data/processed/permit-actions.csv` | about 1.3 million (estimated) | action on a permit: application received, permit issued, well constructed, pump installed, plugged, inspected (`receipt` + `actionName` + `actionDate`) |
 | `data/processed/provenance.csv` | one per saved page | source URL (with its column list), retrieval time, SHA-256, license |
 
 Columns and their meanings: [`docs/data-dictionary.md`](docs/data-dictionary.md). What the sources do and don't return: [`docs/survey-notes.md`](docs/survey-notes.md).
@@ -26,20 +27,20 @@ Columns and their meanings: [`docs/data-dictionary.md`](docs/data-dictionary.md)
 - **Coordinates are generalized.** `latitude` / `longitude` are rounded to 0.01° (`coord_precision_deg = 0.01`): fine for county, basin, aquifer and well-density work, too coarse for well-to-stream distances. The audit reports how many 0.01° cells hold exactly one well.
 - **REST and the Socrata mirror differ by 2,351 rows** (2026-12-09). The mirror `wumm-7awb` carries 2,704 rows with no water division, which a REST query by division can't return, and REST carries 353 more rows within divisions (records added since the mirror's last refresh). REST is the source of record here. Each run re-checks the counts (`data/audit/count-reconciliation.md`).
 - **Final permits have no coordinates.** The Socrata dataset locates them only by UTM, PLSS section and footage, which the rule drops; they keep county, division, district, township and range.
-- **Not included:** the permit action history (`wellpermitactionhistory`), which can only be queried by action name and date range; tracked in [#140](https://github.com/CUPIDS-Lab/co-water-data/issues/140).
+- **The action history leaves out owner changes.** DWR's "Change in Owner Name / Mailing Address" action records a change of owner, not anything about the well, so it is not fetched (225,876 rows statewide on 2026-12-09). Actions of permits with no water division are not reachable, because DWR requires an area filter on this endpoint ([#140](https://github.com/CUPIDS-Lab/co-water-data/issues/140)).
 
 ## How to run
 
 ```bash
 cd pipelines/well-permits
 uv sync --extra dev
-uv run pytest -q                                   # 16 tests, offline
+uv run pytest -q                                   # 25 tests, offline
 uv run python -m well_permits.pipeline --mode demo # offline: fixtures → clean → audit
 uv run python -m well_permits.pipeline --mode live # cheap count check (the monthly CI job)
 CDSS_API_KEY=... uv run python -m well_permits.pipeline --mode snapshot   # the full dated pull
 ```
 
-A full snapshot is about 16 requests of up to 50,000 rows. Anonymous DWR access allows 600,000 rows a day, so either set `CDSS_API_KEY` (sent in the `Token` header, never in a URL) or split the pull over two days: `--mode snapshot --divisions 1`, then the next day `--mode snapshot --no-fresh --vintage <first day> --divisions 2,3,4,5,6,7`. Errors are logged to `data/audit/fetch_errors.json` and the reconciliation flags a division that came back short.
+The permit table is about 16 requests of up to 50,000 rows. The action history adds at least 1.4 million raw rows in roughly 150 requests (70 division × action-name windows, plus pages and any window splits); Division 1 alone is about 620,000 rows. Anonymous DWR access allows 600,000 rows a day, so set `CDSS_API_KEY` (sent in the `Token` header, never in a URL). Without a key, split the pull over several days: `--mode snapshot --sources dwr_wellpermit,gwc_final_permits --prefixes 0` on the first day, then `--no-fresh --vintage <first day>` runs for the remaining prefixes and for `--sources dwr_permitaction --divisions 2,3` and so on. `--divisions` limits only the action-history sweep. Errors are logged to `data/audit/fetch_errors.json` and the reconciliation flags a division that came back short.
 
 The monthly CI refresh runs `--mode live`, which fetches no permit rows: it refreshes the REST-vs-Socrata count check so drift since the last snapshot is visible. A maintainer runs `--mode snapshot` deliberately and deposits it to Dataverse as a new dated version.
 

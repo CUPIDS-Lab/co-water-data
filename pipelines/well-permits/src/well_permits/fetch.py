@@ -7,6 +7,11 @@
   (or a throttle) and is retried with back-off, then logged.
 - Errors are durable, not fatal: a failure goes to ``data/audit/fetch_errors.json``
   and the run continues with the next prefix.
+- The permit action history (#140) is swept by :class:`sources.ActionWindow`
+  (division x action name x date range). A window DWR can't answer (HTTP 500, or no
+  answer within ``request_timeout``) is cut in half and both halves are fetched, down
+  to ``min_window_days``. A 403 that survives the retries is the daily limit: the
+  sweep stops, and ``--no-fresh`` resumes from the pages on disk.
 - The requests cache only ever sees the person-free URLs built in
   :mod:`well_permits.sources`.
 """
@@ -17,6 +22,7 @@ import json
 import time
 from pathlib import Path
 
+import requests
 from co_pipeline_core import fetch as _corefetch
 from co_pipeline_core.provenance import sha256_file
 
@@ -128,6 +134,99 @@ def fetch_counts(sess=None, *, vintage: str | None = None) -> dict:
     return {"dir": out_dir, "errors": errors}
 
 
+class WindowTooBig(Exception):
+    """DWR could not answer an action window (HTTP 500 or a timeout): split it."""
+
+
+def _action_page(sess, window: sources.ActionWindow, page: int, timeout: int):
+    """One action-history page, or ``None`` for DWR's 404 "zero records". A 500 or a
+    timeout raises :class:`WindowTooBig` without retrying: a smaller window is the fix.
+    A 403 / 429 / 503 is retried (``MAX_RETRIES``), then raises ``RateLimited``."""
+    url = sources.action_url(window, page_index=page)
+    try:
+        resp = _corefetch.get_with_retry(sess, url, max_retries=config.MAX_RETRIES,
+                                         timeout=timeout, retry_codes=(429, 403, 503))
+    except requests.Timeout as err:
+        raise WindowTooBig(f"timeout after {timeout}s") from err
+    if not getattr(resp, "from_cache", False):
+        time.sleep(config.RATE_LIMIT_SECONDS)
+    if resp.status_code == 404:
+        return None
+    if resp.status_code >= 500:
+        raise WindowTooBig(f"HTTP {resp.status_code}")
+    resp.raise_for_status()
+    return _check_json(resp)
+
+
+def fetch_action_window(sess, window: sources.ActionWindow, vintage: str, *,
+                        timeout: int, force: bool = False) -> list[Path]:
+    """Every page of one window, saved as ``<stem>_pNNN.json``. On
+    :class:`WindowTooBig` the window's partial pages are deleted before re-raising,
+    so a split never leaves overlapping pages behind."""
+    first = sources.action_page_path(window, vintage, 1)
+    first.parent.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    try:
+        if first.exists() and not force:
+            payload = json.loads(first.read_text())
+        else:
+            payload = _action_page(sess, window, 1, timeout)
+            if payload is None:
+                return []
+            first.write_text(json.dumps(payload))
+        paths.append(first)
+        for page in range(2, pages_needed(payload, 1) + 1):
+            path = sources.action_page_path(window, vintage, page)
+            if force or not path.exists():
+                nxt = _action_page(sess, window, page, timeout)
+                if nxt is None:
+                    break
+                path.write_text(json.dumps(nxt))
+            paths.append(path)
+    except WindowTooBig:
+        for p in paths:
+            p.unlink(missing_ok=True)
+        raise
+    return paths
+
+
+def fetch_actions(vintage: str, *, sess=None, divisions: list[int] | None = None,
+                  force: bool = False, log=print) -> tuple[list[Path], list[dict]]:
+    """Sweep the action history for a snapshot. Returns (saved pages, errors)."""
+    sess = sess or session()
+    cfg = config.load_sources_config()["dwr_permitaction"]
+    timeout, min_days = int(cfg.get("request_timeout", 180)), int(cfg["min_window_days"])
+    todo = list(reversed(sources.action_windows(vintage, divisions=divisions)))
+    saved: list[Path] = []
+    errors: list[dict] = []
+    splits = 0
+    while todo:
+        window = todo.pop()
+        try:
+            saved += fetch_action_window(sess, window, vintage, timeout=timeout, force=force)
+        except WindowTooBig as err:
+            if window.days <= min_days:
+                errors.append({"source": "dwr_permitaction", "url": sources.action_url(window),
+                               "error": f"{err} at the minimum window ({window.days} days)",
+                               "at": _dt.datetime.now(_dt.UTC).isoformat()})
+                continue
+            splits += 1
+            todo += list(reversed(window.halves()))   # earlier half next
+        except _corefetch.RateLimited as err:
+            errors.append({"source": "dwr_permitaction", "url": sources.action_url(window),
+                           "error": f"daily limit? {err}; sweep stopped, resume with --no-fresh",
+                           "at": _dt.datetime.now(_dt.UTC).isoformat()})
+            log(f"  ✗ dwr_permitaction: {err}; stopping the sweep ({len(todo)} window(s) left)")
+            break
+        except Exception as err:  # noqa: BLE001  (durable, not fatal)
+            errors.append({"source": "dwr_permitaction", "url": sources.action_url(window),
+                           "error": f"{type(err).__name__}: {err}",
+                           "at": _dt.datetime.now(_dt.UTC).isoformat()})
+    log(f"  → dwr_permitaction: {len(saved)} page(s), {splits} window split(s), "
+        f"{len(errors)} error(s)")
+    return saved, errors
+
+
 def _log_errors(errors: list[dict]) -> None:
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     path = config.AUDIT / "fetch_errors.json"
@@ -136,13 +235,18 @@ def _log_errors(errors: list[dict]) -> None:
 
 
 def fetch_all(vintage: str, *, sources_: list[str] | None = None,
-              prefixes: str | None = None, force: bool = False,
-              log=print) -> list[Path]:
-    """Fetch every artifact of a snapshot; write the sha256 manifest. Returns paths."""
+              prefixes: str | None = None, divisions: list[int] | None = None,
+              force: bool = False, log=print) -> list[Path]:
+    """Fetch every artifact of a snapshot; write the sha256 manifest. Returns paths.
+    ``divisions`` limits the action-history sweep (the other sources ignore it)."""
     sess = session()
     arts = sources.discover(vintage, sources=sources_, prefixes=prefixes)
     saved: list[Path] = []
     errors: list[dict] = []
+    if not sources_ or "dwr_permitaction" in sources_:
+        pages, errs = fetch_actions(vintage, sess=sess, divisions=divisions, force=force, log=log)
+        saved += pages
+        errors += errs
     for art in arts:
         label = (f"{art.source} receipt {art.metadata['prefix']}*" if "prefix" in art.metadata
                  else art.source)

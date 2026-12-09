@@ -15,7 +15,7 @@ double-coding plan, the reliability check, and adjudication.
 **All examples are invented.** Outlets are fictional ("the Example Gazette", "Example
 Public Radio"), quotes are written for this document, and no real journalist is named.
 Source IDs are real entries in the source catalog
-(`docs/planning/colorado_environmental_data_sources.2026-12-09.2.json`).
+(`docs/planning/colorado_environmental_data_sources.2026-12-09.3.json`).
 
 **Versioning.** `MAJOR.MINOR.PATCH`. MAJOR: a definition changes meaning (codes already
 assigned under it must be reviewed). MINOR: a new rule, edge case, or example that does

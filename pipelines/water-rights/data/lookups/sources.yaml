@@ -19,10 +19,12 @@ dwr_netamount:
   endpoint: "waterrights/netamount/"          # ✅ confirmed live (173,322 rights statewide per #95)
   name_field: structureName
   # Requested with fields= so nothing else (comments, PLSS legal location, UTM,
-  # permit numbers, moreInformation links) is ever downloaded or cached (#93).
+  # moreInformation links) is ever downloaded or cached (#93). `permit` (the well
+  # permit number) is an authoritative ID and is kept (GOVERNANCE.md, #103).
   fields:
     - waterRightNetAmtNum
     - wdid
+    - permit
     - structureName
     - structureType
     - waterSource
@@ -56,6 +58,7 @@ dwr_transaction:
   fields:
     - WaterRightNum
     - wdid
+    - permit
     - waterRightName
     - structureType
     - waterSource

@@ -66,7 +66,7 @@ Parser against trimmed real responses (types, local dates, open calls, missing v
 
 ## Personal information (#93)
 
-GOVERNANCE.md rules 1–3 and 6 apply: `fields=` names the 25 columns (none personal); the call record has no `structureType`, so each location / priority / bounding WDID is looked up in `data/lookups/structure_types.csv` (#157; DWR's type, the field the structures pipeline #97 publishes, read from a committed seed rather than from that pipeline's output, so the two stay decoupled). A WELL or blank type is a well; a WDID not in the seed falls back to the name test (contains the word WELL). A well's name is blanked and, as the calling structure, its coordinates are rounded to 0.01° (`coord_precision_deg`); `tests/test_personal_info.py` is the rule-6 test. Committed snapshots are never rewritten under a newer rule.
+GOVERNANCE.md rules 1–3 and 6 apply: `fields=` names 23 of the 25 columns (none personal; the free-text `setComments` / `releaseComment` are dropped under rule 2, #142, and pre-#142 snapshots keep them); the call record has no `structureType`, so each location / priority / bounding WDID is looked up in `data/lookups/structure_types.csv` (#157; DWR's type, the field the structures pipeline #97 publishes, read from a committed seed rather than from that pipeline's output, so the two stay decoupled). A WELL or blank type is a well; a WDID not in the seed falls back to the name test (contains the word WELL). A well's name is blanked and, as the calling structure, its coordinates are rounded to 0.01° (`coord_precision_deg`); `tests/test_personal_info.py` is the rule-6 test. Committed snapshots are never rewritten under a newer rule.
 
 ## Out-of-scope uses
 

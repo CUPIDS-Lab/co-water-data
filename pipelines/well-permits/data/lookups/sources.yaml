@@ -21,3 +21,22 @@ socrata_wellpermit_mirror:
   # Used only for the count reconciliation (an aggregate query; no rows fetched).
   base_url: https://data.colorado.gov/resource/
   dataset: wumm-7awb
+dwr_permitaction:
+  # The permit action history (#140): one row per action on a permit (application
+  # received, permit issued, well constructed, ...). DWR rejects a query unless it
+  # names an area (division here), one actionName, and min-/max-actionDate.
+  base_url: https://dwr.state.co.us/Rest/GET/api/v2/
+  endpoint: wellpermits/wellpermitactionhistory/
+  page_size: 50000
+  divisions: [1, 2, 3, 4, 5, 6, 7]
+  # Each division x action name starts as one window from min_action_date to the day
+  # after the snapshot date. A window DWR can't answer (HTTP 500 or a timeout) is cut
+  # in half and retried, down to min_window_days.
+  min_action_date: "1850-01-01"
+  min_window_days: 31
+  request_timeout: 180
+  # Action names come from the shared reference table permitactionname (#94). This
+  # one is about the owner, not the well: when an owner's name or mailing address
+  # changed. Not fetched (GOVERNANCE.md, personal information; decision log 2026-12-09).
+  exclude_actions:
+    - "Change in Owner Name / Mailing Address"

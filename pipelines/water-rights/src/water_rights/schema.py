@@ -57,7 +57,7 @@ STRUCTURE_COLUMNS = [
 ]
 
 NET_AMOUNT_COLUMNS = [
-    "right_id", "wdid", "division", "water_district",
+    "right_id", "wdid", "permit", "division", "water_district",
     "admin_number", "order_number", "priority_number",
     "appropriation_date", "adjudication_date", "prior_adjudication_date",
     "unit", "net_absolute", "net_conditional", "net_apex_absolute", "net_apex_conditional",
@@ -66,7 +66,7 @@ NET_AMOUNT_COLUMNS = [
 ]
 
 TRANSACTION_COLUMNS = [
-    "transaction_id", "wdid", "division", "water_district",
+    "transaction_id", "wdid", "permit", "division", "water_district",
     "case_number", "case_number_url", "adjudication_type", "adjudication_type_decoded",
     "adjudication_date", "prior_adjudication_date", "appropriation_date", "signature_date",
     "admin_number", "order_number", "priority_number",

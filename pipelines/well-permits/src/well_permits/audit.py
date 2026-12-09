@@ -171,7 +171,44 @@ def summarize(tables: dict[str, pd.DataFrame], *, raw_permit_rows: int | None = 
     dup = p.duplicated(["receipt", "locationType"], keep=False).sum() if len(p) else 0
     L += [(f"- Rows sharing a (receipt, locationType) after de-duplication: {int(dup):,} "
            "(the permit's other columns differ; kept as published)"), ""]
+    if "actions" in tables:
+        L += [actions_markdown(tables["actions"], p)]
     return "\n".join(L) + "\n"
+
+
+def reconcile_actions(actions: pd.DataFrame, permits: pd.DataFrame) -> dict:
+    """Does every action's ``receipt`` exist in the permit table (#140)? Returns the
+    counts and up to 10 example receipts that don't."""
+    known = set(permits["receipt"].astype(str))
+    receipts = actions["receipt"].astype(str)
+    missing = actions.loc[~receipts.isin(known)]
+    return {"rows": len(actions), "receipts": int(receipts.nunique()),
+            "missing_rows": len(missing), "missing_receipts": int(missing["receipt"].nunique()),
+            "examples": sorted(missing["receipt"].astype(str).unique())[:10],
+            "permits_without_action": int((~permits["receipt"].astype(str)
+                                           .isin(set(receipts))).sum()) if len(actions) else None}
+
+
+def actions_markdown(actions: pd.DataFrame, permits: pd.DataFrame) -> str:
+    """The action-history section of the snapshot summary."""
+    if actions.empty:
+        return ("## Permit action history\n\n_Not fetched in this snapshot "
+                "(`--sources` left out `dwr_permitaction`)._\n")
+    r = reconcile_actions(actions, permits)
+    by = pd.crosstab(actions["actionName"], "division " + actions["division"].astype("string"))
+    by["total"] = by.sum(axis=1)
+    by = by.sort_values("total", ascending=False).reset_index()
+    by.columns = [str(c) for c in by.columns]
+    years = pd.to_datetime(actions["actionDate"], errors="coerce").dt.year
+    lines = ["## Permit action history", "",
+             f"- Action rows: **{r['rows']:,}** on {r['receipts']:,} receipts; dates "
+             f"{years.min():.0f}–{years.max():.0f}" if years.notna().any() else
+             f"- Action rows: **{r['rows']:,}** on {r['receipts']:,} receipts",
+             (f"- Actions whose `receipt` is not in `well-permits.csv`: **{r['missing_rows']:,}** "
+              f"rows on {r['missing_receipts']:,} receipts"
+              + (f" (e.g. {', '.join(r['examples'])})" if r["examples"] else "")),
+             "", _md_table(by), ""]
+    return "\n".join(lines) + "\n"
 
 
 def write_report(text: str, name: str) -> Path:
