@@ -86,7 +86,7 @@ This dataset exists for public-interest climate and water reporting and research
 
 ## References
 
-- `context/source-inventory.md` (Hub) — Theme 1 Water / climate source catalogue.
+- `docs/context/source-inventory.md` (Hub) — Theme 1 Water / climate source catalogue.
 - CDSS climate daily API: https://dwr.state.co.us/Rest/GET/Help/Api/GET-api-v2-climatedata-climatestationtsday
 - CO DWR/CDSS REST API: https://dwr.state.co.us/rest/get/help
 - Sibling pipeline (shared architecture): `../streamflow/AGENTS.md`

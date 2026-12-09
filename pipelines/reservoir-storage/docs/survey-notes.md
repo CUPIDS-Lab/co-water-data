@@ -41,12 +41,12 @@ rows*, not a schema change, and makes cross-source comparison a `groupby`.
 
 Reservoir storage is the headline number for Colorado water reporting (drought,
 Colorado River shortage, runoff). Federal access tools are eroding (see
-`context/source-inventory.md`); immutable originals + archived endpoints are the
+`docs/context/source-inventory.md`); immutable originals + archived endpoints are the
 insurance, and a tidy, documented CSV is what a newsroom can actually cite.
 
 ## Prior work / corroboration
 
-- The Hub's own `context/source-inventory.md` (Theme 1 — Water) catalogued these
+- The Hub's own `docs/context/source-inventory.md` (Theme 1 — Water) catalogued these
   sources and their access methods.
 - USGS NWIS (the streamflow sibling, #10) corroborates some reservoir gauges.
 - The Bureau of Reclamation's UC Region "current status" pages give an independent
