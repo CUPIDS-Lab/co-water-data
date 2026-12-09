@@ -130,10 +130,17 @@ class LocalFile:
     category: str
     directory_label: str
     restrict: bool
+    #: The file's name in the dataset, when it differs from the local name (a per-run
+    #: audit file deposited under a stable name, see :func:`quality_files`).
+    name: str | None = None
+
+    @property
+    def deposit_name(self) -> str:
+        return self.name or self.path.name
 
     @property
     def key(self) -> str:
-        return file_key(self.directory_label, self.path.name)
+        return file_key(self.directory_label, self.deposit_name)
 
 
 @dataclass(frozen=True)
@@ -238,12 +245,15 @@ def skip(path: Path) -> bool:
             or "__pycache__" in parts or ".ipynb_checkpoints" in parts)
 
 
-def quality_files(base: Path, notes: list[str] | None = None) -> list[Path]:
-    """The audit files a deposit carries in ``quality/``: the top level of ``data/audit``
-    only, ``.md`` / ``.csv`` / ``.json`` only, and of a per-run file
-    (``summary-20261209T220918Z.md``, ``summary-2026-12-09.md``) only the newest of its
-    kind, so older runs' copies stay out. A file over :data:`QUALITY_MAX_BYTES` is left out
-    and named in ``notes``. The curl twin applies the same rule."""
+def quality_files(base: Path, notes: list[str] | None = None) -> list[tuple[Path, str]]:
+    """The audit files a deposit carries in ``quality/``, as ``(local path, name in the
+    dataset)``: the top level of ``data/audit`` only, ``.md`` / ``.csv`` / ``.json`` only.
+    Of a per-run file (``coverage-20261209T220918Z.md``, ``coverage-2026-12-09.md``) only
+    the newest of its kind goes, under its **stable** name (``coverage.md``), so each
+    monthly version replaces the same file and keeps its history instead of deleting one
+    name and adding another. It is left out when the folder already has that stable name or
+    a ``<stem>-latest`` copy (``summary-latest.md``). A file over :data:`QUALITY_MAX_BYTES`
+    is left out and named in ``notes``. The curl twin applies the same rule."""
     newest: dict[tuple[str, str], Path] = {}
     keep: list[Path] = []
     for path in sorted(p for p in base.iterdir() if p.is_file()):
@@ -254,15 +264,21 @@ def quality_files(base: Path, notes: list[str] | None = None) -> list[Path]:
             newest[(m["stem"], m["ext"])] = path  # sorted: the last one is the newest
         else:
             keep.append(path)
+    names = {p.name for p in keep}
+    chosen = [(p, p.name) for p in keep]
+    for (stem, ext), path in newest.items():
+        if f"{stem}{ext}" in names or f"{stem}-latest{ext}" in names:
+            continue  # the stable copy is already there
+        chosen.append((path, f"{stem}{ext}"))
     out = []
-    for path in sorted([*keep, *newest.values()]):
+    for path, name in sorted(chosen, key=lambda pn: pn[1]):
         size = path.stat().st_size
         if size > QUALITY_MAX_BYTES:
             if notes is not None:
                 notes.append(f"left out of quality/ (over {QUALITY_MAX_BYTES // 2**20} MiB, "
                              f"{size:,} bytes): {path.name}")
             continue
-        out.append(path)
+        out.append((path, name))
     return out
 
 
@@ -278,8 +294,9 @@ def collect_files(kit: Kit, restrict_data: bool = False,
         if not base.is_dir():
             continue
         if up.select == "quality":
-            for path in quality_files(base, notes):
-                files.append(LocalFile(path, up.category, up.label, up.data and restrict_data))
+            for path, name in quality_files(base, notes):
+                files.append(LocalFile(path, up.category, up.label, up.data and restrict_data,
+                                       name=None if name == path.name else name))
             continue
         for path in sorted(base.rglob("*")):
             rel = path.relative_to(base)
@@ -423,7 +440,7 @@ class NativeApi:
             meta["directoryLabel"] = f.directory_label
         with f.path.open("rb") as fh:
             self._call(method, path, params=params, data={"jsonData": json.dumps(meta)},
-                       files={"file": (f.path.name, fh)})
+                       files={"file": (f.deposit_name, fh)})
 
 
 # ── the deposit ──────────────────────────────────────────────────────────────
