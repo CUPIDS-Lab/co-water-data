@@ -87,7 +87,7 @@ This dataset exists for public-interest water reporting and research — runoff 
 
 ## References
 
-- `context/source-inventory.md` (Hub) — Theme 1 Water source catalogue (NRCS SNOTEL).
+- `docs/context/source-inventory.md` (Hub) — Theme 1 Water source catalogue (NRCS SNOTEL).
 - NRCS AWDB REST API (Swagger): https://wcc.sc.egov.usda.gov/awdbRestApi/swagger-ui/index.html
 - NRCS National Water and Climate Center: https://www.nrcs.usda.gov/wps/portal/wcc/home/
 - Sibling pipeline (shared architecture): `../streamflow/AGENTS.md`

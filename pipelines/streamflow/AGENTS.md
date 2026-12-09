@@ -87,7 +87,7 @@ This dataset exists for public-interest water reporting and research. Repackagin
 
 ## References
 
-- `context/source-inventory.md` (Hub) — Theme 1 Water source catalogue.
+- `docs/context/source-inventory.md` (Hub) — Theme 1 Water source catalogue.
 - USGS Water Data OGC API (used since #74): https://api.waterdata.usgs.gov/ogcapi/v1
 - USGS WaterServices decommission notice: https://waterdata.usgs.gov/blog/api-waterservices-decom
 - Legacy USGS NWIS daily values (offline after 2027-02-22): https://waterservices.usgs.gov/docs/dv-service/

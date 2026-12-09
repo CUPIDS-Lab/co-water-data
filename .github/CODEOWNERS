@@ -21,7 +21,7 @@
 /pipelines/                 @brianckeegan   # -> data-engineer + software-developer
 
 # The source-inventory audit behind the catalog: SME / methodology owner.
-/context/                   @brianckeegan   # -> subject-matter expert
+/docs/context/              @brianckeegan   # -> subject-matter expert
 
 # Governance, charter, roles set the project's terms: project manager owns them,
 # with legal as a second reviewer on the terms that bind partners + privacy.

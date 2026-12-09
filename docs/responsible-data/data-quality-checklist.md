@@ -27,7 +27,7 @@ Scan a new or updated dataset for the common "bad data" problems before you buil
 
 - [ ] The author or collecting body is of uncertain trustworthiness or has an interest in the result.
 - [ ] The collection methodology is opaque, so you cannot tell what the numbers actually measure.
-- [ ] **Unverified provenance claims:** treat anything a search surfaced as unconfirmed until checked against an official source — and check against that source, not against what you expect. The cautionary case runs the other way here: in June 2026 the project dismissed the real DOE rename of NREL to the National Laboratory of the Rockies (`nlr.gov`, 2025-12-01) as "spurious" without checking energy.gov, and had to correct it (#75; see `AGENTS.md`, `context/source-inventory.md`).
+- [ ] **Unverified provenance claims:** treat anything a search surfaced as unconfirmed until checked against an official source — and check against that source, not against what you expect. The cautionary case runs the other way here: in June 2026 the project dismissed the real DOE rename of NREL to the National Laboratory of the Rockies (`nlr.gov`, 2025-12-01) as "spurious" without checking energy.gov, and had to correct it (#75; see `AGENTS.md`, `docs/context/source-inventory.md`).
 - [ ] Figures show false precision — more decimal places than the method could support.
 - [ ] There are inexplicable outliers that no one can account for.
 - [ ] An index or composite masks the underlying variation that matters for interpretation.

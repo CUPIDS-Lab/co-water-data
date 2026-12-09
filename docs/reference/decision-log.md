@@ -9,6 +9,7 @@ A running, dated record of design and data decisions and *why* they were made â€
 - **Why:** one folder per thing a reader looks for: the data pipelines in `pipelines/`, the catalog in `catalog/`, and documents in `docs/`. A vintage moved is not a vintage edited: its bytes are unchanged (sha256 checked), so the never-edit rule holds.
 - **Consequences:**
   - Code finds the newest vintage in `catalog/vintages/` (`catalog_match.latest_catalog_path()`); `catalog-ci` triggers on `catalog/**`.
+  - The source-inventory audit is `docs/context/source-inventory.md`; the top-level `context/` is gone.
   - Links to the old paths from issues and outside documents break; git history keeps them (`git log --follow`).
   - Dated records keep the old paths: audits, earlier changelog and decision-log entries, and each vintage's `previous_vintage.file`, which records where the previous file was when it was written.
   - `audits/` moves to `docs/audits/` later, in its own PR, once the agents writing into it have finished.

@@ -8,7 +8,7 @@ Until 2026-12-09 the plan lived in `docs/planning/ROADMAP.md` and `NEXT-STEPS.md
 
 - **Every plan, roadmap item, next step and follow-up is an issue.** One issue per actionable item, with a definition of done that a reviewer can check.
 - **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
-- **The source-inventory audit in `context/`** stays as a design document. Its open work points to issues.
+- **The source-inventory audit in `docs/context/`** stays as a design document. Its open work points to issues.
 - **Agents and contributors file issues rather than writing planning docs.** If you find work you won't do now, search open and closed issues, then open one (see "Filing an issue" below). Do not add a "Roadmap", "Next steps" or TODO section to a README.
 
 The retired files are in git history if you need them (`git log --all -- docs/planning/ROADMAP.md`). The `seed-github.sh` script and its `engagement-sync.json` manifest were retired with them, because re-running the script would overwrite issue bodies from a file that no longer exists.
