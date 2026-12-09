@@ -273,6 +273,8 @@ Pilot first (methodology §7): run the full chain on **Colorado Sun water covera
 
 ## 15. Open decisions and caveats
 
+> **Tracked in issues (2026-12-09, [#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)).** LLM precision gate → [#35](https://github.com/CUPIDS-Lab/co-water-data/issues/35); effort figures replaced by measured pilot rates → [#82](https://github.com/CUPIDS-Lab/co-water-data/issues/82); the stubbed package and notebooks → [#5](https://github.com/CUPIDS-Lab/co-water-data/issues/5); NREL host → resolved by [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3), corrected by [#75](https://github.com/CUPIDS-Lab/co-water-data/issues/75). This section stays as the original design rationale; progress is tracked on the issues, not here.
+
 - **Notebooks vs. CLI.** The data-liberation skill's reference template is a `scripts/` CLI (`pipeline.py discover|fetch|clean|…`). This design keeps that package discipline but exposes the pipeline as notebooks per the request; the package is identical machinery, so a CLI wrapper can be added later with no rework.
 - **LLM precision is load-bearing.** If Stage-B precision can't clear ~0.90 with quote-span verification + closed-set constraint, the architecture keeps LLM labels as human-review candidates rather than authoritative — nb-07 enforces this gate.
 - **Library-DB records are link-poor.** Articles ingested from Nexis Uni/ProQuest/NewsBank lack hyperlinks, so they rely on Stage-B prose detection and are flagged `links_unavailable=true`; expect lower precision there.

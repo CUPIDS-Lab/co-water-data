@@ -100,8 +100,8 @@ This dataset redistributes data published by the State of Colorado (Colorado Div
 >
 > The source data is subject to change as corrections, modifications, and updates are made. Use of the data is at one's own risk.
 
-## Roadmap (not in this build)
+## Not in this build (tracked in issues)
 
-- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet.
-- **Provisional QA decoding** — `flagA..flagD` are preserved verbatim; a per-network flag dictionary (approved/estimated/filled) is future work.
-- **SNOTEL crosswalk table** — `audit.network_summary` flags the NRCS overlap with #11; an explicit site crosswalk is future work.
+- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet ([#89](https://github.com/CUPIDS-Lab/co-water-data/issues/89)).
+- **Provisional QA decoding** — `flagA..flagD` are preserved verbatim; a per-network flag dictionary (approved/estimated/filled) is [#81](https://github.com/CUPIDS-Lab/co-water-data/issues/81).
+- **SNOTEL crosswalk table** — `audit.network_summary` flags the NRCS overlap with #11; an explicit site crosswalk is [#80](https://github.com/CUPIDS-Lab/co-water-data/issues/80).

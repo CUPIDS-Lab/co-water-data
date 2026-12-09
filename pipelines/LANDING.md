@@ -75,10 +75,10 @@ Update each of these (grep the count phrases afterward to confirm none are stale
 
 - [ ] `README.md` — add the `## Pipelines` bullet; bump the pipeline count.
 - [ ] `AGENTS.md` — add to the "N are built" list (Where things are + How we work).
-- [ ] `ROADMAP.md` — the epic tracking-table row + the epic blockquote sub-issue clause.
+- [ ] **Issues, not a roadmap file** — the PR closes the pipeline's issue (`Closes #NN`), which is a sub-issue of its epic (#7 water, #104 DWR); file each follow-up (first Dataverse publish, crosswalks, cross-checks) as its own issue with a label and milestone. Plans live in issues (`AGENTS.md` §Where plans live), so there is no roadmap file to update.
 - [ ] `CHANGELOG.md` — a `### Added` entry.
-- [ ] `data-management-plan.md` — the "(N present)" liberated-datasets bullet.
-- [ ] `data-card.md` — add it to the Datasets list + Composition.
+- [ ] `docs/responsible-data/data-management-plan.md` — the "(N present)" liberated-datasets bullet.
+- [ ] `docs/responsible-data/data-card.md` — add it to the Datasets list + Composition.
 - [ ] `.github/wiki-seeds/Home.md` — the built-pipelines sentence.
 
 (Acceptance for the whole set: `grep -rIn "N are built\|N present"` shows the new
@@ -87,8 +87,9 @@ count everywhere, and the new pipeline is named in each file.)
 ## 5. One PR → CI green → merge → verify
 
 ```bash
-git add pipelines/<name> README.md AGENTS.md ROADMAP.md CHANGELOG.md \
-        data-management-plan.md data-card.md .github/wiki-seeds/Home.md
+git add pipelines/<name> README.md AGENTS.md CHANGELOG.md \
+        docs/responsible-data/data-management-plan.md docs/responsible-data/data-card.md \
+        .github/wiki-seeds/Home.md
 git commit -m "Add <name> pipeline (#NN)"   # body ends with: Closes #NN
 git push -u origin data/<name>-pipeline
 gh pr create --base main --title "Add <name> pipeline (#NN)" --body "...Closes #NN"

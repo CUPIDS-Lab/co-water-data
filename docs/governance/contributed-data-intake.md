@@ -1,6 +1,6 @@
 # Contributed / external data intake — Colorado Environmental Data Hub
 
-**Applicability:** the Hub does not take crowdsourced submissions from the public, so the classic "a stranger uploads PII about themselves" intake does not apply. What *does* apply — and what the `ROADMAP.md` flags as a **blocking** L3 concern — is **data acquired from outside the team under binding constraints**: news article corpora pulled from the open web and, critically, from **CU Libraries' licensed databases** (Nexis Uni, NewsBank Access World News, ProQuest, Factiva). Those licenses forbid bulk/automated download and the records carry copyright; that is the intake this protocol governs. None of it is in the repo today — this is the contract for when the corpus build begins.
+**Applicability:** the Hub does not take crowdsourced submissions from the public, so the classic "a stranger uploads PII about themselves" intake does not apply. What *does* apply — and what the **blocking** issue [#33](https://github.com/CUPIDS-Lab/co-water-data/issues/33) gates — is **data acquired from outside the team under binding constraints**: news article corpora pulled from the open web and, critically, from **CU Libraries' licensed databases** (Nexis Uni, NewsBank Access World News, ProQuest, Factiva). Those licenses forbid bulk/automated download and the records carry copyright; that is the intake this protocol governs. None of it is in the repo today — this is the contract for when the corpus build begins.
 
 ## Intake methods
 

@@ -201,3 +201,12 @@ After each phase: dry-run scaffold (and, for A/B, a Track-mode dry-run against a
 repo), grep for unfilled `{{`, and update `INDEX.md` build-status. Keep the diff small
 and the defaults lean — the goal is to make the skill anticipate what this build had to
 improvise, not to make it heavier.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- This plan targets the `data-project` skill's own repository, not this one, so no issue tracks it here.
+- Its Track-mode design (a Markdown roadmap projected onto issues) was reversed for this repo in [#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90).

@@ -29,8 +29,8 @@ Agree a regular rhythm of contact so coordination does not depend on crises. Sta
 One named person — the **coordinator / project manager** from `ROLES.md` — owns the partnership relationships, runs the cadence, and is the point of contact when something needs deciding across partners.
 
 - **Coordinator:** Brian Keegan, PI (@brianckeegan, accounts@brianckeegan.com).
-- **CEJ contact:** *to be named before citation coding begins* — see the blocking GAP-CHECK in `ROLES.md`.
-- **CU Libraries contact:** *to be named before any licensed-database export is ingested.*
+- **CEJ contact:** *to be named before citation coding begins* ([#32](https://github.com/CUPIDS-Lab/co-water-data/issues/32), blocking) — see the GAP-CHECK in `ROLES.md`.
+- **CU Libraries contact:** *to be named before any licensed-database export is ingested* ([#33](https://github.com/CUPIDS-Lab/co-water-data/issues/33), blocking).
 
 ## Reporting recipe and caveats
 

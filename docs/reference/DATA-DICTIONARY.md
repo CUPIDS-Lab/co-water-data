@@ -73,12 +73,12 @@ Documentation is half the work: a dataset without this file is a private spreads
 
 ### Derived variables
 
-None published centrally yet. When the L2 pipeline builds the citation dictionary, it will derive `match_hosts` (canonical hostnames exploded from `links.*`) and `match_keywords` (agency/dataset aliases) per source — these do **not** yet exist in the catalog and are required by the Stage-A URL matcher (`context/architecture.md` §6, nb-04). Tracked as a **blocking** item in `ROADMAP.md`.
+None published centrally yet. When the L2 pipeline builds the citation dictionary, it will derive `match_hosts` (canonical hostnames exploded from `links.*`) and `match_keywords` (agency/dataset aliases) per source — these do **not** yet exist in the catalog and are required by the Stage-A URL matcher (`context/architecture.md` §6, nb-04). Tracked as **blocking** issue [#4](https://github.com/CUPIDS-Lab/co-water-data/issues/4).
 
 ### Known issues & caveats
 
 - **NREL is now the National Laboratory of the Rockies (`nlr.gov`).** DOE renamed NREL on 2025-12-01 ([announcement](https://www.energy.gov/eere/articles/energy-department-renames-nrel-national-lab-rockies)). The 2026-06-17 vintage's `data_integrity_caveat` and the `wind-fed-nrel-wtk` notes call that rename "spurious"; they are wrong and are corrected in the next catalog vintage, not in place (#75). Treat `nrel.gov` and `nlr.gov` as two valid hosts for the same lab.
-- **9 of 56 sources are `needs_followup`** — URLs/licenses/hubs not yet confirmed (e.g. Reclamation RISE URL, Larimer County download hub, CoAgMet license). Filter on `verification_status == "verified"` for anything load-bearing; resolving these is a **blocking** roadmap item before relying on them.
+- **9 of 56 sources are `needs_followup`** — URLs/licenses/hubs not yet confirmed (e.g. Reclamation RISE URL, Larimer County download hub, CoAgMet license). Filter on `verification_status == "verified"` for anything load-bearing; resolving these is **blocking** issue [#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2) before relying on them.
 - **Unstated licenses.** Several sources have `license` = "verify"/unstated. Treat any source without a named open license as "restricted — verify" until confirmed.
 - **Flags are point-in-time.** `enclosure_flag` and `erosion_flag` reflect the federal/state data landscape as of **June 2026** (active 2025–2026 removals: EPA EJScreen removed Feb 2025; GHGRP proposed for near-elimination; USGS NWISWeb decommission by 2026–2027). Re-assess on each vintage; snapshot at-risk sources to the Wayback / End-of-Term archive when a removal banner or 404 appears.
 - **56 structured vs. ~70 discussed.** `context/source-inventory.md` discusses ~70 sources in prose; only 56 are structured in this JSON. The remainder (watershed coalitions, additional county portals, tribal data) are expansion candidates, not omissions of fact. Note EnviroScreen explicitly excludes tribal-jurisdiction areas.
