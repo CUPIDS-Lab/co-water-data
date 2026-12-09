@@ -48,7 +48,7 @@ pairs = transfers_out.merge(tx[codes.map(lambda c: "TT" in c)], left_on=key + ["
 abandoned = tx[codes.map(lambda c: "AB" in c)]
 ```
 
-`plan_type` is not decoded (DWR publishes no legend; see the data dictionary).
+`plan_type_decoded` gives `augmenting` (`A`) or `replacing` (`R`) for a right's role in the augmentation plan at `plan_wdid`; it is null for `E`, `P` and `0`, which no published legend explains (see the data dictionary).
 
 **Trace a decree change between monthly snapshots.** Load two snapshot artifacts and diff on `right_id`.
 

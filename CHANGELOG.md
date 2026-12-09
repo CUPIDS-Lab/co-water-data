@@ -5,6 +5,7 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 ## [Unreleased]
 
 ### Added
+- **Water rights: plan types `A` and `R` decoded** ([#143](https://github.com/CUPIDS-Lab/co-water-data/issues/143)). `transactions.csv` gains `plan_type_decoded`: `augmenting` (`A`, 42,791 rows) or `replacing` (`R`, 26,086 rows), from the legend the State's CDSS HydroBase Java library gives for HydroBase's `transact.aug_role` column. `scripts/build_code_lookups.py` reads that file (pinned to a commit) and regenerates `data/lookups/plan-types.csv` with the source URL. `E`, `P` and `0` (858 rows) have no published meaning; they stay undecoded and their decoded value is null. #143 stays open for them.
 - **Telemetry: hourly values for every in-scope series** ([#153](https://github.com/CUPIDS-Lab/co-water-data/issues/153), maintainer decision 2026-12-09: hourly, no 15-minute raw).
   - `--hourly` retrieves the full record in batches of one water year x one DWR division, newest first. Each request covers one parameter and at most 50 stations, so DWR returns only in-scope rows.
   - It resumes from the first missing page and never clears anything. A 403 exits 5, and `summary-latest-hourly.md` names the resume command and the request it stopped at.

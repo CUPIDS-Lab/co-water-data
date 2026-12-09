@@ -33,6 +33,7 @@ def parse(paths: Iterable[Path], *, vintage: str) -> tuple[pd.DataFrame, pd.Data
     raw = pd.DataFrame(rows).reindex(columns=config.load_sources_config()[SOURCE]["fields"])
     num = lambda c: pd.to_numeric(raw[c], errors="coerce")
     legend = codes.decoded_legend()
+    plan_legend = codes.decoded_plan_legend()
     facts = pd.DataFrame({
         "transaction_id": num("WaterRightNum").astype("Int64"),
         "wdid": raw["wdid"].astype(str),
@@ -57,6 +58,8 @@ def parse(paths: Iterable[Path], *, vintage: str) -> tuple[pd.DataFrame, pd.Data
         "seasonal_limitation": to_bool_yes_no(raw["seasonalLimitation"]),
         "associated_wdid": blank_to_na(raw["associatedWdid"]),
         "plan_type": blank_to_na(raw["planType"]),
+        "plan_type_decoded": blank_to_na(raw["planType"]).map(
+            lambda v: codes.decode_plan_type(v, plan_legend)),   # HydroBase aug_role, #143
         "plan_wdid": blank_to_na(raw["planWdid"]),
         "last_modified": raw["lastModified"].astype("string").astype(object),
         "source": SOURCE,

@@ -52,7 +52,8 @@ Each court action that created or changed a right. Joins net amounts on `(wdid, 
 | `volume_af` | decimal, nullable | Maximum annual decreed volumetric limit, **acre-feet**. | `totalVolumetricLimit` |
 | `decreed_uses`, `seasonal_limitation` | | As above. | |
 | `associated_wdid` | string | WDID of an associated structure (e.g. the other end of a transfer). | `associatedWdid` |
-| `plan_type` | string code | Type of associated plan: `A`, `R`, `E`, `P` (and `0` on two rows). **Not decoded**: DWR publishes no legend (see *Plan-type codes* below). | `planType` |
+| `plan_type` | string code | Type of associated plan, as DWR sends it: `A`, `R`, `E`, `P` (and `0` on two rows). Decoded in the next column; legend below. | `planType` |
+| `plan_type_decoded` | string, nullable | `augmenting` (`A`) or `replacing` (`R`), from HydroBase's `aug_role` legend. **Null for `E`, `P` and `0`**, which no published legend explains, and for rows with no plan. | — (from `data/lookups/plan-types.csv`) |
 | `plan_wdid` | string | WDID of the associated plan (e.g. an augmentation plan). | `planWdid` |
 | `last_modified`, `source` (`dwr_transaction`), `vintage` | | As above. | |
 
@@ -104,19 +105,27 @@ From DWR's own legend, the "Adjudication Type" row of the **Water Rights Transac
 
 A transaction usually carries one adjudication kind (`O` original or `S` supplemental) plus the actions it records (`S,C,AB` = a supplemental adjudication abandoning conditional water). Every code in the statewide transaction table on 2026-12-09 is in the legend (311,291 rows; 75 distinct combinations; 5,820 rows blank). `C` means **conditional**, not "change": DWR's legend has no change-of-use code; read a change case through `case_number_url`. Transfers show up as pairs (`TF` on the structure the water leaves, `TT` on the one it moves to, in the same case and priority, linked by `associated_wdid`; see `recipes.md`).
 
-## Plan-type codes (undecoded)
+## Plan-type codes (partly decoded)
 
-DWR's data dictionary defines `planType` only as "Type of association plan", with no code list, and none was found in the REST reference tables, the Transactions and Net Amounts tool pages, or the HydroBase and CDSS documentation checked on 2026-12-09. The codes are therefore listed in `data/lookups/plan-types.csv` with status `undecoded` and are not given meanings here. What the data show (statewide, 2026-12-09):
+DWR's data dictionary defines `planType` only as "Type of association plan", with no code list. No code list was found in the REST reference tables or the Transactions and Net Amounts tool pages either.
 
-| code | transactions | distinct `plan_wdid`s |
-|---|--:|--:|
-| `A` | 42,791 | 3,476 |
-| `R` | 26,086 | 3,201 |
-| `E` | 675 | 26 |
-| `P` | 181 | 125 |
-| `0` | 2 | 0 |
+**`A` and `R`** are decoded from the State's own HydroBase software. The CDSS HydroBase Java library (OpenCDSS [`cdss-lib-dmi-hydrobase-java`](https://github.com/OpenCDSS/cdss-lib-dmi-hydrobase-java/blob/58f4336a3996c866c601193f6ec9befffbcb0dc6/src/DWR/DMI/HydroBaseDMI/HydroBase_TableModel_Transact.java#L566-L569), `HydroBase_TableModel_Transact.java`, Copyright Colorado Department of Natural Resources; read 2026-12-09) labels HydroBase's `transact.aug_role` column:
 
-`A` and `R` usually point at the same plan WDIDs, and nearly all of those WDIDs are DWR structures of type *Augmentation/Replacement Plan*; `E` plans are a mix of *Exchange Plan* and *Augmentation/Replacement Plan* structures. That fits a code for the right's role in a plan, but it is an inference, not DWR's definition. Do not label the codes in published work until DWR confirms them (issue #143).
+> Describes the amount as related to an augmentation plan, whereby the structure is either Augmenting (A) or Replacing (R); if applicable.
+
+HydroBase shows `aug_role` beside the plan's water district and ID (`plan_wd`, `plan_id`; the library's report prints "Aug Role / Plan WD / Plan ID"), and those two make up the WDID the REST API serves as `planWdid`. `aug_role` is the only plan code in HydroBase's transaction table, so `planType` is read as that column. DWR has not stated this match. The data agree with it: `A` and `R` usually point at the same plan WDIDs, nearly all of them DWR structures of type *Augmentation/Replacement Plan*.
+
+**`E`, `P` and `0`** are not in the HydroBase legend or any other source found, so they are listed with status `undecoded` and `plan_type_decoded` is null on those rows. Do not label them in published work until DWR confirms them (issue #143). Other sources checked on 2026-12-09: the CDSS HydroBase REST client library (`cdss-lib-dmi-hydrobase-rest-java`, which repeats "Type of association plan"), the StateMod plan-type documentation (model plan types, not HydroBase codes), the DWR structure pages, and a 2002 DWR printed tabulation (its legend covers structure types and uses, not plans). The CWCB *Water Rights Data Directory* (Laserfiche WebLink, CWCB doc 123932, 2008) may describe plan roles but could not be reached.
+
+| code | meaning | status | transactions | distinct `plan_wdid`s |
+|---|---|---|--:|--:|
+| `A` | Augmenting | decoded (HydroBase) | 42,791 | 3,476 |
+| `R` | Replacing | decoded (HydroBase) | 26,086 | 3,201 |
+| `E` | — | undecoded | 675 | 26 |
+| `P` | — | undecoded | 181 | 125 |
+| `0` | — | undecoded | 2 | 0 |
+
+Counts are statewide on 2026-12-09. `E` plans are a mix of *Exchange Plan* and *Augmentation/Replacement Plan* structures.
 
 ## Units
 
