@@ -18,10 +18,6 @@ import pyogrio
 import pyogrio.raw
 from co_pipeline_core import personal_info
 
-#: Parcel identifiers the rule-2 helper does not name but that also identify a parcel:
-#: MASTER_ID links one parcel across years and to the ditch and well tables. Never read.
-PARCEL_IDS = ("PARCEL_ID", "MASTER_ID")
-
 
 def find_gdb(zip_path: Path) -> str:
     """The ``.gdb`` folder inside a zip (at the root or nested one folder down)."""
@@ -55,12 +51,12 @@ def layer_fields(zip_path: Path) -> dict[str, list[str]]:
 
 
 def personal_fields(zip_path: Path) -> dict[str, list[str]]:
-    """``{field: [layers]}`` for the fields rule 2 drops, plus the parcel ids: what the
-    zip holds that this pipeline does not read (reported in the audit)."""
+    """``{field: [layers]}`` for the fields rule 2 drops: what the zip holds that this
+    pipeline does not read (reported in the audit). The parcel ids ``PARCEL_ID`` and
+    ``MASTER_ID`` are not among them: they are read and published (#103)."""
     found: dict[str, list[str]] = {}
     for layer, fields in layer_fields(zip_path).items():
-        bad = personal_info.personal_columns(fields) + [f for f in fields if f in PARCEL_IDS]
-        for f in dict.fromkeys(bad):
+        for f in personal_info.personal_columns(fields):
             found.setdefault(f, []).append(layer)
     return found
 
