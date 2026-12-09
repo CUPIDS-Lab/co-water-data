@@ -52,7 +52,7 @@ uv sync && uv run pytest       # pinned env + offline tests
 uv run python -m snowpack.pipeline --mode demo --fresh   # offline end-to-end; --mode live for the real pull
 ```
 
-The journalist→citation **corpus** pipeline (the `cejcorpus` package, notebooks `nb-00`…`nb-09`) is a separate, **not-yet-built** L2 effort — specified in `context/architecture.md` and tracked in [`ROADMAP.md`](docs/planning/ROADMAP.md).
+The journalist→citation **corpus** pipeline (the `cejcorpus` package, notebooks `nb-00`…`nb-09`) is a separate L2 effort specified in `context/architecture.md`. It is **scaffolded as stubs** in [`corpus/`](corpus/README.md) (#5): package, schema, notebooks, config templates, offline tests, and a CI dry-run. It retrieves nothing; ingest stays blocked until the governance items in [`ROADMAP.md`](docs/planning/ROADMAP.md) clear.
 
 ## Data access
 
