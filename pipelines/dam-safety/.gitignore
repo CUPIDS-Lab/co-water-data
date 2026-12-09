@@ -1,0 +1,29 @@
+# Generated pipeline outputs — reproducible from the source; keep dirs via .gitkeep.
+data/original/*
+data/processed/*
+# ...except the dated design-review snapshots (#101): append-only and NOT
+# reproducible later (the source is a rolling 45-day window), so they are committed.
+!data/processed/snapshots/
+data/audit/*
+!data/**/.gitkeep
+
+# data/lookups/sources.yaml IS tracked (data/lookups/ is not ignored).
+
+# Dataverse deposit record (per-environment pid/URL of the draft; not committed).
+dataverse/.dataverse-deposit.json
+
+# Secrets (this pipeline needs no key, but never commit one)
+dwr_api.json
+*.api.json
+
+# Caches / build
+*.requests-cache.sqlite*
+.requests-cache.sqlite*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.part

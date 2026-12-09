@@ -1,0 +1,57 @@
+# Non-secret configuration for the telemetry pipeline (issue #100).
+# Edited by hand; read by dwr_telemetry.config.load_sources_config().
+# Secrets (the optional CDSS API key) come from $CDSS_API_KEY or a git-ignored
+# dwr_api.json and travel in the Token header, never here and never in a URL.
+#
+# Verified live on 2026-12-09 (see docs/survey-notes.md).
+
+base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
+license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+page_size: 50000
+# Stations per daily request (comma-separated abbrev=, with the union of their
+# in-scope parameters as a comma-separated parameter=).
+abbrev_batch: 50
+
+endpoints:
+  # The series inventory: one row per active station x parameter (3,369 on
+  # 2026-12-09), with the parameter's unit and period of record. stationName and the
+  # coordinates are blanked / rounded on well-type stations before the page is written.
+  datatypes:
+    path: telemetrystations/telemetrystationdatatypes
+    fields: [abbrev, parameter, parameterUnit, parameterPorStart, parameterPorEnd, stationName,
+             stationType, structureType, stationStatus, dataSourceAbbrev, division,
+             waterDistrict, county, waterSource, gnisId, streamMile, wdid, usgsStationId,
+             latdecdeg, longdecdeg, locationAccuracy, thirdParty, modified]
+
+  # Daily aggregates of every in-scope series. Both dates are required for a bounded
+  # pull (startDate alone answers 404; no dates returns about the last 365 days).
+  daily:
+    path: telemetrystations/telemetrytimeseriesday
+    fields: [abbrev, parameter, measDate, measValue, measUnit, flagA, flagB, measCount, modified]
+    date_format: "%m/%d/%Y"
+
+  # One-time archive snapshots (--archive): how DWR computes flow from stage.
+  # measMadeBy (staff initials, #93) and measRemarks (free text) are never requested.
+  dischargemeasurements:
+    path: telemetrystations/telemetrydischargemeasurement
+    fields: [abbrev, measNo, measDateTime, discharge, gageHeight, gageHeightChange, shiftAdjustment,
+             percentDifference, meanVelocity, sectionArea, channelWidth, measDuration, measMethod,
+             measSections, meterNo, division, waterDistrict, county, modified]
+  ratingtables:
+    path: telemetrystations/telemetryratingtable
+    fields: [ratingTableName, X, Y]
+  shiftcurves:
+    path: telemetrystations/telemetryshiftcurve
+    fields: [shiftCurveName, X, Y]
+
+# Default daily window. With a CDSS key: from the start of the previous water year to
+# today (about 1 million rows). Without one (anonymous: 1,000 calls and 600,000 rows a
+# day): the last `anonymous_days` days. --start/--end override both.
+anonymous_days: 30
+
+# Series published elsewhere (the seed builder marks them out of scope, so no series
+# has two copies in the Hub). Paths are relative to pipelines/.
+siblings:
+  reservoir_storage: reservoir-storage/data/lookups/reservoirs.csv   # STORAGE / ELEV
+  streamflow: streamflow/data/lookups/sites.csv                      # DISCHRG at gages
+rise_sources: [BOR, NWBOR]    # USBR stations: Reclamation RISE is the source of record

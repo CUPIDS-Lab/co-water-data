@@ -10,9 +10,9 @@ Three layers (Ehrlinger & Wöß): **profile** (describe what's there), **measure
   rates, distinct values, date coverage, per-variable value ranges → Markdown.
 - ``variables_report`` — the mechanical column profile (``docs/variables.csv``),
   the data dictionary's sanity check.
-- ``reconcile``        — accuracy check against each source's own published
-  top-line (e.g. current reservoir storage shown on the agency page). Scaffolded;
-  fill the expected totals as they are confirmed (see ``docs/survey-notes.md``).
+- ``reconcile``        — accuracy check: our storage on dated anchor days against
+  values published outside the API we pull from
+  (``data/lookups/reconcile_anchors.csv``; see ``docs/survey-notes.md``).
 """
 from __future__ import annotations
 
@@ -88,32 +88,76 @@ def variables_report(csv: Path | None = None) -> pd.DataFrame:
     return out
 
 
-def reconcile(expected_totals: dict | None = None, csv: Path | None = None) -> pd.DataFrame:
-    """Spot-check our latest storage value against the agency's own published figure.
+ANCHORS_CSV = "reconcile_anchors.csv"
+RECONCILE_JSON = "reconcile.json"
+RECONCILE_COLUMNS = ["source", "reservoir_id", "date", "expected_af", "got_af", "got_date",
+                     "diff_pct", "match", "reference_url"]
 
-    ``expected_totals`` maps ``(source, reservoir_id) -> storage_af``, where the value
-    is the current storage (acre-feet) read off the agency's current-conditions page
-    (DWR: dwr.colorado.gov station search; RISE: data.usbr.gov/rise). Returns a frame
-    with ``expected_af`` (yours), ``got_af`` (our latest ``storage_af`` for that
-    reservoir, or null if absent), and ``match`` — True when ``|got - expected|`` is
-    within ``max(1, 0.01 * expected)`` (1%, or 1 AF for tiny reservoirs). A False is a
-    discrepancy to investigate before publishing (units / wrong id / stale / not
-    fetched). Optional and non-blocking; see ``docs/survey-notes.md`` (Reconciliation).
+
+def _tolerance(expected: float) -> float:
+    """1 % of the reference value, or 1 acre-foot for tiny reservoirs."""
+    return max(1.0, 0.01 * abs(expected))
+
+
+def load_anchors(sources: list[str] | None = None) -> pd.DataFrame:
+    """The committed reconciliation anchors (``data/lookups/reconcile_anchors.csv``,
+    built by ``scripts/build_reconcile_anchors.py``): one storage value per
+    reservoir and date, read from a reference outside the API we pull from."""
+    a = pd.read_csv(config.LOOKUPS / ANCHORS_CSV, dtype={"reservoir_id": str})
+    return a[a["source"].isin(sources)] if sources else a
+
+
+def reconcile(expected_totals: dict | None = None, csv: Path | None = None, *,
+              anchors: pd.DataFrame | None = None,
+              sources: list[str] | None = None) -> pd.DataFrame:
+    """Compare our ``storage_af`` with independently published values (#38).
+
+    **Dated anchors (default).** For each row of ``anchors`` (default: the
+    committed ``reconcile_anchors.csv``, limited to ``sources``), take our value for
+    that reservoir **on that date**. ``match`` is True when ``|got - expected|`` is
+    within ``max(1, 1 %)``. A missing value (reservoir or date absent) is a
+    mismatch. Writes ``data/audit/reconcile.json``. Because the anchors are dated,
+    the result does not drift as storage changes: a mismatch means our extraction
+    changed (units, ids, day alignment, a dropped reservoir) or the source revised
+    a past value.
+
+    **Ad hoc spot-check.** ``expected_totals`` maps ``(source, reservoir_id) ->
+    storage_af`` read off an agency page now; each is compared with our *latest*
+    value. Writes ``data/audit/reconcile-adhoc.json`` so it never overwrites the
+    anchored result.
     """
-    expected_totals = expected_totals or {}
     csv = csv or config.CANONICAL_CSV
-    df = pd.read_csv(csv, parse_dates=["datetime"])
+    df = pd.read_csv(csv, usecols=["source", "reservoir_id", "datetime", "variable", "value"],
+                     dtype={"reservoir_id": str}, parse_dates=["datetime"])
+    stor = df[(df["variable"] == "storage_af") & df["value"].notna()]
     out = []
-    latest = (df[df["variable"] == "storage_af"]
-              .sort_values("datetime").groupby(["source", "reservoir_id"]).tail(1))
-    for (src, rid), exp in expected_totals.items():
-        got = latest[(latest["source"] == src) & (latest["reservoir_id"] == rid)]["value"]
-        got_v = float(got.iloc[0]) if len(got) else None
-        out.append({"source": src, "reservoir_id": rid, "expected_af": exp,
-                    "got_af": got_v,
-                    "match": got_v is not None and abs(got_v - exp) <= max(1.0, 0.01 * exp)})
-    res = pd.DataFrame(out, columns=["source", "reservoir_id", "expected_af", "got_af", "match"])
-    (config.AUDIT / "reconcile.json").write_text(res.to_json(orient="records", indent=2))
+    if expected_totals is not None:
+        latest = stor.sort_values("datetime").groupby(["source", "reservoir_id"]).tail(1)
+        for (src, rid), exp in expected_totals.items():
+            hit = latest[(latest["source"] == src) & (latest["reservoir_id"] == rid)]
+            out.append((src, rid, None, exp, hit))
+        name = "reconcile-adhoc.json"
+    else:
+        anchors = load_anchors(sources) if anchors is None else anchors
+        for a in anchors.itertuples(index=False):
+            hit = stor[(stor["source"] == a.source) & (stor["reservoir_id"] == a.reservoir_id)
+                       & (stor["datetime"] == pd.Timestamp(a.date))]
+            out.append((a.source, a.reservoir_id, a.date, float(a.expected_af), hit,
+                        a.reference_url))
+        name = RECONCILE_JSON
+    rows = []
+    for src, rid, date, exp, hit, *ref in out:
+        got = float(hit["value"].iloc[0]) if len(hit) else None
+        rows.append({"source": src, "reservoir_id": rid, "date": date, "expected_af": exp,
+                     "got_af": got,
+                     "got_date": f"{hit['datetime'].iloc[0]:%Y-%m-%d}" if len(hit) else None,
+                     "diff_pct": round(100 * (got - exp) / exp, 3) + 0.0 if got is not None and exp else None,
+                     "match": got is not None and abs(got - exp) <= _tolerance(exp),
+                     "reference_url": ref[0] if ref else None})
+    res = pd.DataFrame(rows, columns=RECONCILE_COLUMNS)
+    config.AUDIT.mkdir(parents=True, exist_ok=True)
+    records = res.astype(object).where(res.notna(), None).to_dict(orient="records")
+    (config.AUDIT / name).write_text(json.dumps(records, indent=2) + "\n")
     return res
 
 
