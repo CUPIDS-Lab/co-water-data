@@ -1,0 +1,88 @@
+# Non-secret configuration for the structures pipeline (issue #97).
+# Edited by hand; read by dwr_structures.config.load_sources_config().
+# Secrets (the optional CDSS API key) come from $CDSS_API_KEY or a git-ignored
+# dwr_api.json and travel in the Token header, never here and never in a URL.
+#
+# Verified live on 2026-12-09 (see docs/survey-notes.md): endpoint names, the
+# fields= lists, the division / waterDistrict / comma-separated wdid filters,
+# PageCount paging, the dataMeasDate filters, and 404 = zero records.
+
+base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
+license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+# Default page 50,000 rows (the API maximum is 500,000). A division larger than one
+# page is read page by page with pageIndex.
+page_size: 50000
+# WDIDs per request on the per-structure endpoints (comma-separated wdid=). 50 keeps
+# the URL short; a batch of 130 drew HTTP 500 during the survey.
+wdid_batch: 50
+# Telemetry station abbreviations per request (comma-separated abbrev=).
+abbrev_batch: 50
+
+endpoints:
+  # The structures master list, statewide, one request (or more pages) per division.
+  # Fields are requested by name (issue #93): associatedContacts and the PLSS legal
+  # location (pm, township, range, section, q10/q40/q160, coordsns/coordsew) are
+  # never downloaded. structureName, associatedAkas, utmX/utmY are kept for ditches,
+  # canals, tunnels and reservoirs and blanked on well rows by clean.py.
+  structures:
+    path: structures
+    partition: division
+    fields: [wdid, structureName, associatedAkas, ciuCode, structureType, waterSource, gnisId,
+             streamMile, associatedCaseNumbers, associatedPermits, associatedMeters, porStart,
+             porEnd, division, waterDistrict, subdistrict, county, designatedBasinName,
+             managementDistrictName, utmX, utmY, latdecdeg, longdecdeg, locationAccuracy,
+             modified]
+
+  # Water classes (the SOURCE / FROM / USE / TYPE / GROUP / TO codes) of the WDIDs in
+  # scope. Names of the from / to / group structures are not requested: they can be
+  # wells named for their owner, and they join back to structures.csv by WDID.
+  waterclasses:
+    path: structures/divrec/waterclasses
+    partition: wdid
+    fields: [wdid, waterclassNum, wcIdentifier, divrectype, sourceCode, sourceDescr, fromWdid,
+             fromWdidAcctId, useCode, useDescr, typeCode, typeDescr, groupWdid, toWdid,
+             toWdidAcctId, availableTimesteps, porStart, porEnd, ciuCode, structureType,
+             division, waterDistrict, modified]
+
+  # Diversion records. Annual and monthly volumes are acre-feet; daily values are
+  # cubic feet per second.
+  divrecyear:
+    path: structures/divrec/divrecyear
+    partition: wdid
+    fields: &divrec [wdid, waterClassNum, wcIdentifier, measInterval, measCount, dataMeasDate,
+                     dataValue, measUnits, obsCode, approvalStatus, modified]
+  divrecmonth:
+    path: structures/divrec/divrecmonth
+    partition: wdid
+    fields: *divrec
+    date_format: "%m/%Y"
+  divrecday:
+    path: structures/divrec/divrecday
+    partition: wdid
+    fields: [wdid, waterClassNum, wcIdentifier, measInterval, dataMeasDate, dataValue,
+             measUnits, obsCode, approvalStatus, modified]
+    date_format: "%m/%d/%Y"
+
+  # Telemetry discharge (DISCHRG, daily mean cfs) at the conveyance stations, for the
+  # cross-check against the monthly diversion totals.
+  telemetryday:
+    path: telemetrystations/telemetrytimeseriesday
+    partition: abbrev
+    parameter: DISCHRG
+    fields: [abbrev, parameter, measDate, measValue, measUnit, flagA, flagB, measCount, modified]
+    date_format: "%m/%d/%Y"
+
+  # The station list the conveyance seed is built from (scripts/build_conveyance_seed.py).
+  telemetrystation:
+    path: telemetrystations/telemetrystation
+    partition: none
+    fields: [abbrev, wdid, stationName, stationType, structureType, dataSourceAbbrev,
+             division, waterDistrict, county, waterSource, stationStatus, usgsStationId,
+             stationPorStart, stationPorEnd]
+
+# What a run pulls without a CDSS key. The anonymous limit is 1,000 calls and 600,000
+# rows a day; the statewide structures list alone is about 211,000 rows and the full
+# monthly history of the conveyance list about 300,000, so an anonymous run keeps the
+# monthly records to the last N water years and skips the telemetry cross-check.
+anonymous:
+  monthly_water_years: 10

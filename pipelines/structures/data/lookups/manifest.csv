@@ -1,0 +1,2 @@
+table,source_url,retrieved_at,rows,raw_sha256,csv_sha256
+conveyances,"https://dwr.state.co.us/Rest/GET/api/v2/telemetrystations/telemetrystation/?format=json&fields=abbrev,wdid,stationName,stationType,structureType,dataSourceAbbrev,division,waterDistrict,county,waterSource,stationStatus,usgsStationId,stationPorStart,stationPorEnd&pageSize=50000",2026-12-09T14:14:16Z,674,d089cc6c00bffd0158dc29228d337233e0dae639bbacd95a96a9cab5cd2b9ef8,d6c711ca8d41a1c23a155e0e0aff3f9cc0717474955a5dd2b1be069ce5973739
