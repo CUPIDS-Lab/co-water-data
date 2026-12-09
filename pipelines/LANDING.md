@@ -60,7 +60,9 @@ add `disclaimer.TEXT` as a second `dsDescription` value in `dataset.json`, and c
 **Records that name people (well permits, wells, structures, water rights, dam safety)?**
 Publish person-free columns only (#93, `docs/governance/GOVERNANCE.md` §Personal information
 in public agency records). Request columns explicitly (`fields=` on DWR REST, `$select=` on
-Socrata) so owner and contact columns never reach `data/original/`; keep `structureName` only
+Socrata) so owner and contact columns never reach `data/original/`; keep authoritative ID numbers
+(WDIDs, permit and receipt numbers, well, parcel and site IDs) as the agency publishes them,
+not dropped or hashed; keep `structureName` only
 for non-well structures; round well coordinates to 0.01° and publish `coord_precision_deg`;
 and add the offline test that rule 6 there describes. Never put an unredacted raw file under
 `pipelines/<name>/data/`. Use `co_pipeline_core.personal_info` (#115) rather than writing your
