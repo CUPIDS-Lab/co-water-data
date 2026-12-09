@@ -36,7 +36,7 @@ TABLES: dict[str, dict] = {
         "key": ["wdid"],
     },
     "water_classes": {
-        "columns": ["wdid", "waterClassNum", "wcIdentifier", "divrectype", "sourceCode",
+        "columns": ["wdid", "wdidAcctId", "waterClassNum", "wcIdentifier", "divrectype", "sourceCode",
                     "sourceDescr", "fromWdid", "fromWdidAcctId", "useCode", "useDescr",
                     "typeCode", "typeDescr", "groupWdid", "toWdid", "toWdidAcctId",
                     "availableTimesteps", "porStart", "porEnd", "ciuCode", "structureType",
@@ -82,8 +82,8 @@ ENDPOINT_TABLE = {
 REQUIRED = ["structures", "water_classes", "water_class_codes", "diversions_annual",
             "diversions_monthly"]
 
-INT_COLUMNS = {"division", "waterDistrict", "waterClassNum", "fromWdidAcctId", "toWdidAcctId",
-               "measCount", "water_classes", "telemetry_days", "days_in_month"}
+INT_COLUMNS = {"division", "waterDistrict", "waterClassNum", "wdidAcctId", "fromWdidAcctId",
+               "toWdidAcctId", "measCount", "water_classes", "telemetry_days", "days_in_month"}
 FLOAT_COLUMNS = {"streamMile", "latitude", "longitude", "coord_precision_deg", "utmX", "utmY",
                  "dataValue", "measValue", "divrec_af", "telemetry_af", "diff_af", "diff_pct"}
 #: Codes that carry leading zeros: always text.
