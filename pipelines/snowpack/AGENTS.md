@@ -79,7 +79,7 @@ Both parsers are fixture-tested against **real** (trimmed) AWDB responses (`test
 
 ## Relationship to #44 (CO DWR/CDSS climate stations)
 
-Issue #11 lists "CO DWR/CDSS climate stations" as a snowpack source; **#44 owns that domain** (it serves `SnowSWE`/`SnowDepth` across 12k+ CDSS climate stations) and asks #11 to focus on **NRCS SNOTEL** with a SNOTEL↔CDSS crosswalk. This pipeline does exactly that. When both are used together, build the explicit site crosswalk (by name/proximity, as `colocated_pairs` does) and do **not** treat CDSS `SnowSWE` and NRCS `WTEQ` for the same physical site as independent — same discipline as the streamflow USGS↔DWR overlap. See `concepts.yaml:crosswalks`.
+Issue #11 lists "CO DWR/CDSS climate stations" as a snowpack source; **#44 owns that domain** (it serves `SnowSWE`/`SnowDepth` across 12k+ CDSS climate stations) and asks #11 to focus on **NRCS SNOTEL** with a SNOTEL↔CDSS crosswalk. This pipeline does exactly that. The explicit site crosswalk now exists (#80): `../climate-stations/data/lookups/snotel_crosswalk.csv` maps every CDSS NRCS station to its AWDB triplet (194 of this seed's 199 stations appear in CDSS). Do **not** treat CDSS `SnowSWE` and NRCS `WTEQ` for the same physical site as independent — same discipline as the streamflow USGS↔DWR overlap. CDSS SNOTEL SWE on date *d* is this pipeline's value for *d − 1*. Prefer this pipeline's series for SWE/depth. See `concepts.yaml:crosswalks` and the climate-stations README (*Which SWE series to use*).
 
 ## Out-of-scope uses
 
