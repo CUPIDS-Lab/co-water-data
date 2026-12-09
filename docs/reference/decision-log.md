@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Retire the GitHub wiki; the repository is the only documentation front door (#88)
+
+- **Context:** the live wiki still linked to `co-environmental-data` and to pre-#68 audit paths, its Pipelines page listed streamflow and snowpack as "planned", and its seeds pointed to `ROADMAP.md`/`NEXT-STEPS.md`, which #90 retired. It had been resynced by hand three times since June and drifted each time. The wiki is a separate git repository that the session tooling, fine-grained tokens and the Actions default token cannot push. Students will land on it (#77).
+- **Decision:** option (b) in #88: retire the wiki. Delete `.github/wiki-seeds/`, drop the wiki from the pipeline registration checklist (`pipelines/LANDING.md`) and from `PROJECT-MANAGEMENT.md`, `ACCESS.md`, `ROLES.md` and `CODE_OF_CONDUCT.md`. A maintainer turns the wiki off under Settings -> Features (or replaces its pages with a pointer to the README) — something only a repo admin can do.
+- **Why:** everything the wiki said already lives in `README.md`, `docs/` and the issues, where PRs and CI keep it current. A second copy that no automation can update adds a place for students to read stale paths, and nothing it offered needs a wiki.
+- **Consequences:** one fewer file to touch when landing a pipeline. Narrative and how-to material goes in `docs/`. If a wiki is ever wanted again, generate its pages from repo docs in CI with a classic-PAT secret rather than seeding them by hand.
+
 ## 2026-12-09 — Plans live in GitHub issues, not Markdown; retire ROADMAP and NEXT-STEPS (#90; supersedes the 2026-06-18 Track-mode entry)
 
 - **Context:** since 2026-06-18 the plan lived in `docs/planning/ROADMAP.md` (the source of truth) and `NEXT-STEPS.md` (a memo), and `.github/seed-github.sh` projected the checklist onto issues. In practice work was filed, discussed and closed on issues, so the two copies drifted: the roadmap listed closed work as open and missed #74–#104. Re-running the script would have overwritten issue bodies from the stale file. The PI's standing preference is that roadmaps and next steps live as issues, and that action items in `docs/`, `audits/` and `context/` become trackable issues.

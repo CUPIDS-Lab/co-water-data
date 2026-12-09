@@ -28,7 +28,7 @@ Someone has to translate between the technical view and the subject-matter view,
 | Community — publishers | CUPIDS Lab · CEJ | Release and steward the catalog, the liberated datasets, and (later) the corpus for the beneficiaries. |
 | Community — consumers | Environmental journalists; researchers studying data-driven reporting; the Colorado public | Use the data and outputs; their needs shape scope (the catalog exists to be cited; the corpus exists to be queried). |
 | Community — connectors | CEJ (Ted Scripps Fellows, Water Desk); CU Libraries | Link the project to journalists, outlets, and the licensed news databases. |
-| Community — communicators | CUPIDS Lab · CEJ | Make the project and its findings findable and understandable (README, wiki, planned Datasette/Quarto site). |
+| Community — communicators | CUPIDS Lab · CEJ | Make the project and its findings findable and understandable (README, `docs/`, planned Datasette/Quarto site). |
 | Auxiliary — infrastructure | CU Research Computing (Alpine); Cloudflare R2; GitHub Actions | Hosting, compute, object storage for raw HTML + archived snapshots, backups, and access controls. |
 | Auxiliary — statistics | Brian Keegan (methodology owner) | Sampling frame, inter-coder reliability (Krippendorff's α), detector precision/recall, guards against overfitting. |
 | Auxiliary — legal | CU Libraries; CU Office of University Counsel (to be consulted) | Licensed-database terms of service, copyright/fair-use (TDM) posture, journalist-privacy review before corpus ingest. |
