@@ -14,7 +14,7 @@ What the DWR REST groundwater endpoints return, established with light probing. 
 ## `groundwater/waterlevels/wellmeasurements`
 
 - **Only `wellId` or `modified` can filter it** (`division` is rejected), and **`min-modified` must be within the last two years** (`01/01/2020` → "must be within the last two years for this search").
-- Rows modified since 2024-12-19: about 53,000 (3,549 pages of 15), so the monthly window is two 50,000-row pages.
+- Rows modified since 2024-12-19: about 53,000. The response time depends on the window, not the page size: the two-year window, asked 10 or 1,000 rows at a time, often didn't return within two minutes (once, 10,000 rows of three columns came back in 31 s), while a 30-day window (`min-modified` + `max-modified`, 686 rows for November 2026) returned in 2 s. The monthly run therefore asks 25 windows of 30 days.
 - Full history therefore costs one request per well: about 23,000 requests, beyond the anonymous 1,000 a day.
 - `measurementDate` comes with a local offset (`1983-05-26T00:00:00-06:00`); the parser keeps the local date.
 
@@ -28,4 +28,4 @@ What the DWR REST groundwater endpoints return, established with light probing. 
 
 ## Anonymous limits
 
-1,000 calls and 600,000 rows a day per IP, shared with every other process on that IP; 403 `"Error: Exceeded Daily Data Limit"` when hit. A large page (division 1 wells is 12 MB of JSON) can take minutes to arrive.
+1,000 calls and 600,000 rows a day per IP, shared with every other process on that IP; 403 `"Error: Exceeded Daily Data Limit"` when hit. A large page (division 1 wells is 12 MB of JSON) can take minutes to arrive. A 50,000-row two-year `wellmeasurements` page did not arrive within 25 minutes.

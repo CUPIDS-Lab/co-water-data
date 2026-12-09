@@ -17,7 +17,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 | Mode | Fetches | Calls | Key |
 |---|---|---|---|
 | `demo` | nothing (fixtures) | 0 | no |
-| `live` (monthly CI) | wells and log wells per division; levels and picks modified in the last `recent_days` (720) | about 20 | no |
+| `live` (monthly CI) | wells and log wells per division; levels and picks modified in the last `recent_days` (720), one 30-day `min-modified`/`max-modified` window at a time | about 65 | no |
 | `history` | `live` + every well's full level history and every picked log well's picks (one request each) | about 29,000 | yes |
 
 `wellmeasurements` and `geoplogpicks` accept only `wellId` or a `modified` window within two years, which is why the monthly run can't hold the full record. `history` is resumable (`--no-fresh --vintage <date>`) because pages already on disk are skipped; `--network-only` limits it to the ~1,800 monitoring-network wells, `--wells 1,2,3` to a sample.
@@ -45,7 +45,8 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 ## Limits
 
 - The anonymous limit (1,000 calls a day per IP, shared) rules out `history` without a key.
-- Division 1's wells page is about 12 MB of JSON and DWR can take minutes to serve the 50,000-row measurement pages; `REQUEST_TIMEOUT` is 300 s.
+- Division 1's wells page is about 12 MB of JSON. DWR answers a modified-date query in time that grows with the window, not the page: on 2026-12-09 a 30-day window returned in seconds while the two-year window did not return within 25 minutes, even 10 rows at a time. Hence `window_days: 30` in `sources.yaml`, and 10,000-row measurement pages (`page_sizes`).
+- A failed request is recorded in `data/audit/fetch_errors.json` and the run still publishes what it got, but exits **2** (partial), so the monthly CI fails rather than shipping an empty table silently.
 - The USGS cross-walk (fetching USGS groundwater levels for `usgsSiteId` wells) is not built here.
 
 ## References

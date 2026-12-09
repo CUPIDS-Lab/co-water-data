@@ -109,7 +109,7 @@ def url(table: str, params: dict, *, page_index: int = 1, page_size: int | None 
     """A DWR REST URL with the table's person-free ``fields=``. No API key in the URL:
     the shared session sends it in the ``Token`` header."""
     cfg = config.load_sources_config()
-    q = {"format": "json", **params, "pageSize": page_size or cfg["page_size"],
+    q = {"format": "json", **params, "pageSize": page_size or cfg.get("page_sizes", {}).get(table, cfg["page_size"]),
          "pageIndex": page_index,
          "fields": ",".join(personal_info.check_fields(FIELDS[table]))}
     return f"{cfg['base_url'].rstrip('/')}/{cfg['endpoints'][table]}?{urlencode(q)}"
@@ -122,18 +122,42 @@ def recent_since(today: _dt.date | None = None) -> str:
     return (today - _dt.timedelta(days=days)).strftime("%m/%d/%Y")
 
 
+def _mdy(text: str) -> _dt.date:
+    month, day, year = (int(x) for x in text.split("/"))
+    return _dt.date(year, month, day)
+
+
+def modified_windows(since: str, today: _dt.date | None = None) -> list[tuple[str, str]]:
+    """``since`` → today in ``window_days`` steps, as (min-modified, max-modified).
+
+    DWR answers a one-month window in seconds but a two-year one in minutes or not
+    at all (checked 2026-12-09), so the monthly pull asks one window at a time.
+    Adjacent windows share their boundary day; ``clean`` keeps one row per key."""
+    step = _dt.timedelta(days=config.load_sources_config()["window_days"])
+    start = _mdy(since)
+    end = (today or _dt.datetime.now(_dt.UTC).date()) + _dt.timedelta(days=1)
+    out = []
+    while start < end:
+        stop = min(start + step, end)
+        out.append((start.strftime("%m/%d/%Y"), stop.strftime("%m/%d/%Y")))
+        start = stop
+    return out
+
+
 def discover(vintage: str, *, divisions: list[int] | None = None,
-             since: str | None = None) -> list[Artifact]:
+             since: str | None = None, today: _dt.date | None = None) -> list[Artifact]:
     """The monthly set: wells and log wells per division, plus levels and picks
-    modified since ``since``. Cheap: builds requests, no I/O."""
+    modified since ``since``, one window at a time. Cheap: builds requests, no I/O."""
     cfg = config.load_sources_config()
-    since = since or recent_since()
+    since = since or recent_since(today)
     arts = []
     for table in ("wells", "log_wells"):
         for div in divisions or cfg["divisions"]:
             arts.append(Artifact(table, vintage, {"division": div}, f"div{div}"))
-    for table in ("levels", "picks"):
-        arts.append(Artifact(table, vintage, {"min-modified": since}, "recent"))
+    for lo, hi in modified_windows(since, today):
+        key = "mod" + _mdy(lo).strftime("%Y%m%d")
+        for table in ("levels", "picks"):
+            arts.append(Artifact(table, vintage, {"min-modified": lo, "max-modified": hi}, key))
     return arts
 
 

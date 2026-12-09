@@ -24,7 +24,7 @@ from pathlib import Path
 
 from groundwater import audit, clean, config, fetch, sources
 
-EX_OK, EX_EMPTY, EX_NO_RAW = 0, 1, 3
+EX_OK, EX_EMPTY, EX_PARTIAL, EX_NO_RAW = 0, 1, 2, 3
 
 FIXTURES = config.PROJECT_DIR / "tests" / "fixtures"
 #: fixture → (table, saved file name, the request it answered)
@@ -82,6 +82,7 @@ def run(*, mode: str = "demo", fresh: bool = True, vintage: str | None = None,
     if mode == "demo":
         seed_demo(vintage)
     else:
+        n_errors = len(_fetch_errors())
         saved = fetch.fetch_all(sources.discover(vintage), log=log)
         if mode == "history":
             well_ids = wells or _ids(vintage, "wells", network_only=network_only)
@@ -110,7 +111,15 @@ def run(*, mode: str = "demo", fresh: bool = True, vintage: str | None = None,
 
     log("[5/5] publish · summary-latest.md")
     publish(summary)
+    if mode != "demo" and (failed := len(_fetch_errors()) - n_errors):
+        log(f"✗ {failed} request(s) failed (data/audit/fetch_errors.json): the pull is partial")
+        return EX_PARTIAL
     return EX_OK
+
+
+def _fetch_errors() -> list:
+    path = config.AUDIT / "fetch_errors.json"
+    return json.loads(path.read_text()) if path.exists() else []
 
 
 def main(argv: list[str] | None = None) -> int:
