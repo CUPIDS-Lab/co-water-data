@@ -1,0 +1,171 @@
+{
+  "datasetVersion": {
+    "license": {
+      "name": "CC BY 4.0",
+      "uri": "http://creativecommons.org/licenses/by/4.0/"
+    },
+    "metadataBlocks": {
+      "citation": {
+        "displayName": "Citation Metadata",
+        "fields": [
+          {
+            "typeName": "title",
+            "typeClass": "primitive",
+            "multiple": false,
+            "value": "Colorado Groundwater Levels and Geophysical Logs (DWR), Person-Free"
+          },
+          {
+            "typeName": "alternativeURL",
+            "typeClass": "primitive",
+            "multiple": false,
+            "value": "https://github.com/CUPIDS-Lab/co-water-data"
+          },
+          {
+            "typeName": "author",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "authorName": {
+                  "typeName": "authorName",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Keegan, Brian"
+                },
+                "authorAffiliation": {
+                  "typeName": "authorAffiliation",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "CUPIDS Lab"
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "datasetContact",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "datasetContactName": {
+                  "typeName": "datasetContactName",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Keegan, Brian"
+                },
+                "datasetContactEmail": {
+                  "typeName": "datasetContactEmail",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "accounts@brianckeegan.com"
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "dsDescription",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Colorado Division of Water Resources (DWR) groundwater records from the DWR REST API: the water-level wells (about 23,000, groundwater/waterlevels/wells), their water-level measurements (wellmeasurements), the wells with geophysical logs (about 6,100, geophysicallogs/wells) and their aquifer picks (geoplogpicks). The monthly refresh holds every well and the measurements and picks modified in the last two years (DWR filters those endpoints only by well or by a modified date within two years); a key-holding history run adds each well's full record. Personal information is removed: well names, contacts, PLSS section and quarters, footage from section lines and the location-number string are never fetched. Wells on a DWR published monitoring network (publicationName set, about 1,800) keep full coordinate precision; every other well's latitude/longitude is rounded to 0.01 degree (about 1 km; coord_precision_deg = 0.01). receipt/permit, wdid and usgsSiteId are kept as join keys to well permits, water rights and USGS sites. Each extract carries provenance (request URL with its column list, retrieval time, SHA-256, license). Part of the Colorado Environmental Data Hub (CUPIDS Lab); implements issue #98; see the repository for the re-runnable pipeline."
+                }
+              },
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "State of Colorado data disclaimer, required verbatim by the State's Terms of Service (https://dwr.state.co.us/Tools/TermsOfUse.htm): The data presented here may have been modified, processed, or incorporated into other data, products, or analyses, and may differ from the original source data obtained from the State of Colorado. The State of Colorado has not verified the appropriateness or accuracy of the data's use for this purpose.\n\nTHE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.\n\nThe source data is subject to change as corrections, modifications, and updates are made. Use of the data is at one's own risk."
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "subject",
+            "typeClass": "controlledVocabulary",
+            "multiple": true,
+            "value": [
+              "Earth and Environmental Sciences"
+            ]
+          },
+          {
+            "typeName": "keyword",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Colorado"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "groundwater"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "water levels"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "monitoring wells"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "geophysical logs"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "aquifers"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Denver Basin"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "water rights"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

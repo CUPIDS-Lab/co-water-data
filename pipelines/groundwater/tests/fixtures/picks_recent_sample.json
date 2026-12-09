@@ -1,0 +1,108 @@
+{
+ "PageNumber": 1,
+ "PageCount": 30,
+ "ResultCount": 10,
+ "ResultDateTime": "2026-12-09T07:22:29.4292762-07:00",
+ "ResultList": [
+  {
+   "wellId": 1687,
+   "aquifer": "LARAMIE-FOX HILLS",
+   "gLogTopDepth": 537.0,
+   "gLogBaseDepth": 837.0,
+   "gLogTopElev": 4562,
+   "gLogBaseElev": 4262,
+   "gLogThickness": null,
+   "modified": "2025-08-18T14:39:00"
+  },
+  {
+   "wellId": 3155,
+   "aquifer": "UPPER ARAPAHOE",
+   "gLogTopDepth": 504.0,
+   "gLogBaseDepth": 679.0,
+   "gLogTopElev": 4842,
+   "gLogBaseElev": 4667,
+   "gLogThickness": 100,
+   "modified": "2025-12-17T15:56:00"
+  },
+  {
+   "wellId": 3563,
+   "aquifer": "DENVER",
+   "gLogTopDepth": null,
+   "gLogBaseDepth": 400.0,
+   "gLogTopElev": null,
+   "gLogBaseElev": 5065,
+   "gLogThickness": 68,
+   "modified": "2024-12-19T15:33:00"
+  },
+  {
+   "wellId": 3563,
+   "aquifer": "LOWER ARAPAHOE",
+   "gLogTopDepth": 720.0,
+   "gLogBaseDepth": 960.0,
+   "gLogTopElev": 4745,
+   "gLogBaseElev": 4505,
+   "gLogThickness": null,
+   "modified": "2024-12-19T15:34:00"
+  },
+  {
+   "wellId": 3563,
+   "aquifer": "UPPER ARAPAHOE",
+   "gLogTopDepth": 470.0,
+   "gLogBaseDepth": 660.0,
+   "gLogTopElev": 4995,
+   "gLogBaseElev": 4805,
+   "gLogThickness": 77,
+   "modified": "2024-12-19T15:34:00"
+  },
+  {
+   "wellId": 3564,
+   "aquifer": "DENVER",
+   "gLogTopDepth": null,
+   "gLogBaseDepth": 352.0,
+   "gLogTopElev": null,
+   "gLogBaseElev": 5128,
+   "gLogThickness": null,
+   "modified": "2024-12-19T15:32:00"
+  },
+  {
+   "wellId": 3564,
+   "aquifer": "UPPER ARAPAHOE",
+   "gLogTopDepth": 390.0,
+   "gLogBaseDepth": null,
+   "gLogTopElev": 5090,
+   "gLogBaseElev": null,
+   "gLogThickness": null,
+   "modified": "2024-12-19T15:32:00"
+  },
+  {
+   "wellId": 4937,
+   "aquifer": "LOWER DAWSON",
+   "gLogTopDepth": 248.0,
+   "gLogBaseDepth": null,
+   "gLogTopElev": 6122,
+   "gLogBaseElev": null,
+   "gLogThickness": null,
+   "modified": "2025-05-06T15:57:00"
+  },
+  {
+   "wellId": 4937,
+   "aquifer": "UPPER DAWSON",
+   "gLogTopDepth": null,
+   "gLogBaseDepth": 206.0,
+   "gLogTopElev": null,
+   "gLogBaseElev": 6164,
+   "gLogThickness": null,
+   "modified": "2025-05-06T15:55:00"
+  },
+  {
+   "wellId": 5252,
+   "aquifer": "ARAPAHOE",
+   "gLogTopDepth": null,
+   "gLogBaseDepth": null,
+   "gLogTopElev": null,
+   "gLogBaseElev": null,
+   "gLogThickness": 74,
+   "modified": "2025-06-18T13:50:00"
+  }
+ ]
+}

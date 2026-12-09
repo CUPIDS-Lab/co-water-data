@@ -39,7 +39,7 @@ DWR records are public, and anyone can look up a single well permit to see who o
 | Well permits | every `physical*` column: `physicalAddress`, `physicalCity`, `physicalStateOrProvince`, `physicalPostalCode` | Drop |
 | Well permits, any dataset that carries them | `parcelName`, `parcelId` | Drop. A parcel ID joins straight to county assessor ownership records. |
 | Well permits | `latitude`, `longitude` | Generalize (rule 3) |
-| Well permits, wells, structures (well rows) | `utmX`, `utmY`, `coordsNs`, `coordsNsDir`, `coordsEw`, `coordsEwDir` (footage from section lines), `section`, `q160`, `q40`, `q10` | Drop. Each one restores a precise location. |
+| Well permits, wells, geophysical logs, structures (well rows) | `utmX`, `utmY`, `coordsNs`, `coordsNsDir`, `coordsEw`, `coordsEwDir` (footage from section lines; the water-level wells spell them `coordinatesNs`, `coordinatesNsDir`, `coordinatesEw`, `coordinatesEwDir`), `section`, `q160`, `q40`, `q10`, `locationNumber` / `locnum` (the Bureau of Reclamation location string, which encodes the section and quarters) | Drop. Each one restores a precise location. |
 | Wells, water levels, geophysical logs | `wellName`, `contact` | Drop. `wellName` is often the owner's surname. |
 | Structures | `associatedContacts` | Drop |
 | Structures, water rights | `structureName`, `waterRightName` | Keep when `structureType` is not a well (ditch, canal, reservoir, pipeline, spring, and so on). Drop when it is a well or blank. |
