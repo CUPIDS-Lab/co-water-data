@@ -26,7 +26,9 @@ from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLANNING = REPO_ROOT / "docs" / "planning"
-VINTAGE_RE = re.compile(r"^colorado_environmental_data_sources\.(\d{4}-\d{2}-\d{2})\.json$")
+# colorado_environmental_data_sources.<YYYY-MM-DD>.json, or <YYYY-MM-DD>.<n>.json (n >= 2)
+# for the n-th vintage compiled on the same day (#84). Compare (date, n), never names.
+VINTAGE_RE = re.compile(r"^colorado_environmental_data_sources\.(\d{4}-\d{2}-\d{2})(?:\.([2-9]|[1-9]\d+))?\.json$")
 
 # Hosts that many unrelated publishers share. A source may claim them only
 # with a path ("epa.gov/aqs"), never as a bare host. The last group came from the
@@ -46,12 +48,25 @@ UMBRELLA_HOSTS = frozenset({
 })
 
 
+def vintage_of(path: Path) -> str | None:
+    """The vintage label in a catalog file name ("2026-12-09" or "2026-12-09.2"), else None."""
+    m = VINTAGE_RE.match(Path(path).name)
+    if not m:
+        return None
+    return m.group(1) + (f".{m.group(2)}" if m.group(2) else "")
+
+
+def _vintage_key(label: str) -> tuple[str, int]:
+    date, _, n = label.partition(".")
+    return date, int(n or 1)
+
+
 def latest_catalog_path(planning_dir: Path = PLANNING) -> Path:
     """Return the newest dated catalog vintage in ``docs/planning/``."""
     dated = sorted(
-        (m.group(1), p)
+        (_vintage_key(label), p)
         for p in planning_dir.iterdir()
-        if (m := VINTAGE_RE.match(p.name))
+        if (label := vintage_of(p))
     )
     if not dated:
         raise FileNotFoundError(f"no dated catalog vintage in {planning_dir}")
