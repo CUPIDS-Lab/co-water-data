@@ -13,6 +13,8 @@ This dataset can be archived in a [Dataverse](https://dataverse.org) repository 
 
 The raw JSON pages in `data/original/` are not uploaded; the CSVs carry the same content.
 
+**Hourly values (#153) are not part of this dataset.** `data/processed/telemetry_hourly/` holds one CSV per water year: about 23 GB for the full record, each file under Harvard Dataverse's 2.5 GiB per-file limit. The script skips that folder. Deposit the hourly files as their own dataset, by hand for now: upload each `wy<YYYY>.csv` and `telemetry_hourly/provenance.csv`, plus this pipeline's `README.md` and data dictionary. Add each water year as a new version once it is published; a year's file does not change after its water year ends.
+
 ## Configure the target
 
 1. **Get an API token** on `https://dataverse.harvard.edu` (account menu → API Token); pass it via `DATAVERSE_API_TOKEN`, never commit it.

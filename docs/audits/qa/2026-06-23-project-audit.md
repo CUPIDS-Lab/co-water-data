@@ -14,9 +14,9 @@ author: "Claude (Opus 4.8 · claude-opus-4-8)"
 generated_by: "Claude Code session (3 read-only audit agents, reconciled against origin/main)"
 basis: "Successor to audits/qa/2026-06-22-qa-audit.md, run after streamflow/snowpack/climate-stations landed."
 related:
-  - audits/qa/2026-06-22-qa-audit.md
-  - audits/after-action/2026-06-23-pipeline-deployments-aar.md
-  - audits/revision-plans/2026-06-23-project-revision-plan.md
+  - docs/audits/qa/2026-06-22-qa-audit.md
+  - docs/audits/after-action/2026-06-23-pipeline-deployments-aar.md
+  - docs/audits/revision-plans/2026-06-23-project-revision-plan.md
 tags: [audit, accuracy, utilization, project-management, cupids]
 ---
 

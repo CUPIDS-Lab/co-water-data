@@ -14,8 +14,8 @@ author: "Claude (Opus 4.8 · claude-opus-4-8)"
 generated_by: "Claude Code session"
 basis: "Extends audits/qa/2026-06-22-qa-audit.md (reservoir) to the three pipelines that landed since; applies the L4 bulletproofing / data-quality / accessibility checklists per pipeline. Closes #56."
 related:
-  - audits/qa/2026-06-22-qa-audit.md
-  - audits/qa/2026-06-23-project-audit.md
+  - docs/audits/qa/2026-06-22-qa-audit.md
+  - docs/audits/qa/2026-06-23-project-audit.md
   - data-bulletproofing-checklist.md
   - data-quality-checklist.md
   - accessibility-checklist.md

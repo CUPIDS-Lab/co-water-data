@@ -41,7 +41,7 @@ Structures are a mixed dataset. Following [GOVERNANCE.md §Personal information 
 ```bash
 cd pipelines/structures
 uv sync --extra dev
-uv run pytest -q                                              # 34 tests, offline
+uv run pytest -q                                              # 35 tests, offline
 uv run python -m dwr_structures.pipeline --mode demo --fresh  # offline smoke run on the fixtures
 uv run python -m dwr_structures.pipeline --mode live --fresh  # statewide structures + the conveyance seed's records
 uv run python -m dwr_structures.pipeline --mode live --water-districts 6   # one district (a light test)

@@ -14,7 +14,7 @@ author: "Claude (Opus 4.8 · claude-opus-4-8)"
 generated_by: "Claude Code session"
 basis: "First real-world build of the skill — ~14 PRs scaffolding and hardening the reservoir-storage pipeline (3 live API sources, full-history retrieval, dedup, publish-to-CSV)."
 related:
-  - audits/after-action/2026-06-18-data-project-aar.md
+  - docs/audits/after-action/2026-06-18-data-project-aar.md
 tags: [retrospective, aar, data-liberation, cupids]
 ---
 

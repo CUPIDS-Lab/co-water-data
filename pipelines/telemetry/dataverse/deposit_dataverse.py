@@ -22,6 +22,8 @@ from co_pipeline_core import dataverse
 
 KIT = dataverse.Kit(
     kit_dir=Path(__file__).resolve().parent,
+    # the hourly values (about 23 GB, #153) are deposited as their own dataset (DEPOSIT.md)
+    exclude=("telemetry_hourly",),
 )
 
 if __name__ == "__main__":

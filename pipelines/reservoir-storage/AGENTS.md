@@ -46,7 +46,7 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 | `src/reservoir/fetch.py` | Idempotent downloader (requests-cache + tenacity); RISE pagination; throttled progress reporting; writes `data/original/`. |
 | `src/reservoir/parsers/*.py` | Per-source response → tidy long (`dwr_cdss`, `reclamation_rise`, `northern_water`). |
 | `src/reservoir/clean.py` | Orchestrator: ingest all → concat → screen → validate → write CSV + provenance. |
-| `src/reservoir/screen.py` | Plausibility screen: removes impossible values before the CSV is written; lists them in `data/audit/screened_out.csv` (#40). |
+| `src/reservoir/screen.py` | Plausibility screen: removes impossible values before the CSV is written; lists them in `data/audit/screened_out.csv` (#40); reclassifies CDSS stage reported under `ELEV` as `gage_height_ft` (#133). |
 | `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile` (dated anchors), `coverage_gaps`. |
 | `scripts/build_reservoir_capacities.py` | Builds `data/lookups/reservoir_capacities.csv` (each reservoir's dam capacity, from CO DWR Dam Safety + the National Inventory of Dams) for the capacity screen (#134). |
 | `scripts/build_reconcile_anchors.py` | Builds `data/lookups/reconcile_anchors.csv` from Reclamation's published storage (#38). |
@@ -102,8 +102,13 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   31-day rolling median, or 1,000 ft from the series median) are removed from the CSV
   and listed with their rule in `data/audit/screened_out.csv`
   (counts in `screen_summary.json` and `summary-latest.md`). Many CDSS stations report
-  a **gage height** under `ELEV`; those values fall below 3,000 ft and are screened out,
-  so `elevation_ft` always means feet above sea level. See the decision log (2026-12-09).
+  a **gage height** (stage on a local datum) under `ELEV`. Those periods are
+  **reclassified, not removed** (#133): a DWR `ELEV` value below 3,000 ft in -500 to
+  1,000 ft, in a run of at least 30 such days that are not all one value, is published
+  as `gage_height_ft` (concept `reservoir.gage_height_ft`); a stage more than 100 ft
+  off its rolling median or 300 ft off its series' median stage is screened. So
+  `elevation_ft` always means feet above sea level, and `gage_height_ft` values are
+  **never comparable across reservoirs**. See the decision log (2026-12-09).
   Storage is also screened against **each reservoir's capacity** (#134): values more
   than 10% above `capacity_af` in `data/lookups/reservoir_capacities.csv` (NID maximum
   storage, flood pool included) and storage on a day whose elevation was screened as a
@@ -129,7 +134,7 @@ All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,nor
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
 schema + composite-key uniqueness, the enumeration helpers and the DWR reference-name join (#122)
-(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`). 58 tests; the suite runs offline with no network.
+(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`), and the gage-height reclassification (`test_gage_height.py`). 64 tests; the suite runs offline with no network.
 
 ## Known limitations
 
@@ -178,7 +183,7 @@ that. (Open data ≠ information justice.)
 
 ## References
 
-- `context/source-inventory.md` (Hub) — Theme 1 Water source catalogue.
+- `docs/context/source-inventory.md` (Hub) — Theme 1 Water source catalogue.
 - CO DWR/CDSS REST API: https://dwr.state.co.us/rest/get/help
 - USBR RISE API: https://data.usbr.gov/rise/api
 - Northern Water open data: https://data-nw.opendata.arcgis.com

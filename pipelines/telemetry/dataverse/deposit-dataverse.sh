@@ -20,6 +20,9 @@ DV_UPLOADS=(
   "docs Documentation documentation 0"
   "data/lookups Documentation data/lookups 0"
 )
+# the hourly values (about 23 GB, #153) are deposited as their own dataset (DEPOSIT.md)
+# shellcheck disable=SC2034  # read by dv_main
+DV_EXCLUDE=(telemetry_hourly)
 # shellcheck source-path=SCRIPTDIR source=../../_core/scripts/dataverse-deposit.sh
 source "$DV_KIT_DIR/../../_core/scripts/dataverse-deposit.sh"
 dv_main "$@"

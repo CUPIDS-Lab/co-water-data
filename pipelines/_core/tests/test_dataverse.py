@@ -194,6 +194,10 @@ def test_collect_files_keeps_subfolders_and_rejects_name_collisions(tmp_path):
     kit = make_pipeline(tmp_path)
     assert {f.key for f in dv.collect_files(kit)} == EXPECTED_KEYS
     assert all(f.restrict == (f.category == "Data") for f in dv.collect_files(kit, restrict_data=True))
+    (tmp_path / "data/processed/hourly").mkdir()
+    (tmp_path / "data/processed/hourly/wy2026.csv").write_text("x\n")
+    excluding = dv.Kit(kit_dir=kit.kit_dir, exclude=("hourly",))
+    assert {f.key for f in dv.collect_files(excluding)} == EXPECTED_KEYS
     (tmp_path / "docs/README.md").write_text("# clash with the root README\n")
     with pytest.raises(ValueError, match="documentation/README.md"):
         dv.collect_files(kit)

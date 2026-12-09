@@ -2,7 +2,8 @@
 # Shared curl twin of co_pipeline_core.dataverse (#200): one Dataverse dataset (one DOI)
 # per pipeline, a new draft version per deposit. Each pipeline's
 # dataverse/deposit-dataverse.sh sets DV_KIT_DIR (its own folder, holding dataset.json and
-# persistent-id.txt) and DV_UPLOADS, sources this file, and calls `dv_main "$@"`.
+# persistent-id.txt) and DV_UPLOADS (and optionally DV_EXCLUDE, sub-folder names never
+# deposited), sources this file, and calls `dv_main "$@"`.
 # Keep the two implementations in step.
 #
 #   (no flag)     add a new draft version to the dataset in dataverse/persistent-id.txt
@@ -61,10 +62,14 @@ dv_checksum() {
   esac
 }
 
-dv_skip() {  # build/cache junk and dotfiles are never deposited
+dv_skip() {  # build/cache junk, dotfiles and DV_EXCLUDE sub-folders are never deposited
+  local x
   case "/$1" in
     */.*|*.pyc|*.pyo|*/__pycache__/*) return 0 ;;  # */.* also covers .ipynb_checkpoints/
   esac
+  for x in ${DV_EXCLUDE[@]+"${DV_EXCLUDE[@]}"}; do
+    case "/$1" in */"$x"/*) return 0 ;; esac
+  done
   return 1
 }
 

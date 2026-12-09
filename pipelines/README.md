@@ -8,70 +8,9 @@ New to the terms? WDID, SWE, cfs, CDSS and the rest are spelled out in the [glos
 
 Every pipeline and the agency it reads from. Solid arrows are downloads; dotted arrows are lookups (a pipeline translating codes such as water-division numbers through the shared reference tables).
 
-```mermaid
-flowchart LR
-  subgraph Sources["Public agency sources"]
-    DWR["CO Division of Water Resources<br/>(CDSS web services)"]
-    SOC["data.colorado.gov<br/>(state open-data portal)"]
-    GIS["CDSS GIS downloads"]
-    USGS["U.S. Geological Survey<br/>Water Data API"]
-    NRCS["NRCS snow survey<br/>(AWDB)"]
-    USBR["U.S. Bureau of Reclamation<br/>(RISE)"]
-  end
+![Diagram of every pipeline and its sources. USGS feeds streamflow; NRCS feeds snowpack; Reclamation RISE feeds reservoir-storage; data.colorado.gov feeds water-supply-indices, well-permits and dam-safety; CDSS GIS downloads feed irrigated-lands; the Colorado Division of Water Resources feeds most pipelines and dwr-reference, whose lookup tables serve the water supply, weather and water governance groups. All pipelines produce tidy CSV tables with provenance and audits, bound for Harvard Dataverse (planned).](../docs/diagrams/pipelines.svg)
 
-  subgraph Supply["Water supply"]
-    SF[streamflow]
-    SN[snowpack]
-    RS[reservoir-storage]
-    TE[telemetry]
-    GW[groundwater]
-    WSI[water-supply-indices]
-  end
-
-  subgraph Weather["Weather"]
-    CS[climate-stations]
-  end
-
-  subgraph Rights["Water governance"]
-    WR[water-rights]
-    AC[admin-calls]
-    ST[structures]
-    WP[well-permits]
-    DS[dam-safety]
-    IL[irrigated-lands]
-  end
-
-  REF["dwr-reference<br/>(divisions, districts, flags, codes)"]
-
-  USGS --> SF
-  DWR --> SF
-  NRCS --> SN
-  DWR --> RS
-  USBR --> RS
-  DWR --> CS
-  DWR --> TE
-  DWR --> GW
-  SOC --> WSI
-  DWR --> WR
-  DWR --> AC
-  DWR --> ST
-  DWR --> WP
-  SOC --> WP
-  DWR --> DS
-  SOC --> DS
-  GIS --> IL
-  DWR --> IL
-  DWR --> REF
-
-  REF -.-> Supply
-  REF -.-> Weather
-  REF -.-> Rights
-
-  Supply --> OUT[("Tidy CSV tables<br/>+ provenance + audit")]
-  Weather --> OUT
-  Rights --> OUT
-  OUT --> DV["Harvard Dataverse<br/>(planned, with DOIs)"]
-```
+<sub>Diagram source: [`pipelines.mmd`](../docs/diagrams/pipelines.mmd); see [`docs/diagrams/`](../docs/diagrams/README.md) to edit and re-render.</sub>
 
 All fourteen sit on the shared [`co_pipeline_core`](_core/README.md) library in `_core/`. It does the work every pipeline needs: fetching politely and caching, recording provenance, cleaning, normalizing to one table shape, and profiling the result. A fix there reaches every pipeline at once, and CI re-tests all of them whenever it changes.
 
@@ -110,4 +49,4 @@ To add a new pipeline, follow [`LANDING.md`](LANDING.md).
 - **`pipelines/irrigated-lands/`** ([#103](https://github.com/CUPIDS-Lab/co-water-data/issues/103), [#161](https://github.com/CUPIDS-Lab/co-water-data/issues/161)) — **built.** Archives the **CDSS irrigated-lands geodatabases** for the South Platte, Arkansas, Rio Grande and Republican basins: a committed record of each upstream zip's size, SHA-256 and `Last-Modified`, plus one row per irrigated parcel per mapped year (1936–2024, depending on the basin: crop, irrigation method, acres, water district, the ditches and wells that serve it) and acres by year, district, crop and irrigation method. DWR replaces these files in place, so the archive record and acreage summary are **dated, append-only snapshots** written whenever the bytes change. Notebook-driven (`irrigated-lands-pipeline.ipynb`) over a tested `irrigated_lands` package that reads the geodatabases with `pyogrio`. Divisions 4–7 and District 47, which have no file on the server, come from DWR REST `structures/parcelusets` (one call per water district, #161), cross-checked against the geodatabase each run. *DWR's parcel ID numbers are published for the geodatabase divisions (#103; the REST divisions follow in #193) but no geometry, and the zips are never stored, because some also hold well-owner names (#93); no key needed.* See its [README](irrigated-lands/README.md) and [AGENTS.md](irrigated-lands/AGENTS.md).
 - **`pipelines/groundwater/`** ([#98](https://github.com/CUPIDS-Lab/co-water-data/issues/98)) — **built.** Liberates Colorado **groundwater levels and geophysical logs** from **CO DWR/CDSS** REST: the water-level wells (23,000), their manual water-level measurements, the wells with geophysical logs (about 6,100) and their aquifer picks, with **personal fields removed** (well names, contacts, section, quarters, footage and location strings are never requested). Wells on a DWR published monitoring network (`publicationName` set, 1,813) keep full coordinates; every other well is rounded to 0.01° under `GOVERNANCE.md` §Personal information in public agency records. `receipt`/`permit`, `wdid` and `usgsSiteId` join to well permits, water rights and USGS sites. *The monthly CI holds every well and the measurements and picks modified in the last two years (DWR's limit on those endpoints); each well's full record is a keyed `--mode history` run.* See its [README](groundwater/README.md) and [AGENTS.md](groundwater/AGENTS.md).
 
-> **Publication is gated by QA.** Before any pipeline's data is deposited, its output must clear the bulletproofing + responsible-data checklists. The 2026-06-22 audit ([`audits/qa/2026-06-22-qa-audit.md`](../audits/qa/2026-06-22-qa-audit.md)) found the reservoir output **not yet publish-ready**. Those findings (#38–#41) are now fixed: impossible values are screened out and a reconciliation against Reclamation's published figures runs on every live build. The first Dataverse deposit (#36) still waits on a complete build with a CDSS API key, independent replication and a draft dry run.
+> **Publication is gated by QA.** Before any pipeline's data is deposited, its output must clear the bulletproofing + responsible-data checklists. The 2026-06-22 audit ([`docs/audits/qa/2026-06-22-qa-audit.md`](../docs/audits/qa/2026-06-22-qa-audit.md)) found the reservoir output **not yet publish-ready**. Those findings (#38–#41) are now fixed: impossible values are screened out and a reconciliation against Reclamation's published figures runs on every live build. The first Dataverse deposit (#36) still waits on a complete build with a CDSS API key, independent replication and a draft dry run.

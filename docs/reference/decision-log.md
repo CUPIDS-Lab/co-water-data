@@ -18,6 +18,59 @@ A running, dated record of design and data decisions and *why* they were made �
   - The `publish` extra still lists pyDataverse in each `pyproject.toml`; it is unused and can go the next time the locks are regenerated.
   - The Python client builds each upload in memory; for a file over about 1 GB the curl twin, which streams, is the safer choice.
 
+## 2026-12-09 — Streamflow: publish DWR's `stationNum` on the seed; keep `abbrev` as `site_id` (#181)
+
+- **Context:** the #103 ID audit found that the streamflow seed keys DWR rows on `abbrev` and drops DWR's numeric `stationNum`, although the seed builder already requests it.
+- **Decision:** add `dwr_station_num` (whole number, DWR rows only) next to `usgs_site_no`. `site_id` stays `abbrev`, because DWR's daily endpoint is keyed on it. `sites.csv` was regenerated with `scripts/build_sites_seed.py` from live catalogs (2 CDSS calls and the USGS catalogs).
+- **Why:** authoritative IDs are published as-is (GOVERNANCE.md). On the 2026-12-09 catalog `stationNum` is present on all 2,728 CDSS stations and matches `abbrev` one to one on the 2,403 the seed lists.
+- **Consequences:** a new seed column; the regeneration also moved two `end_date`s forward. No change to the observations or the scope rule.
+
+## 2026-12-09 — Water rights: decode plan types `A` and `R` from the HydroBase library's `aug_role` legend; leave `E`, `P`, `0` undecoded (#143)
+
+- **Context:** DWR's Transactions data dictionary defines `planType` only as "Type of association plan". The CWCB *Water Rights Data Directory* (WebLink doc 123932) could not be reached, and no other DWR or CDSS page found lists the codes.
+- **Decision:** decode `A` as *Augmenting* and `R` as *Replacing*, the legend the State's CDSS HydroBase Java library (OpenCDSS `cdss-lib-dmi-hydrobase-java`, `HydroBase_TableModel_Transact.java`, pinned to commit `58f4336`) gives for HydroBase's `transact.aug_role` column. Leave `E`, `P` and `0` undecoded, with `plan_type_decoded` null. The seed `plan-types.csv` was regenerated with `scripts/build_code_lookups.py`, which now fetches that file as well as DWR's page.
+- **Why:**
+  - The source is the State's own software for HydroBase, the database behind the REST API, and the wording is quoted verbatim.
+  - `aug_role` is the only plan code in HydroBase's transaction table, and HydroBase shows it beside `plan_wd` and `plan_id`, which REST serves as `planWdid`. The data agree: `A` and `R` point at the same Augmentation/Replacement Plan WDIDs.
+  - Matching `planType` to `aug_role` is still a field match DWR has not stated, so the seed note says so. Codes the legend does not list are left null rather than guessed from the letters.
+- **Consequences:** 68,877 of 69,735 plan rows decode. #143 stays open for `E`, `P` and `0` and for DWR to confirm the match; a draft question to DWR is on the issue.
+
+## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
+
+- **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.
+- **Decision (maintainer, 2026-12-09):** the vintages move to `catalog/vintages/` and the code to `catalog/`, so the catalog and its checks live in one top-level folder. `context/` moves to `docs/context/`. Each move is a separate PR, made with `git mv` so history follows. No stub files are left at the old paths.
+- **Why:** one folder per thing a reader looks for: the data pipelines in `pipelines/`, the catalog in `catalog/`, and documents in `docs/`. A vintage moved is not a vintage edited: its bytes are unchanged (sha256 checked), so the never-edit rule holds.
+- **Consequences:**
+  - Code finds the newest vintage in `catalog/vintages/` (`catalog_match.latest_catalog_path()`); `catalog-ci` triggers on `catalog/**`.
+  - The source-inventory audit is `docs/context/source-inventory.md`; the top-level `context/` is gone.
+  - Links to the old paths from issues and outside documents break; git history keeps them (`git log --follow`).
+  - Dated records keep the old paths: audits, earlier changelog and decision-log entries, and each vintage's `previous_vintage.file`, which records where the previous file was when it was written.
+  - `audits/` moved to `docs/audits/` in a third PR, after the agents writing into it had finished. Relative links in the audit files, and their front-matter `related:` paths, were updated so they still resolve; their prose keeps the paths they were written with.
+
+## 2026-12-09 — Reservoir: publish CDSS stage reported under ELEV as `gage_height_ft` (#133)
+
+- **Context:** 34 of 77 DWR stations with an `ELEV` series report a gage height (stage on a local datum, about -100 to +350 ft) for their whole record, and 17 more for part of it (Cheesman until 2012-09-11). The #40 screen removed every `ELEV` value below 3,000 ft: about 311,000 rows on the complete keyed build, and all the data of two reservoirs (Pomona, Spring Creek). CDSS metadata (`telemetrystationdatatypes`) gives no datum, and some stations also carry a separate `GAGE_HT` parameter.
+- **Decision (maintainer, comment on #133, 2026-12-09):** publish those values as a new variable, `gage_height_ft`, with concept `reservoir.gage_height_ft`, instead of removing them. Implementation: (1) only DWR rows; RISE never mixes stage into elevation. (2) A DWR `ELEV` value below 3,000 ft is a gage height when it lies in -500 to 1,000 ft and belongs to a run of at least 30 consecutive below-3,000 ft values of its series that are not all one value. The run test classifies each period, so mixed stations carry `gage_height_ft` for one period and `elevation_ft` for another. (3) Gage heights get their own screens: `gage_height_spike` (more than 100 ft off the 31-day centered rolling median) and `gage_height_off_series` (more than 300 ft off the series' median stage). (4) Everything else below 3,000 ft stays `elevation_out_of_range`.
+- **Why:** the values are real measurements of the reservoir, and removing them dropped whole reservoirs. A run threshold rather than a per-value test keeps isolated zeros and short garbage runs in an elevation series out (DWR Horsetooth: 13 days of 4-1,014 ft in 1999); a 7-day minimum classified 73 such rows at six pool-elevation stations (Horsetooth, Dory Lake and four others) as stage; 30 days leaves them screened and changes the stage rows by 0.02%. The not-all-one-value test keeps stuck placeholders out (Horsetooth's 44 days of exactly 0 in 1997). Without an off-series rule, sustained offsets the rolling median follows passed: Upper Blue at 356-998 ft for weeks against a median stage near 50 ft, Lake Minnequa at -385 ft for 37 days. The deepest clean stage records (Cheesman, Homestake) stay within about 200 ft of their median, so 300 ft leaves a margin.
+- **Consequences:** 309,665 `gage_height_ft` rows at 59 reservoirs on the 2026-12-09 build; screened rows fall from 313,821 to 4,156, and the coverage gate's only gap is Garnet Mesa (#201). A stage is **not comparable** across reservoirs or with `elevation_ft`, and cannot be converted until DWR confirms each station's datum; the concept's caveats say so. The classification is inferred from values: a stage period shorter than 30 days, or a station whose stage reads above 3,000 ft, is not caught, and stages within 300 ft of the median pass even at shallow reservoirs (Pearl Lake still has values near 300 ft). `elevation_out_of_range` and `storage_from_screened_elevation` are unchanged in meaning: gage-height days keep their storage.
+
+## 2026-12-09 — Telemetry: hourly values for every series, retrieved in water-year x division batches, published one file per water year (#153)
+
+- **Context:** #153 asked whether to pull DWR's sub-daily telemetry. The maintainer chose hourly values for all 2,555 in-scope series and no 15-minute raw values. The full hourly record is about 326 million rows (water years 1985 to 2026). On 2026-12-09 the shared key passed about 2.45 million rows before DWR's daily limit; the keyed limit is not published.
+- **Decision:**
+  - `--hourly` pulls in batches of one water year x one DWR division, newest water year first, with one request per parameter for at most 50 stations. Each request runs from October 1 to the next October 1 (the endpoint includes that midnight; `clean` drops it).
+  - It is resumable page by page with its own raw tree and manifest, which a daily `--fresh` run never clears. A 403 exits 5 with the resume command.
+  - Publication: `telemetry_hourly/wy<YYYY>.csv`, one CSV per complete water year, split by division if a year would pass Harvard Dataverse's 2.5 GiB per-file limit. The files go in a Dataverse dataset of their own.
+- **Why:**
+  - One parameter a request returns only rows we keep. The daily planner's union of parameters would return 25% more rows over the full record (407 against 326 million), and rows, not calls, are what the limit binds: about 70 calls carry a day's 2.4 million rows.
+  - Newest first puts the most-used years in the data soonest: WY2026 in about 9 keyed days, the last ten years in about 68.
+  - A water year is a natural, immutable partition once it ends. The largest so far (WY2026, about 1.5 GB at 71 bytes a row) fits the Dataverse limit with room for several years' growth in series.
+  - About 23 GB in all is too much to add to the daily dataset.
+- **Consequences:**
+  - The full record takes about 136 keyed days at the observed limit, and 63 GB of raw pages plus 23 GB of CSV on the machine that runs it. A higher keyed limit shortens it in proportion.
+  - Nothing has been pulled yet beyond the two probe calls behind the test fixture.
+  - The current water year is pulled only on request, and no monthly hourly refresh is wired.
+
 ## 2026-12-09 — Groundwater: `usgsSiteId` is published as-is, including on rounded wells (#186)
 
 - **Context:** a 15-digit USGS site number encodes the site's latitude and longitude to the second. On the 20,115 rounded wells that carry one, it places the well a median of 46 m from DWR's coordinate (96.6% within 250 m), so it undoes the 0.01° rounding of GOVERNANCE.md rule 3. #186 asked whether the authoritative-ID rule (#103, #169) covers an ID that encodes a location.

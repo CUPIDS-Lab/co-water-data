@@ -5,7 +5,7 @@ working directory to a registered, tested, tracked dataset on `main`. It exists
 because the first four pipelines landed four different ways — one was bundled
 invisibly into a governance PR (#37), one swept another agent's untracked files
 (#45→#46), one registered its CI row before its code and reded `main` (#47→#48). See
-`audits/after-action/2026-06-23-pipeline-deployments-aar.md` §4.4–4.5.
+`docs/audits/after-action/2026-06-23-pipeline-deployments-aar.md` §4.4–4.5.
 
 Follow this and a pipeline lands as a single, reviewable, correctly-ordered,
 issue-closing PR.
@@ -83,7 +83,7 @@ Registration is a **projection** — the repo's prose must agree with the built 
 Update each of these (grep the count phrases afterward to confirm none are stale):
 
 - [ ] `README.md` — add a row to the `## The pipelines` table; bump the pipeline count.
-- [ ] `pipelines/README.md` — add the pipeline's detailed bullet under *The pipelines in detail*, and its box and source arrows to the diagram.
+- [ ] `pipelines/README.md` — add the pipeline's detailed bullet under *The pipelines in detail*; add its box and source arrows to `docs/diagrams/pipelines.mmd` and re-render `pipelines.svg` (see `docs/diagrams/README.md`).
 - [ ] `AGENTS.md` — add to the "N are built" list (Where things are + How we work).
 - [ ] **Issues, not a roadmap file** — the PR closes the pipeline's issue (`Closes #NN`), which is a sub-issue of its epic (#7 water, #104 DWR); file each follow-up (first Dataverse publish, crosswalks, cross-checks) as its own issue with a label and milestone. Plans live in issues (`AGENTS.md` §Where plans live), so there is no roadmap file to update.
 - [ ] `CHANGELOG.md` — a `### Added` entry.

@@ -8,7 +8,7 @@ Access is documented and tiered so that visibility is legitimate rather than amb
 
 | Tier | What it covers | Who may access | How access is granted |
 | --- | --- | --- | --- |
-| **Public** | The curated source catalog (every vintage, `docs/planning/colorado_environmental_data_sources*.json`); processed liberated datasets (e.g. the reservoir-storage CSV), including the **person-free columns** of public DWR records (no owner, contact or applicant names or addresses; well coordinates generalized to 0.01°; §Personal information in public agency records); all documentation. | Anyone. | No request needed; this is the default and the point. |
+| **Public** | The curated source catalog (every vintage, `catalog/vintages/colorado_environmental_data_sources*.json`); processed liberated datasets (e.g. the reservoir-storage CSV), including the **person-free columns** of public DWR records (no owner, contact or applicant names or addresses; well coordinates generalized to 0.01°; §Personal information in public agency records); all documentation. | Anyone. | No request needed; this is the default and the point. |
 | **Restricted** | Interim/un-reconciled pipeline outputs; **unredacted DWR records with personal columns**, held only when a reconciliation needs them, outside the repository, for at most 90 days (§Personal information in public agency records). | Named project members and approved collaborators. | Request to the project manager (`ROLES.md`); logged. |
 
 ## Retention schedule

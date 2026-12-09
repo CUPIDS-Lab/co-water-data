@@ -80,6 +80,7 @@ class Kit:
     kit_dir: Path
     upload_dirs: Sequence[UploadDir] = DEFAULT_UPLOAD_DIRS
     doc_files: Sequence[str] = DOC_FILES
+    exclude: Sequence[str] = ()  # sub-folder names never deposited (e.g. telemetry_hourly)
 
     @property
     def name(self) -> str:
@@ -226,7 +227,8 @@ def collect_files(kit: Kit, restrict_data: bool = False) -> list[LocalFile]:
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
-            if not path.is_file() or skip(path.relative_to(base)):
+            rel = path.relative_to(base)
+            if not path.is_file() or skip(rel) or set(rel.parts[:-1]) & set(kit.exclude):
                 continue
             sub = path.parent.relative_to(base).as_posix()
             label = up.label if sub == "." else f"{up.label}/{sub}"

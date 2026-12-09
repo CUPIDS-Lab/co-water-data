@@ -14,7 +14,7 @@ author: "Claude (Opus 5.5 · claude-opus-5-5)"
 generated_by: "Claude Code session"
 basis: "Live pull of all 20 RISE and 90 of 118 DWR reservoirs on 2026-12-09; reference values from Reclamation's Upper Colorado Basin reservoir data pages. Re-checks the 2026-06-22 audit's reservoir findings."
 related:
-  - audits/qa/2026-06-22-qa-audit.md
+  - docs/audits/qa/2026-06-22-qa-audit.md
   - pipelines/reservoir-storage/docs/survey-notes.md
   - pipelines/reservoir-storage/docs/data-dictionary.md
   - docs/responsible-data/data-bulletproofing-checklist.md
@@ -31,7 +31,7 @@ A live pull on 2026-12-09: all 20 RISE reservoirs (60 series, 1,062,380 rows) an
 
 ## Reconciliation (the gate) — passing
 
-14 dated anchors, 4 RISE and 4 DWR reservoirs, each a storage value read from Reclamation's Upper Colorado Basin reservoir data pages (`usbr.gov/uc/water/hydrodata/reservoir_data/<site>/csv/17.csv`) and committed in `data/lookups/reconcile_anchors.csv` by `scripts/build_reconcile_anchors.py`. **All 14 are within 1%** (`data/audit/reconcile.json`): the RISE values match to within 5 acre-ft (RISE serves whole acre-feet; the largest gap is 4.5 acre-ft on Powell's 6.56 million), and the DWR values differ by 0.009% to 0.446%, the gap between DWR's daily mean and Reclamation's end-of-day value. The full table is in [`survey-notes.md`](../../pipelines/reservoir-storage/docs/survey-notes.md#reconciliation--confirming-our-numbers-against-the-agencies).
+14 dated anchors, 4 RISE and 4 DWR reservoirs, each a storage value read from Reclamation's Upper Colorado Basin reservoir data pages (`usbr.gov/uc/water/hydrodata/reservoir_data/<site>/csv/17.csv`) and committed in `data/lookups/reconcile_anchors.csv` by `scripts/build_reconcile_anchors.py`. **All 14 are within 1%** (`data/audit/reconcile.json`): the RISE values match to within 5 acre-ft (RISE serves whole acre-feet; the largest gap is 4.5 acre-ft on Powell's 6.56 million), and the DWR values differ by 0.009% to 0.446%, the gap between DWR's daily mean and Reclamation's end-of-day value. The full table is in [`survey-notes.md`](../../../pipelines/reservoir-storage/docs/survey-notes.md#reconciliation--confirming-our-numbers-against-the-agencies).
 
 What this proves: for RISE, that retrieval and parsing (item ids, units, day alignment, pagination) reproduce what Reclamation publishes; the reference comes from the same Reclamation database, so it does not test the gauge. For DWR, that a second agency's record of the same reservoir agrees on these days.
 
