@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Reservoir: tag CDSS flags by field, and fail a run that loses an expected reservoir (#41)
+
+- **Context:** the DWR parser joined `flagA`/`flagB` with `str()`, so null flags became `"None None"` on most DWR rows. Separately, the 2026-06 build had 53 of 138 reservoirs and nothing recorded why: `fetch` counted 404s without listing them, and treated a CDSS 403 (daily limit) as one more logged error. A keyless pull on 2026-12-09 lost 27 expected DWR reservoirs to 403s.
+- **Decision:** (1) write `qa_flag` as `A:<flagA> B:<flagB>`, skipping null or blank fields, NA when both are empty, matching climate-stations (#81). (2) Log 404s to `data/audit/fetch_nodata.json`. (3) Add `audit.coverage_gaps`: the expected-non-empty set is every RISE reservoir with a storage item id plus every DWR station whose seed `end_date` is within 365 days of the seed's newest; each expected reservoir with no non-null value in the CSV gets one reason (`fetch_error`, `parse_error`, `screened`, `no_data`, `not_fetched`) in `coverage_gaps.json`, and a live pipeline run exits 4.
+- **Why:** the tag keeps codes decodable (`*` occurs in both fields). The expected set is derived from the committed seed, so it needs no hand-kept list and no edit to `data/lookups/`; the seed's period of record says which stations were reporting when it was built. Failing the run is the only way to keep a throttled pull from being published as if those reservoirs had no data.
+- **Consequences:** `qa_flag` values change format (the dataset has not been published). The monthly refresh will fail with exit 4 whenever CDSS throttles a keyless run; the `CDSS_API_KEY` secret avoids that. Reservoirs that report only a gage height (Pomona) show up as `screened`, and stay missing until #133 decides how to publish stage.
+
 ## 2026-12-09 — Reservoir: screen out impossible values; treat CDSS gage heights as not-elevations (#40)
 
 - **Context:** the reservoir CSV carried values no reservoir can have: Dillon at 70,235.71 ft, thousands of negative "elevations", negative releases. A full pull on 2026-12-09 showed most of the "negative elevations" are not errors: 34 of the 77 DWR stations with an `ELEV` series report a gage height (stage on a local datum, about -107 to 200 ft) for their whole record, and 17 more for part of it.

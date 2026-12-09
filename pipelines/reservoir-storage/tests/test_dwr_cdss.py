@@ -34,3 +34,21 @@ def test_known_value(fixtures_dir):
     assert latest["value"] == 138214.0          # measValue from the fixture
     assert latest["reservoir_id"] == "GRERESCO"  # parser reads abbrev from the response
     assert str(latest["datetime"].date()) == "2025-06-18"
+
+
+def test_qa_flag_never_writes_none(fixtures_dir):
+    """#41: null flags are skipped, not joined as the string "None"; each flag
+    keeps its field tag because the same code (``*``) occurs in both fields."""
+    fx = fixtures_dir / "dwr_cdss_flags_sample.json"
+    art = Artifact(source="dwr_cdss", vintage="current", url="u", local_path=fx,
+                   metadata={"reservoir_id": "DILRESCO", "reservoir_name": "Dillon", "param": "ELEV"})
+    df = dwr_cdss.parse(fx, art).sort_values("datetime")
+    flags = df["qa_flag"].tolist()
+    assert flags[0] == "B:*" and flags[2] == "B:+" and flags[4] == "A:O"
+    assert df["qa_flag"].isna().tolist() == [False, True, False, True, False]  # null / blank → NA
+    assert not df["qa_flag"].dropna().str.contains("None").any()
+
+
+def test_qa_flag_both_fields():
+    assert dwr_cdss.qa_flag({"flagA": "O", "flagB": "Eqp"}) == "A:O B:Eqp"
+    assert dwr_cdss.qa_flag({"flagA": None, "flagB": None}) is None
