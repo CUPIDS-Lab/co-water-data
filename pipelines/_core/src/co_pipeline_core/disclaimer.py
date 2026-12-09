@@ -25,18 +25,18 @@ RETRIEVED = "2026-12-09"
 
 #: The quoted disclaimer from the Terms of Service, one entry per paragraph.
 PARAGRAPHS: tuple[str, ...] = (
-    "The data presented here may have been modified, processed, or incorporated "
-    "into other data, products, or analyses, and may differ from the original "
-    "source data obtained from the State of Colorado. The State of Colorado has "
-    "not verified the appropriateness or accuracy of the data's use for this "
-    "purpose.",
-    "THE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE "
-    "COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE "
-    "UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL "
-    "WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF "
-    "MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.",
-    "The source data is subject to change as corrections, modifications, and "
-    "updates are made. Use of the data is at one's own risk.",
+    ("The data presented here may have been modified, processed, or incorporated "
+     "into other data, products, or analyses, and may differ from the original "
+     "source data obtained from the State of Colorado. The State of Colorado has "
+     "not verified the appropriateness or accuracy of the data's use for this "
+     "purpose."),
+    ("THE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE "
+     "COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE "
+     "UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL "
+     "WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF "
+     "MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE."),
+    ("The source data is subject to change as corrections, modifications, and "
+     "updates are made. Use of the data is at one's own risk."),
 )
 
 #: The whole disclaimer as plain text (paragraphs separated by a blank line).
