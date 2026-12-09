@@ -57,6 +57,14 @@ Validate: `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 add `disclaimer.TEXT` as a second `dsDescription` value in `dataset.json`, and copy
 `tests/test_disclaimer.py` from `streamflow` so CI fails if the text is dropped or reworded.
 
+**Records that name people (well permits, wells, structures, water rights, dam safety)?**
+Publish person-free columns only (#93, `docs/governance/GOVERNANCE.md` §Personal information
+in public agency records). Request columns explicitly (`fields=` on DWR REST, `$select=` on
+Socrata) so owner and contact columns never reach `data/original/`; keep `structureName` only
+for non-well structures; round well coordinates to 0.01° and publish `coord_precision_deg`;
+and add the offline test that rule 6 there describes. Never put an unredacted raw file under
+`pipelines/<name>/data/`.
+
 ## 4. Register the pipeline across the repo docs
 
 Registration is a **projection** — the repo's prose must agree with the built state.
