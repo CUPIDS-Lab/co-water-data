@@ -4,7 +4,7 @@ A people-centered transparency summary of this project's datasets, in the spirit
 
 ## Overview
 
-- **Datasets:** (1) **Colorado Environmental Data Source Catalog** — the shipped catalog, v1 · last updated 2026-06-23; (2) **Reservoir Storage**, (3) **Stream/River Flow**, (4) **Snowpack (SWE)**, (5) **Daily Climate Stations** — liberated, day-resolution, tidy-long datasets in `pipelines/`; (6) **Journalist→Citation Corpus** — *planned*, specified in `context/architecture.md`.
+- **Datasets:** (1) **Colorado Environmental Data Source Catalog** — the shipped catalog, v1 · last updated 2026-06-23; (2) **Reservoir Storage**, (3) **Stream/River Flow**, (4) **Snowpack (SWE)**, (5) **Daily Climate Stations** — liberated, day-resolution, tidy-long datasets in `pipelines/`; (6) **Water Rights** — the DWR net-amount and decree-transaction tabulation as three relational tables in `pipelines/water-rights/`; (7) **Journalist→Citation Corpus** — *planned*, specified in `context/architecture.md`.
 - **Summary:** a curated, independently verifiable catalog of ~56 authoritative Colorado environmental data sources, plus tidy liberated datasets built from it — the foundation for measuring how Colorado environmental journalism depends on public data.
 - **Sensitivity:** public today (open government/agency metadata); conditionally sensitive-human once the corpus ingests article text + journalist records. **Openness:** open. **License:** MIT.
 - **Maintainer:** Brian Keegan · accounts@brianckeegan.com · CUPIDS Lab.
@@ -22,13 +22,15 @@ The catalog was hand-compiled from authoritative federal, state, and local sourc
 
 The catalog: ~56 sources across **six themes** (water, fire, wind, minerals, pollution, land use) and **three provenance tiers** (federal, state, local/regional), each flagged for `enclosure` and `erosion` risk — grain is one row per source. The reservoir dataset: one observation per site per day, 118 major reservoirs + 20 RISE sites, with full per-site history, per-extract provenance (`run_id`), and a concept catalog of caveats. The **streamflow**, **snowpack**, and **climate-station** datasets share the same tidy-long grain — one observation per `(source, site, day, variable)`, with per-extract provenance and per-concept caveats (66 gage-series; 199 snow stations; a 40-station climate cross-section). See the respective dictionaries for the field-level schema rather than duplicating it here.
 
+The water-rights dataset (`pipelines/water-rights/`): one row per net-amount right (~173,000 statewide), one row per decree transaction (~311,000), and one row per structure (WDID); amounts in cfs or acre-feet as stated per row; one dated snapshot per monthly refresh. See its `docs/data-dictionary.md`.
+
 ## Recommended & out-of-scope uses
 
 **Recommended:** discovering and citing Colorado environmental data sources; reproducible analysis of reservoir storage; methods research on data journalism. **Out of scope:** treating the catalog as exhaustive (it is curated, not complete); relying on a `needs_followup` source without confirming it; using citation counts as a quality ranking of journalists; redistributing any licensed-database content; republishing full article text from the future corpus.
 
 ## Sensitive attributes & fairness
 
-The catalog and liberated datasets contain **no personal data**. The **future corpus** introduces journalist records (public, professional) and article text (in-copyright). Sensitive considerations there: avoid mislabeling an occasional contributor as an "environmental journalist" (mitigated by `coverage_tier`); protect any vulnerable *source quoted within* an archived article; represent reporters by the fact of citation only, never a quality judgment. Pair every identifier/retention affordance with the access tiers and remedy process in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing corpus data — affordances without duties are theater.
+The catalog and liberated datasets contain **no personal data** by design: the water-rights dataset carries structure names from public DWR records, but well names are dropped and well coordinates generalized to 0.01° at collection, per `GOVERNANCE.md` § Personal information in public agency records (#93). The **future corpus** introduces journalist records (public, professional) and article text (in-copyright). Sensitive considerations there: avoid mislabeling an occasional contributor as an "environmental journalist" (mitigated by `coverage_tier`); protect any vulnerable *source quoted within* an archived article; represent reporters by the fact of citation only, never a quality judgment. Pair every identifier/retention affordance with the access tiers and remedy process in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing corpus data — affordances without duties are theater.
 
 ## Known limitations & caveats
 

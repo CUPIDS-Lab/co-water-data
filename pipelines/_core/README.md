@@ -33,9 +33,11 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
-All four pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`) now
-depend on it via the uv path dependency above and run green against it; a change here
-is exercised against every pipeline by the CI matrix.
+All five pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`,
+`water_rights`) depend on it via the uv path dependency above and run green against it;
+a change here is exercised against every pipeline by the CI matrix. (`water_rights` is
+not a time series, so it uses the config, provenance, retry, progress, `profile_raw` and
+disclaimer modules but keeps its own schema, clean and processed audit.)
 
 It is **not** in the pipeline CI matrix (it is a library, excluded by
 `.github/scripts/discover-pipelines.sh`); it has its own test job.

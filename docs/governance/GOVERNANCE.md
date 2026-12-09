@@ -43,6 +43,7 @@ DWR records are public, and anyone can look up a single well permit to see who o
 | Wells, water levels, geophysical logs | `wellName`, `contact` | Drop. `wellName` is often the owner's surname. |
 | Structures | `associatedContacts` | Drop |
 | Structures, water rights | `structureName`, `waterRightName` | Keep when `structureType` is not a well (ditch, canal, reservoir, pipeline, spring, and so on). Drop when it is a well or blank. |
+| Water rights (`waterrights/netamount`) | `comments` (free text; transfer notes can name people) | Drop (not requested; #95) |
 | Dam safety | `primaryName`, `primaryContact`, `applicantName` (owners) | Drop |
 | Dam safety | `inspector`, `assignedTo` (State staff) | Drop |
 | Final permits | `claimant` | Drop |
