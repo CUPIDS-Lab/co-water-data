@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Streamflow: publish DWR's `stationNum` on the seed; keep `abbrev` as `site_id` (#181)
+
+- **Context:** the #103 ID audit found that the streamflow seed keys DWR rows on `abbrev` and drops DWR's numeric `stationNum`, although the seed builder already requests it.
+- **Decision:** add `dwr_station_num` (whole number, DWR rows only) next to `usgs_site_no`. `site_id` stays `abbrev`, because DWR's daily endpoint is keyed on it. `sites.csv` was regenerated with `scripts/build_sites_seed.py` from live catalogs (2 CDSS calls and the USGS catalogs).
+- **Why:** authoritative IDs are published as-is (GOVERNANCE.md). On the 2026-12-09 catalog `stationNum` is present on all 2,728 CDSS stations and matches `abbrev` one to one on the 2,403 the seed lists.
+- **Consequences:** a new seed column; the regeneration also moved two `end_date`s forward. No change to the observations or the scope rule.
+
 ## 2026-12-09 — Water rights: decode plan types `A` and `R` from the HydroBase library's `aug_role` legend; leave `E`, `P`, `0` undecoded (#143)
 
 - **Context:** DWR's Transactions data dictionary defines `planType` only as "Type of association plan". The CWCB *Water Rights Data Directory* (WebLink doc 123932) could not be reached, and no other DWR or CDSS page found lists the codes.

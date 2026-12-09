@@ -84,6 +84,16 @@ def test_dwr_rows_carry_division_and_district(seed):
     usgs = seed.xs("usgs_nwis")
     assert usgs["division"].isna().all() and usgs["water_district"].isna().all()
     assert {"division", "waterDistrict"} <= set(scope.DWR_STATION_FIELDS)
+
+
+def test_dwr_rows_carry_station_num(seed):
+    """#181: DWR's numeric stationNum on DWR rows, a whole number; none on USGS rows."""
+    assert seed.loc[("dwr_cdss", "COLPALCO")].dwr_station_num == 560
+    assert seed.loc[("dwr_cdss", "COLCAMCO")].dwr_station_num == 549
+    dwr = seed.xs("dwr_cdss")["dwr_station_num"]
+    assert str(dwr.dtype) == "Int64" and dwr.notna().all() and dwr.is_unique
+    assert seed.xs("usgs_nwis")["dwr_station_num"].isna().all()
+    assert "stationNum" in scope.DWR_STATION_FIELDS
     assert {"abbrev", "stationType", "structureType"} == set(scope.DWR_TELEMETRY_FIELDS)
 
 
