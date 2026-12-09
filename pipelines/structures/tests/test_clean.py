@@ -33,6 +33,19 @@ def test_water_classes_harmonize_the_class_number_name(fixtures_dir):
     assert set(totals["waterClassNum"].astype(str)) == {"1" + w for w in totals["wdid"]}
 
 
+def test_water_classes_carry_the_structure_account_id(fixtures_dir):
+    """#181: wdidAcctId is the structure's account, the suffix of wcIdentifier
+    (``0404634.002 ...`` -> 2); blank on classes not tied to an account."""
+    wc = schema.validate("water_classes",
+                         clean.clean_water_classes(_raw(fixtures_dir, "waterclasses.json",
+                                                        "waterclasses")))
+    acct = wc[wc["wdidAcctId"].notna()]
+    assert sorted(acct["wdidAcctId"].tolist()) == [1, 2, 4]
+    suffix = acct["wcIdentifier"].str.extract(r"^\d{7}\.(\d{3}) ")[0].astype(int)
+    assert (suffix.values == acct["wdidAcctId"].values).all()
+    assert not wc.loc[wc["wdidAcctId"].isna(), "wcIdentifier"].str.match(r"^\d{7}\.").any()
+
+
 def test_water_class_codes_vocabulary(fixtures_dir):
     wc = clean.clean_water_classes(_raw(fixtures_dir, "waterclasses.json", "waterclasses"))
     codes = schema.validate("water_class_codes", clean.water_class_codes(wc))

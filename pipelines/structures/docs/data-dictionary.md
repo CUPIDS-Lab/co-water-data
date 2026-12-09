@@ -9,7 +9,7 @@ A **diversion record** is a volume (or a daily rate) attached to a **water class
 | part | column(s) | meaning | example |
 |---|---|---|---|
 | WDID | `wdid` | The structure where the water was diverted (or released, or stored) | `0604655` Moffat Tunnel |
-| ACT | (suffix `.nnn` on a WDID) | An account at that structure | |
+| ACT | `wdidAcctId` (the suffix `.nnn` on the WDID) | An account at that structure | `0404634.002` → `2` |
 | S — SOURCE | `sourceCode`, `sourceDescr` | Where the water came from | `1` Natural Stream flow · `2` Reservoir Storage · `4` Transbasin Water · `8` Re-usable Water |
 | F — FROM | `fromWdid`, `fromWdidAcctId` | The "enabling" structure for more complex diversions (the reservoir released from, the right exchanged from) | `F:5104655` |
 | U — USE | `useCode`, `useDescr` | How the water was used | `1` Irrigation · `2` Municipal · `4` Industrial · `Q` Quantification of amount |
@@ -49,6 +49,7 @@ Not requested at all (#93): `associatedContacts`, the PLSS legal location (`pm`,
 | column | type | meaning |
 |---|---|---|
 | `wdid`, `waterClassNum` | text, int | Key |
+| `wdidAcctId` | int | The account at `wdid` that the class belongs to: the `.nnn` suffix of the WDID in `wcIdentifier` (`0404634.002 S:4 ...` → `2`). Blank on classes not tied to an account (most classes, and the total and comment classes). Requested since 2026-12-09 (#181); on Adams Tunnel (0404634) 21 of its 81 classes carry one (accounts 1, 2 and 4). |
 | `wcIdentifier` | text | The coded identifier (above) |
 | `divrectype` | text | WaterClass · DivTotal · RelTotal · DivComment · RelComment · StageVolume (`dwr-reference` `divrectypes`) |
 | `sourceCode`/`sourceDescr`, `useCode`/`useDescr`, `typeCode`/`typeDescr` | text | The S, U and T parts. Where DWR returns one class twice with two descriptions for a code, both are kept, joined with ` \| `. |
