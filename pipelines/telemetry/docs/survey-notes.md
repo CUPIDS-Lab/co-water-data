@@ -24,7 +24,7 @@ What was confirmed live before building, so the next maintainer knows which fact
 - `telemetrytimeserieshour` and `telemetrytimeseriesraw` take the same comma-separated `abbrev` and `parameter` values as the daily endpoint, and they also need both `startDate` and `endDate`. Hourly rows carry `measCount`. Raw rows are 15-minute values keyed by `measDateTime`.
 - A raw request covering one day returns 97 rows per series, because both midnights are included. A request whose `endDate` equals its `startDate` returns only the midnight value, not the whole day.
 - Relative to daily, hourly is about 24 times the rows and raw about 96 times.
-  - For the 2,555 in-scope series over two years, that is about 26 million hourly rows and 105 million raw rows.
+  - For the 2,555 in-scope series over the keyed default window (from the start of the previous water year, about 14 months and 1.1 million daily rows), that is about 26 million hourly rows and 105 million raw rows.
   - Over the full period of record, it is about 330 million and 1.3 billion.
   - One month of raw values for every in-scope series is about 7.4 million rows, more than 12 days of the anonymous row limit.
 - Full-history daily backfill (`--backfill`): 2,555 series at 1,294 stations, at most 13.7 million station-days.
@@ -37,7 +37,7 @@ What was confirmed live before building, so the next maintainer knows which fact
 - `telemetrytimeserieshour` and `telemetrytimeseriesraw` take the same comma-separated `abbrev` and `parameter` values as the daily endpoint, and they also need both `startDate` and `endDate`. Hourly rows carry `measCount`. Raw rows are 15-minute values keyed by `measDateTime`.
 - A raw request covering one day returns 97 rows per series, because both midnights are included. A request whose `endDate` equals its `startDate` returns only the midnight value, not the whole day.
 - Relative to daily, hourly is about 24 times the rows and raw about 96 times.
-  - For the 2,555 in-scope series over two years, that is about 26 million hourly rows and 105 million raw rows.
+  - For the 2,555 in-scope series over the keyed default window (from the start of the previous water year, about 14 months and 1.1 million daily rows), that is about 26 million hourly rows and 105 million raw rows.
   - Over the full period of record, it is about 330 million and 1.3 billion.
   - One month of raw values for every in-scope series is about 7.4 million rows, more than 12 days of the anonymous row limit.
 - Full-history daily backfill (`--backfill`): 2,555 series at 1,294 stations, at most 13.7 million station-days.
