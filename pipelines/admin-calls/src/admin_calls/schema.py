@@ -54,8 +54,6 @@ RAW_TO_COLUMN: dict[str, str] = {
     "boundingStructureLongitude": "bounding_longitude",
     "dateTimeSet": "set_at",
     "dateTimeReleased": "released_at",
-    "setComments": "set_comments",
-    "releaseComment": "release_comment",
     "modified": "modified",
     "moreInformation": "more_information",
 }
@@ -87,8 +85,6 @@ CALL_COLUMNS = [
     "set_date",                 # local calendar date of set_at (YYYY-MM-DD)
     "released_date",            # local calendar date of released_at
     "is_active",                # True when released_at is blank
-    "set_comments",
-    "release_comment",
     "modified",                 # last edit in DWR's database (ISO-8601)
     "more_information",         # DWR call-detail page
 ]
@@ -119,6 +115,14 @@ TABLE_COLUMNS = _with_reference_columns(LONG_COLUMNS)
 
 #: The daily archive: one row per (snapshot_date, call_number).
 ARCHIVE_COLUMNS = ["snapshot_date", "retrieved_at", "run_id", "response_sha256", *CALL_COLUMNS]
+
+#: The archive columns before the free-text comments were dropped (#142). Snapshots
+#: committed under that contract keep it (they are never rewritten under a newer
+#: rule); their comments were checked on 2026-12-09 and name districts and pools,
+#: not people. New snapshots use :data:`ARCHIVE_COLUMNS`.
+ARCHIVE_COLUMNS_BEFORE_142 = [*ARCHIVE_COLUMNS[:ARCHIVE_COLUMNS.index("modified")],
+                              "set_comments", "release_comment",
+                              *ARCHIVE_COLUMNS[ARCHIVE_COLUMNS.index("modified"):]]
 
 CALL_TYPES = ("CALL", "FUTILE CALL", "NONCONSUMPTIVE CALL", "AUTHORIZED DIVERSION")
 SOURCE_SLUGS = ("dwr_calls_historical", "dwr_calls_active")
@@ -230,8 +234,6 @@ if _HAVE_PANDERA:
         set_date: Series[str] = pa.Field(str_matches=_DATE)
         released_date: Series[str] = pa.Field(str_matches=_DATE, nullable=True)
         is_active: Series[bool]
-        set_comments: Series[str] = pa.Field(nullable=True)
-        release_comment: Series[str] = pa.Field(nullable=True)
         modified: Series[str] = pa.Field(nullable=True)
         more_information: Series[str] = pa.Field(nullable=True)
 

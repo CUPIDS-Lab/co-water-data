@@ -32,7 +32,7 @@ def test_no_zip_is_written_under_data(demo_frames, sandbox):
     assert not list(sandbox["DATA"].rglob("*.zip"))
     assert {p.name for p in sandbox["PARCELS_DIR"].iterdir()} == {
         "div1.csv", "div2.csv", "republican.csv"}
-    assert fetch.read_manifest()["div1"]["fields_not_read"] == {}
+    assert set(fetch.read_manifest()["div1"]["fields_not_read"]) == {"COMMENTS"}  # #142
 
 
 def test_committed_snapshots_are_person_free():

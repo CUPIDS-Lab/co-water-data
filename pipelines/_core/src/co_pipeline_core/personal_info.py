@@ -79,6 +79,13 @@ ALWAYS_DROP: frozenset[str] = frozenset({
     "claimant",
     # discharge measurements: staff initials
     "measMadeBy",
+    # any dataset: free-text comments and remarks, not reviewed row by row and able to
+    # name people ("TFR TO ... FOR <NAME>"); maintainer decision 2026-12-09 (#142).
+    # Water rights and meter readings `comments`; divrec comments, geophysical-log
+    # picks and Socrata final permits `comment`; well-permit action history
+    # `actionComment`; discharge measurements `measRemarks`; administrative calls
+    # `setComments` / `releaseComment`.
+    "comments", "comment", "actionComment", "measRemarks", "setComments", "releaseComment",
 })
 
 #: Examples of authoritative agency ID numbers. They are published as-is (not dropped,
