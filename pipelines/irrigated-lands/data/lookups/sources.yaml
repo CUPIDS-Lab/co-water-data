@@ -1,0 +1,52 @@
+# Non-secret configuration for the irrigated-lands pipeline (issue #103).
+# Edited by hand; read by irrigated_lands.config.load_sources_config().
+#
+# The CDSS irrigated-lands geodatabases, one zip per decision support system, on the
+# DNR file server. Verified live on 2026-12-09: these five answer anonymously. The
+# 2015 data.colorado.gov entries (jyac-sz73, skhd-gsmf, v8ju-6jxn, kx4j-dfsw,
+# n8rg-chz7, 5w9e-3xp6, 6me5-2zcm) point at retired hosts. The same naming pattern
+# for Divisions 4-7 and District 47 returns 404, and cdss.colorado.gov, which links
+# the per-year shapefiles for those divisions, refuses scripted requests (HTTP 403);
+# see AGENTS.md and the follow-up issue.
+#
+# Personal information (GOVERNANCE.md §Personal information in public agency records,
+# #93): a geodatabase cannot select columns before download, and some zips also hold
+# well layers with WELL_NAME (often the owner's surname). So the fetch step downloads
+# each zip to a temporary directory OUTSIDE the repository, hashes it, reads only the
+# `columns` below from the irrigated-lands layers, writes that person-free extract to
+# data/original/, and deletes the zip (GOVERNANCE.md rule 1). PARCEL_ID and MASTER_ID
+# are not read: rule 2 drops parcel identifiers (#103 asks for a decision under #93).
+
+gis:
+  base_url: "https://dnrftp.state.co.us/CDSS/GIS"
+  license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+  # an irrigated-lands layer is named <prefix>_Irrig_<year>, e.g. Div1_Irrig_2020
+  layer_pattern: '^[A-Za-z0-9]+_Irrig_(\d{4})$'
+  columns: [CAL_YEAR, DIV, DISTRICT, CROP_TYPE, CROP_SRC, IRRIG_TYPE, ACRES,
+            SW_WDID1, SW_WDID2, SW_WDID3, SW_WDID4, SW_WDID5, SW_WDID6, SW_WDID7, SW_WDID8,
+            SW_WDID9,
+            GW_ID1, GW_ID2, GW_ID3, GW_ID4, GW_ID5, GW_ID6, GW_ID7, GW_ID8, GW_ID9, GW_ID10,
+            GW_ID11, GW_ID12, GW_ID13, GW_ID14, GW_ID15, GW_ID16, GW_ID17, GW_ID18, GW_ID19,
+            GW_ID20]
+  archives:
+    div1:
+      file: Div1_Irrigated_Lands_gdb.zip
+      title: "South Platte (Division 1) irrigated lands, SPDSS geodatabase"
+      extract: true
+    div2:
+      file: Div2_Irrigated_Lands_gdb.zip
+      title: "Arkansas (Division 2) irrigated lands, ArkDSS geodatabase"
+      extract: true
+    div3:
+      file: Div3_Irrigated_Lands_gdb.zip
+      title: "Rio Grande (Division 3) irrigated lands and RGDSS model layers, geodatabase"
+      extract: true
+    republican:
+      file: Republican_Irrigated_Lands_gdb.zip
+      title: "Republican River basin (Division 1) irrigated lands, RRDSS geodatabase"
+      extract: true
+    republican_shapefiles:
+      # the same Repub_Irrig_<year> layers as shapefiles; archived (hashed), not re-read
+      file: Republican_Shapefiles.zip
+      title: "Republican River basin irrigated lands, shapefiles"
+      extract: false

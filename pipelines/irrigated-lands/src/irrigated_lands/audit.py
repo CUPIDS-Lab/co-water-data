@@ -1,0 +1,130 @@
+"""Audit: what was archived, what each year covers, and what was left unread.
+
+All checks are informational; column and key failures stop a table earlier, in
+``schema.validate``.
+
+- **Archive:** each zip's size, ``Last-Modified``, sha256 prefix, mapped years and
+  parcel rows; zips whose sha256 changed since the latest committed snapshot.
+- **Coverage:** water districts mapped (at least 1,000 acres) per archive-year. A
+  year that maps fewer districts than the archive's fullest year and holds less
+  than 60% of its largest acreage is flagged partial: its acreage is not a basin
+  total (Division 2 maps all of its districts only in its anchor years).
+- **Consistency:** rows whose ``CAL_YEAR`` attribute disagrees with the layer's year;
+  division and water-district codes missing from the DWR reference lookups.
+- **Personal information:** fields the zips hold that rule 2 drops (``WELL_NAME`` on
+  well layers, ``PARCEL_ID``, ``MASTER_ID``), with the number of layers carrying
+  each. None of them is read.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+
+import pandas as pd
+from co_pipeline_core import audit as _coreaudit
+from co_pipeline_core import reference
+
+from irrigated_lands import config, fetch
+
+
+def _ts() -> str:
+    return _dt.datetime.now(_dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def profile_raw() -> str:
+    return _coreaudit.profile_raw(config.ORIGINAL, config.AUDIT)
+
+
+#: A water district counts as mapped in a year when it holds at least this many acres,
+#: so a few stray parcels across a boundary (Republican, district 64) don't count.
+MIN_DISTRICT_ACRES = 1000.0
+#: A year is flagged partial when it maps fewer districts than the region's fullest
+#: year AND holds less than this share of the region's largest acreage. Both, because
+#: irrigation really does end in whole districts (Division 1's 2020 maps 10 of 13,
+#: with 68% of its 1976 acres), while Division 2's sub-basin years hold 27-45%.
+PARTIAL_SHARE = 0.6
+
+
+def coverage(parcels: pd.DataFrame) -> pd.DataFrame:
+    """Districts mapped, parcels and acres per region-year, with a ``partial`` flag."""
+    by_wd = parcels.groupby(["region", "cal_year", "water_district"])["acres"].sum()
+    mapped = (by_wd[by_wd >= MIN_DISTRICT_ACRES].reset_index()
+              .groupby(["region", "cal_year"]).size().rename("districts"))
+    g = (parcels.groupby(["region", "cal_year"])
+         .agg(parcels=("acres", "size"), acres=("acres", "sum")).reset_index()
+         .merge(mapped.reset_index(), on=["region", "cal_year"], how="left"))
+    g["districts"] = g["districts"].fillna(0).astype(int)
+    by_region = g.groupby("region")
+    g["partial"] = ((g["districts"] < by_region["districts"].transform("max"))
+                    & (g["acres"] < PARTIAL_SHARE * by_region["acres"].transform("max")))
+    g["acres"] = g["acres"].round(0)
+    return g
+
+
+def consistency(parcels: pd.DataFrame) -> dict:
+    yr = parcels["source_cal_year"]
+    known_div = set(reference.load("waterdivision")["division"].dropna().astype(int))
+    known_wd = set(reference.load("waterdistrict")["waterDistrict"].dropna().astype(int))
+    div, wd = parcels["division"], parcels["water_district"]
+    return {
+        "cal_year_disagrees": int((yr.isna() | (yr != parcels["cal_year"])).sum()),
+        "division_unknown": int((div.isna() | ~div.isin(known_div)).sum()),
+        "water_district_unknown": int((wd.isna() | ~wd.isin(known_wd)).sum()),
+    }
+
+
+def summary(frames: dict[str, pd.DataFrame], *, changed: list[str] | None = None,
+            snapshot_note: str = "") -> str:
+    report: dict = {}
+    L = ["# Irrigated lands: refresh audit", "",
+         f"Run: {_dt.datetime.now(_dt.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}", "",
+         "## Archive", "",
+         "| archive | MB | Last-Modified | sha256 | years | layers | parcel rows |",
+         "|---|--:|---|---|---|--:|--:|"]
+    arch = frames.get("gis_archive", pd.DataFrame())
+    for r in arch.itertuples():
+        n_layers = len(r.layers.split(";")) if isinstance(r.layers, str) and r.layers else 0
+        years = (f"{r.first_year}–{r.last_year}" if pd.notna(r.first_year) else "")
+        L.append(f"| `{r.archive}` | {int(r.bytes) / 1e6:,.1f} | {r.last_modified} "
+                 f"| `{r.sha256[:12]}…` | {years} | {n_layers} | {int(r.parcel_rows):,} |")
+    if changed is not None:
+        report["changed_since_last_snapshot"] = changed
+        L += ["", "Changed since the latest committed snapshot: "
+              + (", ".join(f"`{c}`" for c in changed) if changed else "none")]
+    if "irrigated_parcels" in frames:
+        parcels = frames["irrigated_parcels"]
+        cov = coverage(parcels)
+        partial = cov[cov["partial"]]
+        report["coverage"] = cov.to_dict("records")
+        report["consistency"] = c = consistency(parcels)
+        L += ["", "## Coverage", "",
+              "| region | years | full-coverage years | partial years (districts mapped) |",
+              "|---|--:|--:|---|"]
+        for region, g in cov.groupby("region"):
+            part = g[g["partial"]]
+            L.append(f"| `{region}` | {len(g)} | {len(g) - len(part)} | "
+                     + ", ".join(f"{y} ({d})" for y, d in zip(part["cal_year"],
+                                                              part["districts"], strict=True))
+                     + " |")
+        L += ["", (f"{len(partial)} region-years map fewer water districts than their "
+                   "region's fullest year; their acreage is not a basin total."),
+              "", "## Consistency", "",
+              f"- `CAL_YEAR` attribute disagrees with the layer's year: {c['cal_year_disagrees']}",
+              f"- Division missing or not in the DWR reference: {c['division_unknown']}",
+              (f"- Water district missing or not in the DWR reference: "
+               f"{c['water_district_unknown']}")]
+    not_read: dict[str, int] = {}
+    for m in fetch.read_manifest().values():
+        for field, layers in m.get("fields_not_read", {}).items():
+            not_read[field] = not_read.get(field, 0) + len(layers)
+    report["fields_not_read"] = not_read
+    L += ["", "## Personal information", "",
+          "Fields in the zips that rule 2 drops (never read; layers carrying each): "
+          + (", ".join(f"`{f}` ({n})" for f, n in sorted(not_read.items())) or "none")]
+    if snapshot_note:
+        L += ["", f"- Snapshot: {snapshot_note}"]
+    text = "\n".join(L) + "\n"
+    config.AUDIT.mkdir(parents=True, exist_ok=True)
+    (config.AUDIT / f"summary-{_ts()}.md").write_text(text)
+    (config.AUDIT / "audit.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+    return text
