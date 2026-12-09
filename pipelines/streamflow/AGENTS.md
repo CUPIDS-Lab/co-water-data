@@ -10,7 +10,7 @@ A data-liberation pipeline that pulls **Colorado stream/river flow** (daily mean
 
 ```bash
 uv sync
-uv run pytest                 # 38 tests, offline
+uv run pytest                 # 39 tests, offline
 # then run notebooks/streamflow-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m streamflow.pipeline --mode demo --fresh    # offline smoke test
 uv run python -m streamflow.pipeline --mode live --fresh \
@@ -51,7 +51,7 @@ uv run python -m streamflow.pipeline --mode live --fresh \
 
 ## Test coverage
 
-All three parsers are fixture-tested against **real** (trimmed) API responses (`tests/test_{usgs_waterdata,usgs_nwis,dwr_cdss}.py`; the two USGS fixtures are the same gage and days through each API, and a test asserts they parse identically), including the ice-sentinel→NA regression and the DWR `value`-not-`measValue` guard; a **multi-source integration test** asserts the combined frame satisfies the schema + composite-key uniqueness and that the overlap values agree; `test_sources.py` pins the URL contract + sites filter; `test_audit_cross_source.py` checks the cross-source reconciliation math; `test_schema.py` guards the contract; `test_fetch.py` covers progress rendering and the OGC cursor walk (merge, no truncation on a failed page, never leaving the host, 404 = no data); `test_stations.py` asserts the committed seed carries station coordinates (lat/long within Colorado) and that the enumeration helpers (OGC and legacy RDB) parse coordinates/county/POR. 37 tests; the suite runs offline with no network.
+All three parsers are fixture-tested against **real** (trimmed) API responses (`tests/test_{usgs_waterdata,usgs_nwis,dwr_cdss}.py`; the two USGS fixtures are the same gage and days through each API, and a test asserts they parse identically), including the ice-sentinel→NA regression and the DWR `value`-not-`measValue` guard; a **multi-source integration test** asserts the combined frame satisfies the schema + composite-key uniqueness and that the overlap values agree; `test_sources.py` pins the URL contract + sites filter; `test_audit_cross_source.py` checks the cross-source reconciliation math; `test_schema.py` guards the contract; `test_fetch.py` covers progress rendering and the OGC cursor walk (merge, no truncation on a failed page, never leaving the host, 404 = no data); `test_stations.py` asserts the committed seed carries station coordinates (lat/long within Colorado) and that the enumeration helpers (OGC and legacy RDB) parse coordinates/county/POR. 39 tests; the suite runs offline with no network.
 
 ## Known limitations
 
