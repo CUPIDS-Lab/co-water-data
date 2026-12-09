@@ -34,7 +34,7 @@ Full caveats in `data/lookups/concepts.yaml`.
 
 - **AWDB `data` shape:** a JSON **list** of `{stationTriplet, data:[{stationElement:{elementCode, storedUnitCode, beginDate, endDate}, values:[…]}]}`. One response carries a station's **full period of record** across **all requested elements** (not paginated) — so one request per station covers WTEQ+SNWD+PREC.
 - **SNOTEL value shape:** `{date, value, qcFlag, qaFlag}` (with `returnFlags=true`). Units inches.
-- **⚠️ Snow-course gotchas:** (1) duration is **`SEMIMONTHLY`** — `DAILY`/`MONTHLY` return zero blocks for a course; (2) each value is `{month, monthPart, year, collectionDate, value}` — the measurement date is **`collectionDate`**, not `date`. The parser selects the field via `date_field`.
+- **⚠️ Snow-course gotchas:** (1) duration is **`SEMIMONTHLY`** — `DAILY`/`MONTHLY` return zero blocks for a course; (2) each value is `{month, monthPart, year, collectionDate, value}` — the measurement date is **`collectionDate`**, not `date`. The parser selects the field via `date_field`. (3) `collectionDate` is sometimes blank or wrong, so the parser dates such surveys from their period instead (#222, `snowpack.survey_dates`).
 - **Elements:** `WTEQ` (SWE), `SNWD` (snow depth), `PREC` (precipitation accumulation, water-year cumulative) — all inches. Snow depth (SNOTEL) starts ~2003 (sensor added later than the pillow). `PREC` is SNOTEL-only.
 - **No-data convention:** a station/element with no data returns HTTP 200 with an empty `values` list (or empty `data`) — handled as no-data, not an error. **No API key required** (contrast the CDSS pipelines).
 

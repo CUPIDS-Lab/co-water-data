@@ -9,7 +9,9 @@ Stages
 ------
 1. retrieve   ``fetch.fetch_all`` (live) | offline 1-station demo seed (``--mode demo``)
 2. audit-raw  ``audit.profile_raw``     — did the fetch return data?
-3. clean      ``clean.run(fail_on_empty=…)`` → tidy CSV + provenance. The
+3. clean      ``clean.run(fail_on_empty=…)`` → tidy CSV + provenance, and the
+              snow-course survey-date audit ``data/audit/survey_date_repairs.csv``
+              (#222, counted in ``summary-latest.md``). The
               composite-key de-dup inside ``clean.run`` *is* the append: a full
               rebuild yields a superset of last month plus new rows, and self-heals
               upstream revisions/backfills a pure append would miss.
@@ -39,7 +41,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from snowpack import audit, clean, config, fetch, medians, snapshots
+from snowpack import audit, clean, config, fetch, medians, snapshots, survey_dates
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
 EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
@@ -189,10 +191,15 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         log(f"✗ {err}")
         return EX_EMPTY
     log(f"      rows={len(data):,} stations={data['site_id'].nunique()} → {config.CANONICAL_CSV}")
+    repairs = survey_dates.summary_markdown(config.AUDIT)
+    counts = survey_dates.read_summary(config.AUDIT)
+    if counts:
+        log(f"      snow-course survey dates (#222): {counts['values']:,} value(s) dated from "
+            f"their period or left in a collision → {survey_dates.REPORT_CSV}")
 
     log("[4/5] audit · processed + coverage + variables + basin%normal + cross-source"
         + (" + reconcile-basin" if reconcile_expected else ""))
-    summary = audit.audit_processed()
+    summary = audit.audit_processed() + repairs
     audit.coverage_report()
     audit.variables_report()
     if mode == "live":
