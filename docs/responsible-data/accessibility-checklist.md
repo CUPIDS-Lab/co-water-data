@@ -1,4 +1,4 @@
-# Accessibility checklist — Colorado Environmental Data Hub
+# Accessibility checklist — Colorado Water Data Hub
 
 > **Applied per dataset in the dated QA audits** in [`audits/`](../../audits/): [reservoir (2026-06-22)](../../audits/qa/2026-06-22-qa-audit.md), [reservoir reconciliation (2026-12-09)](../../audits/qa/2026-12-09-reservoir-reconciliation.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
 
@@ -35,5 +35,5 @@ Make this project usable by the widest possible range of people — including th
 
 ## Meetings & communication
 
-- [ ] Team and partner meetings (the per-semester check-ins and working sessions) are run inclusively — captions or notes provided, materials shared in advance, and multiple ways to contribute offered. The practice is in [`collaboration-protocol.md`](../governance/collaboration-protocol.md#inclusive-meetings-and-contribution).
-- [ ] Communication channels and documents are available in formats people can actually access, and you invite people — students, partners, the public — to tell you what they need. The invitation is in the [`README.md`](../../README.md#contact) Contact section and `collaboration-protocol.md`, routed to the remedy path in `GOVERNANCE.md`.
+- [ ] Team and partner meetings (the per-semester check-ins and working sessions) are run inclusively — captions or notes provided, materials shared in advance, and multiple ways to contribute offered. The practice is in [`CONTRIBUTING.md`](../../CONTRIBUTING.md#inclusive-meetings-and-contribution).
+- [ ] Communication channels and documents are available in formats people can actually access, and you invite people — students, partners, the public — to tell you what they need. The invitation is in the [`README.md`](../../README.md#contact) Contact section and `CONTRIBUTING.md` ("Inclusive meetings and contribution"), routed to the remedy path in `GOVERNANCE.md`.

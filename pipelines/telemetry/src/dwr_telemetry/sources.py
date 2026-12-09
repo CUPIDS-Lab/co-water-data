@@ -31,6 +31,7 @@ class Request:
     fields: list[str]
     license: str
     params: dict = field(default_factory=dict)
+    meta: dict = field(default_factory=dict)     # planner notes (hourly batches, #153)
 
     @property
     def local_path(self) -> Path:

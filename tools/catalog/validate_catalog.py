@@ -13,7 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from catalog_match import UMBRELLA_HOSTS, Matcher, latest_catalog_path, vintage_of
 
-THEMES = {"water", "fire", "wind", "minerals", "pollution", "land_use"}
+# `weather` was added in schema 1.3 (vintage 2026-12-09.4, water and weather only); the
+# other five themes stay valid for the earlier vintages.
+THEMES = {"water", "weather", "fire", "wind", "minerals", "pollution", "land_use"}
 TIERS = {"federal", "state", "local_regional"}
 FLAG_STATUS = {"no", "partial", "yes"}
 VERIFICATION = {"verified", "needs_followup"}
@@ -103,6 +105,8 @@ def validate(catalog: dict) -> list[str]:
             err(f"{sid}: tier {s.get('tier')!r}")
         if not s.get("themes") or not set(s["themes"]) <= THEMES:
             err(f"{sid}: themes {s.get('themes')!r}")
+        elif not set(s["themes"]) <= set(catalog.get("themes", THEMES)):
+            err(f"{sid}: themes {s['themes']!r} not in the vintage's themes {catalog.get('themes')!r}")
         if s.get("license_class") not in LICENSE_CLASS:
             err(f"{sid}: license_class {s.get('license_class')!r}")
         if s.get("auth") not in AUTH:

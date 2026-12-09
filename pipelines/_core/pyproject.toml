@@ -1,7 +1,7 @@
 [project]
 name = "co-pipeline-core"
 version = "0.1.0"
-description = "Shared core for the Colorado Environmental Data Hub liberation pipelines — domain-agnostic plumbing (provenance, fetch engine, clean orchestration, schema + CLI skeletons) factored out of the per-pipeline packages."
+description = "Shared core for the Colorado Water Data Hub liberation pipelines — domain-agnostic plumbing (provenance, fetch engine, clean orchestration, schema + CLI skeletons) factored out of the per-pipeline packages."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

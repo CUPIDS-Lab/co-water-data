@@ -180,7 +180,9 @@ def _is_throttle(err: Exception) -> bool:
 
 
 def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None,
-              force: bool = False, progress=True, tier: str = "active") -> list[Artifact]:
+              force: bool = False, progress=True, tier: str = "active",
+              since: _dt.date | None = None,
+              divisions: set[str] | None = None) -> list[Artifact]:
     """Discover + download every artifact; refresh the sha256 manifest.
 
     Never raises on a single bad artifact: a 404 (no data) is skipped silently,
@@ -190,6 +192,8 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
     ``sites`` restricts to a subset of ``site_id`` values — the sampling hook for
     a fast end-to-end run over a handful of gages. ``tier`` picks the refresh tier
     when no ``sites`` are given (``active`` by default; see ``Source.discover``).
+    ``since`` pulls a recent window instead of the full period of record, and
+    ``divisions`` keeps the DWR stations in those water divisions (#128).
     ``progress`` reports how far along the run is; pass ``False`` to silence or a
     callable for raw events.
 
@@ -205,7 +209,8 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
 
     # discover() is cheap (builds URLs, no I/O) — materialize it so we have a
     # denominator for "X/Y" without it being a hard promise about timing.
-    plan = [(slug, src, list(src.discover(sites=sites, tier=tier)))
+    plan = [(slug, src, list(src.discover(sites=sites, tier=tier, since=since,
+                                               divisions=divisions)))
             for slug, src in registry.items()
             if not sources or slug in sources]
     total = sum(len(arts) for _, _, arts in plan)

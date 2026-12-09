@@ -1,4 +1,4 @@
-# CODEOWNERS — Colorado Environmental Data Hub
+# CODEOWNERS — Colorado Water Data Hub
 #
 # Maps repository paths to the roles responsible for reviewing them, so review
 # responsibility is legible and every part of the project has an owner. GitHub
@@ -28,7 +28,6 @@
 /docs/governance/GOVERNANCE.md              @brianckeegan   # -> project-manager + legal
 /docs/governance/CHARTER.md                 @brianckeegan   # -> project-manager
 /docs/governance/ROLES.md                   @brianckeegan   # -> project-manager
-/docs/governance/collaboration-protocol.md  @brianckeegan   # -> project-manager
 
 # Responsible-data, DMP, and the QA checklists gate sensitive + published work.
 /docs/responsible-data/responsible-data-checklist.md    @brianckeegan   # -> project-manager + legal

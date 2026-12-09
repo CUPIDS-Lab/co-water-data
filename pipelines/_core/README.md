@@ -1,6 +1,6 @@
 # co-pipeline-core
 
-Shared, domain-agnostic core for the Colorado Environmental Data Hub liberation
+Shared, domain-agnostic core for the Colorado Water Data Hub liberation
 pipelines. The per-pipeline packages (`reservoir`, `streamflow`, `snowpack`,
 `climate_stations`) were stamped from each other and had ~49% copy-paste
 duplication (see `audits/after-action/2026-06-23-pipeline-deployments-aar.md` §4.1); this package

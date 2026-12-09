@@ -34,30 +34,42 @@ mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 the
 retrieval was partial: a series failed or a source was skipped after its daily
 limit (``data/audit/fetch_errors.json``; the CSV is published but incomplete, and
 ``summary-latest.md`` says so). Before #128 a partial pull exited 0, so a monthly
-refresh that lost three quarters of the DWR series looked green.
+refresh that lost three quarters of the DWR series looked green. 5 the history
+base (``--base``) is missing, or ends before the window starts, so the merged CSV
+would have a gap.
+
+Monthly refresh: a recent window merged onto the history (#128)
+---------------------------------------------------------------
+The keyed DWR daily limit cannot carry the full DWR history in one run. So the
+full history is pulled once over several keyed days (``--sources dwr_cdss
+--division N --no-fresh``, resumable; see the README), and each monthly run pulls
+only ``--recent`` (from the start of the previous water year) and merges it onto
+the deposited history with ``--base`` (``streamflow.history``: the run's row wins
+on the composite key).
 """
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
 import json
 import shutil
 from pathlib import Path
 
-from streamflow import audit, clean, config, fetch
+from streamflow import audit, clean, config, fetch, history
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_PARTIAL = 0, 1, 2, 3, 4
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_PARTIAL, EX_BASE = 0, 1, 2, 3, 4, 5
 
 DEMO_SITE = "09095500"  # Colorado River near Cameo — the demo gage (must exist in sites.csv)
 
 
-def _seed_demo() -> None:
+def _seed_demo(since: _dt.date | None = None) -> None:
     """Offline smoke path: seed one USGS fixture so ``clean`` has something to do
     (mirrors the notebook's demo cell). No network — lets CI exercise the whole
     retrieve→publish flow on every PR without hitting the live APIs."""
     registry = config.get_sources()
     fx = config.PROJECT_DIR / "tests" / "fixtures" / "usgs_waterdata_sample.json"
-    art = next(a for a in registry["usgs_nwis"].discover(sites={DEMO_SITE}))
+    art = next(a for a in registry["usgs_nwis"].discover(sites={DEMO_SITE}, since=since))
     art.local_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(fx, art.local_path)
 
@@ -81,16 +93,18 @@ def _clear_original() -> None:
 
 
 def retrieve(*, mode: str, fresh: bool, sources: list[str] | None,
-             sites: set[str] | None, tier: str = "active") -> int:
+             sites: set[str] | None, tier: str = "active", since: _dt.date | None = None,
+             divisions: set[str] | None = None) -> int:
     """Stage 1. ``fresh`` clears ``data/original/`` first (full rebuild) so the
     CSV reflects exactly this run. Returns the raw-file count afterwards."""
     if fresh and config.ORIGINAL.exists():
         _clear_original()
     config.ORIGINAL.mkdir(parents=True, exist_ok=True)
     if mode == "live":
-        fetch.fetch_all(sources=sources, sites=sites, tier=tier)
+        fetch.fetch_all(sources=sources, sites=sites, tier=tier, since=since,
+                        divisions=divisions)
     else:
-        _seed_demo()
+        _seed_demo(since)
     return len(_raw_files())
 
 
@@ -134,12 +148,24 @@ def publish(summary: str, tier: str = "active") -> Path:
 def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = None,
         sites: set[str] | None = None, fail_on_empty: bool = True,
         reconcile_expected: dict | None = None, do_publish: bool = True, log=print,
-        tier: str = "active") -> int:
-    """Run all stages. Returns a process exit code (see module docstring)."""
+        tier: str = "active", since: _dt.date | None = None,
+        divisions: set[str] | None = None, base: Path | None = None,
+        base_provenance: Path | None = None) -> int:
+    """Run all stages. Returns a process exit code (see module docstring).
+
+    ``since`` pulls a window instead of the full period of record; ``base`` merges
+    the run onto a history CSV (and ``base_provenance`` onto its provenance)."""
     csv, prov_csv = config.outputs_for(tier)
+    for path in (base, base_provenance):
+        if path and not Path(path).is_file():
+            log(f"✗ history base not found: {path}")
+            return EX_BASE
     log(f"[1/5] retrieve · mode={mode} fresh={fresh} sources={sources or 'all'} "
-        f"sites={'tier ' + tier if not sites else len(sites)}")
-    n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites, tier=tier)
+        f"sites={'tier ' + tier if not sites else len(sites)}"
+        + (f" since={since}" if since else "")
+        + (f" divisions={','.join(sorted(divisions))}" if divisions else ""))
+    n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites, tier=tier,
+                     since=since, divisions=divisions)
     log(f"      {n_raw} raw file(s) under {config.ORIGINAL}")
     if n_raw == 0:
         log("✗ retrieval produced no raw files — empty/failed pull; aborting before clean.")
@@ -151,7 +177,8 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     log(f"[3/5] clean · fail_on_empty={fail_on_empty}")
     try:
         data, _prov = clean.run(sources=sources, sites=sites, fail_on_empty=fail_on_empty,
-                                tier=tier, canonical_csv=csv, provenance_csv=prov_csv)
+                                tier=tier, canonical_csv=csv, provenance_csv=prov_csv,
+                                since=since, divisions=divisions)
     except RuntimeError as err:  # zero rows with fail_on_empty=True → loud failure
         log(f"✗ {err}")
         return EX_EMPTY
@@ -159,10 +186,25 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     # The audits re-read the CSV; holding the cleaned frame too raised the peak from
     # about 4.9 to 6.5 GB on a 7.6M-row pull (#128). Release it first.
     del data, _prov
+    merge_note, gap = "", {}
+    if base:
+        stats = history.merge_onto_base(csv, Path(base))
+        if base_provenance:
+            history.merge_provenance(prov_csv, Path(base_provenance))
+        pulled = sources or list(config.get_sources())
+        gap = history.gaps(stats["base_last"], since, pulled) if since else {}
+        merge_note = history.section(stats, Path(base), since, gap)
+        log(f"      merged onto {base}: {stats['base_rows']:,} base + {stats['current_rows']:,} "
+            f"run rows, {stats['replaced']:,} replaced → {stats['rows']:,} rows")
+    elif since:
+        merge_note = ("\n## Window only (#128)\n\nThis CSV holds only the values from "
+                      f"{since.isoformat()}: no history base (`--base`) was given, so it is "
+                      "not the full record.\n")
+        log(f"      no --base: the CSV holds only the window from {since}")
 
     log("[4/5] audit · processed + coverage + variables + cross-source"
         + (" + reconcile" if reconcile_expected else ""))
-    summary = audit.audit_processed(csv)
+    summary = audit.audit_processed(csv) + merge_note
     audit.coverage_report(csv)
     audit.variables_report(csv)
     xs = audit.reconcile_cross_source(csv=csv)
@@ -177,6 +219,9 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         log(f"✗ partial retrieval: {missing} series missing (data/audit/fetch_errors.json)")
         summary += retrieval_section(gaps)
         rc = EX_PARTIAL
+    if gap:
+        log(f"✗ the history base ends before the window for {', '.join(gap)} — see the summary")
+        rc = EX_BASE
     if reconcile_expected:
         res = audit.reconcile(reconcile_expected, csv=csv)
         bad = res[~res["match"]]
@@ -213,6 +258,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tier", choices=["active", "discontinued", "all"], default="active",
                    help="in-scope gages to pull: active (default; the monthly refresh), "
                         "discontinued (the one-off historical extract) or all")
+    window = p.add_mutually_exclusive_group()
+    window.add_argument("--recent", action="store_true",
+                        help="pull only the recent window: from the start of the previous "
+                             "water year (the monthly refresh, #128)")
+    window.add_argument("--since", type=_dt.date.fromisoformat, default=None,
+                        help="pull only from this date (YYYY-MM-DD) instead of the full record")
+    p.add_argument("--division", default=None,
+                   help="comma-separated DWR water divisions (1-7); selects DWR stations "
+                        "only, so pair it with --sources dwr_cdss (the backfill batches)")
+    p.add_argument("--base", type=Path, default=None,
+                   help="history CSV to merge this run onto; the run's row wins on "
+                        "(source, site_id, datetime, variable)")
+    p.add_argument("--base-provenance", type=Path, default=None,
+                   help="the history's provenance CSV, carried into this run's provenance")
     p.add_argument("--no-fail-on-empty", dest="fail_on_empty", action="store_false",
                    help="do not treat a zero-row result as a hard failure (default: fail)")
     p.add_argument("--no-publish", dest="do_publish", action="store_false",
@@ -221,8 +280,12 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     sources = [s.strip() for s in args.sources.split(",")] if args.sources else None
     sites = {s.strip() for s in args.sites.split(",")} if args.sites else None
+    divisions = {d.strip() for d in args.division.split(",")} if args.division else None
+    since = history.recent_start(_dt.datetime.now(_dt.UTC).date()) if args.recent else args.since
     return run(mode=args.mode, fresh=args.fresh, sources=sources, sites=sites,
-               fail_on_empty=args.fail_on_empty, do_publish=args.do_publish, tier=args.tier)
+               fail_on_empty=args.fail_on_empty, do_publish=args.do_publish, tier=args.tier,
+               since=since, divisions=divisions, base=args.base,
+               base_provenance=args.base_provenance)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from dwr_telemetry import config, pipeline, schema
 
 def test_demo_run(demo_frames):
     for t in schema.TABLES:
-        assert t in demo_frames, t
+        assert (t in demo_frames) != (t in schema.PARTITIONED), t   # hourly: its own mode
     prov = pd.read_csv(config.PROVENANCE_CSV)
     assert (prov["extraction_quality"] == "clean").all() and len(prov) == 5
     text = (config.AUDIT / "summary-latest.md").read_text()

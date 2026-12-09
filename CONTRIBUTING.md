@@ -1,6 +1,6 @@
-# Contributing to Colorado Environmental Data Hub
+# Contributing to Colorado Water Data Hub
 
-Thanks for working on the Colorado Environmental Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3)) are a good first landing.
+Thanks for working on the Colorado Water Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3)) are a good first landing.
 
 ## Students start here (INFO 4871/5871, Spring 2027)
 
@@ -76,6 +76,42 @@ Credentials, tokens, and raw sensitive data never belong in version control, inc
 ## Discoverability is a feature
 
 A data portal is poor at connecting people, so the burden of making this project and its contributors findable falls on its documentation. When you add a capability, update `README.md`, the relevant role in `ROLES.md`, and the schema in `DATA-DICTIONARY.md` (and the pipeline's own `docs/data-dictionary.md`) so the next person can find and reuse what you built. Treat documentation that has fallen behind the code as a bug.
+
+## Working together
+
+How the project coordinates the people who work on it (today the PI and the CUPIDS Lab undergraduate team, and any partner organization that joins later) without the coordination becoming heavier than the work. `docs/governance/CHARTER.md` says what we agreed; `docs/governance/GOVERNANCE.md` says who may touch what.
+
+### Joining and leaving
+
+Joining, contributing and leaving should all be deliberate.
+
+- **Joining:** agree what the person or partner will work on, grant the right access tier from `GOVERNANCE.md`, walk them through the shared definitions in `CHARTER.md` and this guide, and name their point of contact.
+- **Contributing:** keep the agreed cadence, share results and credit, and raise problems early through the remedy path in `GOVERNANCE.md`.
+- **Leaving:** settle data retention (any Restricted-tier copy they hold is deleted per `GOVERNANCE.md`), honor any attribution still owed, and record what survives in `CHARTER.md`.
+
+If a partner organization joins, a short memorandum of understanding should cover: no publishing findings about the partner's domain before joint interpretation (`CHARTER.md`, "Collaborative interpretation"); attribution, agreed before publication; that the catalog and liberated datasets are public while Restricted-tier data is never redistributed; and which access tier, retention terms and license apply to shared data.
+
+### Cadence and coordinator
+
+- **Cadence:** a planning check-in each semester (scope for the term, who takes which tasks). Between meetings, questions and decisions run through GitHub issues, which are the source of truth. A decision that affects a contributor or partner goes to their named contact before it lands.
+- **Coordinator:** the project manager in `docs/governance/ROLES.md` owns the working relationships, runs the cadence and decides when something needs deciding. Today that is Brian Keegan, PI (@brianckeegan; contact in the [README](README.md#contact)).
+
+### Inclusive meetings and contribution
+
+Meetings are one way to take part, not the only one, so nobody has to be in the room (or on the call) at a particular hour to count.
+
+- **Materials in advance.** The agenda and anything to be decided (a draft rule, a PR, a data question) go on the relevant issue at least two working days before the meeting.
+- **Notes and captions.** Video calls run with live captions. Notes go on the issue within two working days: decisions, who owns what, and open questions. A decision that affects the data is also logged in `docs/reference/decision-log.md`.
+- **Written input counts the same.** A comment on the issue or PR before the decision weighs like something said in the meeting. Nothing that changes the data, a shared definition or a partner's commitments is settled in a meeting without a chance to respond in writing afterward.
+- **More than one way to speak.** Use the chat and the issue thread alongside voice; the facilitator invites quieter participants before closing a topic.
+- **Accessible materials.** Share documents as searchable text a screen reader can read (Markdown or the rendered docs), not images of text; define acronyms on first use or link the [glossary](docs/reference/GLOSSARY.md); give figures alt text.
+- **Ask, don't assume.** At the start of each term, the coordinator asks each participant what they need to take part (captions, a different meeting time, another format, more lead time) and adjusts.
+
+**Tell us what you need.** If any part of this project is hard for you to use or take part in, open an issue or write to the coordinator. Email is fine if you'd rather not raise it publicly; requests are handled privately and are never a reason to exclude anyone. Unresolved concerns follow the remedy path in [`GOVERNANCE.md`](docs/governance/GOVERNANCE.md#remedy-and-escalation).
+
+### Reporting from the data
+
+When you publish or report from the data, follow one recipe so the same figure isn't described three incompatible ways: name the dataset and its version (or DOI once deposited), the time window, the stations or basins in scope, and the units, and always pair a number with its caveats. The caveats that travel with any public use: the data **describes and compares; it does not predict or establish causation**; provisional agency values can be revised; administrative records describe how water was administered, not the physical state of a stream; and each pipeline's README lists its own known issues. Joint interpretation comes before publication, so domain context catches misreadings before they reach an audience (`CHARTER.md`, "Collaborative interpretation").
 
 ## PR checklist
 

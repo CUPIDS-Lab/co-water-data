@@ -1,10 +1,10 @@
-# Code of Conduct — Colorado Environmental Data Hub
+# Code of Conduct — Colorado Water Data Hub
 
 This project is part of CUPIDS Lab (University of Colorado Public Interest Data Science Lab), and we want it to be a place where contributors, collaborating organizations, and participants are treated with respect. This code adapts the [Contributor Covenant](https://www.contributor-covenant.org/) to our public-interest work; it applies to everyone who takes part — the undergraduate research team, outside contributors, and maintainers — and we hold ourselves to it because the quality of the collaboration depends on it.
 
 ## Our pledge
 
-We as members, contributors, and maintainers pledge to make participation in the Colorado Environmental Data Hub a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socioeconomic status, nationality, personal appearance, race, religion, or sexual identity and orientation. We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
+We as members, contributors, and maintainers pledge to make participation in the Colorado Water Data Hub a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socioeconomic status, nationality, personal appearance, race, religion, or sexual identity and orientation. We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
 
 ## Our standards
 

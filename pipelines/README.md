@@ -8,70 +8,9 @@ New to the terms? WDID, SWE, cfs, CDSS and the rest are spelled out in the [glos
 
 Every pipeline and the agency it reads from. Solid arrows are downloads; dotted arrows are lookups (a pipeline translating codes such as water-division numbers through the shared reference tables).
 
-```mermaid
-flowchart LR
-  subgraph Sources["Public agency sources"]
-    DWR["CO Division of Water Resources<br/>(CDSS web services)"]
-    SOC["data.colorado.gov<br/>(state open-data portal)"]
-    GIS["CDSS GIS downloads"]
-    USGS["U.S. Geological Survey<br/>Water Data API"]
-    NRCS["NRCS snow survey<br/>(AWDB)"]
-    USBR["U.S. Bureau of Reclamation<br/>(RISE)"]
-  end
+![Diagram of every pipeline and its sources. USGS feeds streamflow; NRCS feeds snowpack; Reclamation RISE feeds reservoir-storage; data.colorado.gov feeds water-supply-indices, well-permits and dam-safety; CDSS GIS downloads feed irrigated-lands; the Colorado Division of Water Resources feeds most pipelines and dwr-reference, whose lookup tables serve the water supply, weather and water governance groups. All pipelines produce tidy CSV tables with provenance and audits, bound for Harvard Dataverse (planned).](../docs/diagrams/pipelines.svg)
 
-  subgraph Supply["Water supply"]
-    SF[streamflow]
-    SN[snowpack]
-    RS[reservoir-storage]
-    TE[telemetry]
-    GW[groundwater]
-    WSI[water-supply-indices]
-  end
-
-  subgraph Weather["Weather"]
-    CS[climate-stations]
-  end
-
-  subgraph Rights["Water governance"]
-    WR[water-rights]
-    AC[admin-calls]
-    ST[structures]
-    WP[well-permits]
-    DS[dam-safety]
-    IL[irrigated-lands]
-  end
-
-  REF["dwr-reference<br/>(divisions, districts, flags, codes)"]
-
-  USGS --> SF
-  DWR --> SF
-  NRCS --> SN
-  DWR --> RS
-  USBR --> RS
-  DWR --> CS
-  DWR --> TE
-  DWR --> GW
-  SOC --> WSI
-  DWR --> WR
-  DWR --> AC
-  DWR --> ST
-  DWR --> WP
-  SOC --> WP
-  DWR --> DS
-  SOC --> DS
-  GIS --> IL
-  DWR --> IL
-  DWR --> REF
-
-  REF -.-> Supply
-  REF -.-> Weather
-  REF -.-> Rights
-
-  Supply --> OUT[("Tidy CSV tables<br/>+ provenance + audit")]
-  Weather --> OUT
-  Rights --> OUT
-  OUT --> DV["Harvard Dataverse<br/>(planned, with DOIs)"]
-```
+<sub>Diagram source: [`pipelines.mmd`](../docs/diagrams/pipelines.mmd); see [`docs/diagrams/`](../docs/diagrams/README.md) to edit and re-render.</sub>
 
 All fourteen sit on the shared [`co_pipeline_core`](_core/README.md) library in `_core/`. It does the work every pipeline needs: fetching politely and caching, recording provenance, cleaning, normalizing to one table shape, and profiling the result. A fix there reaches every pipeline at once, and CI re-tests all of them whenever it changes.
 
