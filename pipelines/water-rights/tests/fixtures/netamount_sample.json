@@ -32,7 +32,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "C",
    "seasonalLimitation": "No",
-   "lastModified": "2022-06-10T14:17:40.4566667-06:00"
+   "lastModified": "2022-06-10T14:17:40.4566667-06:00",
+   "permit": null
   },
   {
    "waterRightNetAmtNum": 1865373,
@@ -62,7 +63,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "C",
    "seasonalLimitation": "No",
-   "lastModified": "2022-06-10T14:17:40.4566667-06:00"
+   "lastModified": "2022-06-10T14:17:40.4566667-06:00",
+   "permit": null
   },
   {
    "waterRightNetAmtNum": 1865374,
@@ -92,7 +94,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "C",
    "seasonalLimitation": "No",
-   "lastModified": "2022-06-10T14:17:40.4566667-06:00"
+   "lastModified": "2022-06-10T14:17:40.4566667-06:00",
+   "permit": null
   },
   {
    "waterRightNetAmtNum": 1865375,
@@ -122,7 +125,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "C",
    "seasonalLimitation": "No",
-   "lastModified": "2022-06-10T14:17:40.4566667-06:00"
+   "lastModified": "2022-06-10T14:17:40.4566667-06:00",
+   "permit": null
   },
   {
    "waterRightNetAmtNum": 1865376,
@@ -152,7 +156,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "C",
    "seasonalLimitation": "No",
-   "lastModified": "2022-06-10T14:17:40.4566667-06:00"
+   "lastModified": "2022-06-10T14:17:40.4566667-06:00",
+   "permit": null
   },
   {
    "waterRightNetAmtNum": 1487952,
@@ -182,7 +187,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "C",
    "seasonalLimitation": "No",
-   "lastModified": "2012-04-11T08:02:17.99-06:00"
+   "lastModified": "2012-04-11T08:02:17.99-06:00",
+   "permit": "37316-F"
   },
   {
    "waterRightNetAmtNum": 1487953,
@@ -212,7 +218,8 @@
    "netApexConditional": 0.0,
    "decreedUnits": "A",
    "seasonalLimitation": "No",
-   "lastModified": "2012-04-11T08:02:17.99-06:00"
+   "lastModified": "2012-04-11T08:02:17.99-06:00",
+   "permit": "37316-F"
   }
  ]
 }

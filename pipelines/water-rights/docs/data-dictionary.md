@@ -10,6 +10,7 @@ The **net** amount is what is left of a right after every decree action: the ori
 |---|---|---|---|
 | `right_id` | integer | DWR's id for the net-amount record. **Primary key.** | `waterRightNetAmtNum` |
 | `wdid` | string (7 chars, keep as text) | Structure id; the first two digits are the water district. Joins `structures.csv`. | `wdid` |
+| `permit` | string | The structure's well permit number, e.g. `37316-F`; blank for ditches, reservoirs and other non-well structures. Published as DWR publishes it, also on well rows whose name is dropped (GOVERNANCE.md "Authoritative ID numbers are published", #103). Joins the well-permits pipeline's `permit`. | `permit` |
 | `division` | integer 1–7 | DWR water division. Compare priorities only within one division. | `division` |
 | `water_district` | integer | DWR water district. | `waterDistrict` |
 | `admin_number` | decimal | Administration number: the seniority rank. **Smaller = more senior.** See *Priority* below. | `adminNumber` |
@@ -39,7 +40,7 @@ Each court action that created or changed a right. Joins net amounts on `(wdid, 
 | column | type | meaning | DWR field |
 |---|---|---|---|
 | `transaction_id` | integer | DWR's id for the transaction. **Primary key.** | `WaterRightNum` |
-| `wdid`, `division`, `water_district` | | As above. | |
+| `wdid`, `permit`, `division`, `water_district` | | As above. | |
 | `case_number` | string | Water-court case number of this action. | `caseNumber` |
 | `case_number_url` | URL | Search link for the case in DWR's document archive (Laserfiche WebLink). | `caseNumberUrl` |
 | `adjudication_type` | string of codes | Type of action, comma-separated codes as DWR sends them (e.g. `O`, `S,C`, `O,AP,AB`). Decoded in the next column; legend below. | `adjudicationType` |
@@ -125,7 +126,7 @@ DWR's data dictionary defines `planType` only as "Type of association plan", wit
 
 Applies [GOVERNANCE.md → Personal information in public agency records](../../../docs/governance/GOVERNANCE.md#personal-information-in-public-agency-records):
 
-- **Fetched columns** are an explicit `fields=` list (`data/lookups/sources.yaml`). Not requested: `comments` (free text that can name people), `permit`, the PLSS legal location (`section`, `q10/q40/q160`, `township`, `range`, `pm`), section-line footage, UTM, and `moreInformation`.
+- **Fetched columns** are an explicit `fields=` list (`data/lookups/sources.yaml`). Not requested: `comments` (free text that can name people), the PLSS legal location (`section`, `q10/q40/q160`, `township`, `range`, `pm`), section-line footage, UTM, and `moreInformation`. `permit` (the well permit number) is requested and published: authoritative ID numbers are kept (#103).
 - **Well names are dropped**: `structureName` / `waterRightName` is null when `structureType` is a well (Well, Well Field, Well Group: any type containing "well") or is blank. Names of every other type (ditches, reservoirs, pipelines, springs, ...) are kept.
 - **Well coordinates are rounded to 0.01°** (`coord_precision_deg = 0.01`).
 - The API selects columns but not rows, so the name and coordinate rules run in the fetch step **before** a page is written to `data/original/`, and no HTTP cache is kept on disk. The definitions are the shared `co_pipeline_core.personal_info` helper (#115); `tests/test_personal_info.py` enforces the rule offline. The audit reports the number of 0.01° cells holding exactly one well.

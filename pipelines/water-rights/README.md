@@ -24,7 +24,7 @@ This is **not a time series**, so it does not use the long `(source, site_id, da
 ```bash
 cd pipelines/water-rights
 uv sync --extra dev
-uv run pytest -q                                            # 35 tests, offline
+uv run pytest -q                                            # 36 tests, offline
 uv run python -m water_rights.pipeline --mode demo --fresh  # offline smoke test (fixtures)
 uv run python -m water_rights.pipeline --mode live --fresh --water-districts 6   # one district (Boulder Creek)
 uv run python -m water_rights.pipeline --mode live --fresh  # statewide, by division
