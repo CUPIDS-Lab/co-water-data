@@ -39,7 +39,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv sync --extra dev
+      - run: uv sync --locked --extra dev   # --locked: fail if uv.lock is stale
       - run: uv run pytest -q
 
   test:
@@ -57,7 +57,7 @@ jobs:
         with:
           enable-cache: true
       - name: Install (pinned env + dev tools)
-        run: uv sync --extra dev
+        run: uv sync --locked --extra dev   # --locked: fail if uv.lock is stale
       - name: Tests (offline)
         run: uv run pytest -q
       - name: Doc-accuracy — README test count matches reality

@@ -57,11 +57,23 @@ def _raw_files() -> list[Path]:
     return [p for p in config.ORIGINAL.rglob("*.json") if p.name != "manifest.json"]
 
 
+def _clear_original() -> None:
+    """Empty ``data/original/`` for a fresh run, but keep tracked placeholders
+    (``.gitkeep``) so a fresh run does not show up as a deletion in git."""
+    for child in config.ORIGINAL.iterdir():
+        if child.name == ".gitkeep":
+            continue
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+
+
 def retrieve(*, mode: str, fresh: bool, sources: list[str] | None) -> int:
     """Stage 1. ``fresh`` clears ``data/original/`` first (full rebuild) so the
     CSV reflects exactly this run. Returns the raw-file count afterwards."""
     if fresh and config.ORIGINAL.exists():
-        shutil.rmtree(config.ORIGINAL)
+        _clear_original()
     config.ORIGINAL.mkdir(parents=True, exist_ok=True)
     if mode == "live":
         fetch.fetch_all(sources=sources)
