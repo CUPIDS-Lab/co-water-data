@@ -67,7 +67,7 @@ def test_ingest_gate_requires_every_blocking_issue(example_cfg, cleared_cfg):
 
 
 def test_blocking_issues_cover_the_roadmap_items():
-    assert set(range(32, 37)) | {83} == set(config.BLOCKING_ISSUES)
+    assert set(range(32, 37)) == set(config.BLOCKING_ISSUES)
 
 
 def test_catalog_path_points_at_the_planning_catalog():

@@ -13,8 +13,7 @@ that would bring article text or journalist records into the project refuses wit
 [#33](https://github.com/CUPIDS-Lab/co-water-data/issues/33) (fair-use / ToS review),
 [#34](https://github.com/CUPIDS-Lab/co-water-data/issues/34) (codebook + calibration),
 [#35](https://github.com/CUPIDS-Lab/co-water-data/issues/35) (LLM detector validation),
-[#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36) (QA gates), and
-[#83](https://github.com/CUPIDS-Lab/co-water-data/issues/83) (disposal and breach response).
+and [#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36) (QA gates).
 
 ## Why it lives in `corpus/`, not `pipelines/`
 

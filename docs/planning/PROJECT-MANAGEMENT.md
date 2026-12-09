@@ -31,30 +31,30 @@ Issues then surface on the **Colorado Environmental Data Hub** [Project board](h
 
 ## Label taxonomy
 
-Labels are kept deliberately few so an issue's chips read at a glance. Planning metadata the board sorts by (priority, size and level) lives in Project **fields**, not labels; labels carry only *what kind of work* it is plus a couple of at-a-glance flags. The set is declared in [`.github/labels.yml`](../../.github/labels.yml).
+Labels are kept deliberately few so an issue's chips read at a glance: they carry only *what kind of work* it is plus a couple of at-a-glance flags. Urgency is carried by the `blocking` label and the milestone, not by separate priority, size or level metadata. The set is declared in [`.github/labels.yml`](../../.github/labels.yml).
 
 - `type:*` (`type:data`, `type:docs`, `type:pipeline`, `type:governance`, `type:infra`): the kind of work, so a specialist can find the issues that need their skills.
 - `blocking`: this task gates a real action (ingesting article text, publishing, or climbing a level). A `blocking` issue must be closed, or its risk explicitly accepted in writing, before the project does the thing it guards.
 - `good-first-issue`: well-scoped and approachable; the pool for incoming undergraduate contributors.
 - `help-wanted`: maintainers are actively seeking help on this.
 
-Priority, Size and Level were retired as labels on 2026-06-23 to cut per-issue clutter, together with GitHub's unused default labels (`bug`, `enhancement`, `question`, …). Don't re-add them as labels.
+Priority, Size and Level were retired as labels on 2026-06-23 and as board fields on 2026-12-09 (#90): nothing kept them current, so they drifted. Don't re-add them as labels or fields.
 
 ## The board
 
 The `Colorado Environmental Data Hub` Project has these fields. Each value is tracked in exactly one place, which is what stops metadata drift:
 
 - **Status** (Todo / In progress / In review / Done): set automatically by the [`project-board-sync`](../../.github/workflows/README.md#project-board-sync) workflow from issue and PR events, with a daily full reconcile. A column a person sets by hand (for example *Blocked*) is left alone.
-- **Priority** (High / Medium / Low), **Size** (S / M / L) and **Level** (L0–L5): set by hand on the board when an issue is triaged. The Task form's dropdowns record the filer's suggestion.
+- Priority, Size and Level are **not** board fields (retired 2026-12-09, #90). Sort by milestone and the `blocking` label instead.
 - **Iteration**: week-by-week cadence, once the team works in iterations.
 
 Assignees, labels, milestone and linked PRs are **not** duplicated as custom fields; the board reads them from the issue.
 
-Three saved views cover the common reads: **Board by Status** (day-to-day flow), **Table by Level** (planning a level's scope, bulk edits), and **Roadmap** (timeline over target dates). On the table view, set one cell and copy/paste it across a selection to bulk-edit a field. Setting a single-select field from a script needs the Project, field and option node IDs (the `gh project item-edit --field NAME --value VAL` shorthand silently does nothing).
+Three saved views cover the common reads: **Board by Status** (day-to-day flow), **Table by Milestone** (planning a milestone's scope, bulk edits), and **Roadmap** (timeline over target dates). On the table view, set one cell and copy/paste it across a selection to bulk-edit a field. Setting a single-select field from a script needs the Project, field and option node IDs (the `gh project item-edit --field NAME --value VAL` shorthand silently does nothing).
 
 ## Access and scopes
 
-Projects v2 live at org scope, not repo scope, so a token that can file issues still cannot touch the board. The `project-board-sync` workflow needs a `PROJECT_TOKEN` repository secret and does nothing until one exists. See [`.github/ACCESS.md`](../../.github/ACCESS.md) for the exact scopes for each credential type.
+Projects v2 live at org scope, not repo scope, so a token that can file issues still cannot touch the board. The `project-board-sync` workflow reads the `CUPIDS_TOKEN` secret (or `PROJECT_TOKEN`) and does nothing until one exists. See [`.github/ACCESS.md`](../../.github/ACCESS.md) for the exact scopes for each credential type.
 
 ## Where documentation lives
 
