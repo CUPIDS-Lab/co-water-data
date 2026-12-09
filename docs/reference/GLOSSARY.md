@@ -52,7 +52,7 @@ Plain-language definitions of the acronyms and specialist terms used across this
 
 - **TDM** — **text and data mining**: the non-consumptive analysis of in-copyright text (here, news articles) that underpins the project's fair-use posture.
 - **coverage_tier** — a journalist's level of environmental reporting (dedicated beat / frequent / occasional), used to avoid mislabeling a one-off contributor as an "environmental journalist."
-- **citation_type** — the six-way classification of how a news article references a public dataset (defined in the forthcoming codebook).
+- **citation_type** — the six-way classification of how a news article references a public dataset (defined in the draft codebook, [`corpus/docs/codebook.md`](../../corpus/docs/codebook.md)).
 - **Krippendorff's α (alpha)** — a chance-corrected measure of inter-coder agreement; the project targets α ≥ 0.80 before scaling human coding.
 
 ## Publishing & standards

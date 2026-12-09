@@ -8,6 +8,8 @@ clear.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -46,6 +48,32 @@ def discover_author_pages(outlet: dict, *, cfg: _config.Config | None = None) ->
     """Enumerate bylines from an outlet's author-archive pages. Stub (M2; ingest gate)."""
     _config.ingest_gate(cfg, "frame.discover_author_pages")
     raise stub("M2", "author-archive discovery needs per-CMS URL patterns curated by hand")
+
+
+def _as_date(value: date | str) -> date:
+    return value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
+
+
+def coverage_tier(qualifying_dates: Iterable[date | str]) -> str | None:
+    """The ``coverage_tier`` of a byline from its qualifying-article dates (codebook C).
+
+    * ``dedicated-beat`` - at least 3 qualifying articles within some rolling 24-month
+      window (the third is published before the 24-month anniversary of the first);
+    * ``one-off`` - exactly 1 qualifying article in the whole study window;
+    * ``occasional`` - anything in between.
+
+    Returns ``None`` for no qualifying articles (not in the frame). Computed, never
+    hand-coded; org bylines (``is_org_byline``) get no tier.
+    """
+    days = sorted(_as_date(d) for d in qualifying_dates)
+    if not days:
+        return None
+    if len(days) == 1:
+        return "one-off"
+    for first, third in zip(days, days[2:]):
+        if (third.year, third.month, third.day) < (first.year + 2, first.month, first.day):
+            return "dedicated-beat"
+    return "occasional"
 
 
 # === STUB:MANUAL-RETRIEVAL ===  register M3: curate journalists_seed.csv by hand.
