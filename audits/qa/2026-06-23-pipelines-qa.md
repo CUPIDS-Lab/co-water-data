@@ -64,3 +64,13 @@ Unlike the reservoir audit (which found a **stubbed** reconciliation + impossibl
 - **Recommended (non-blocking):** the climate-stations external cross-check vs NOAA GHCN; re-run this audit after any material data change (per the audits/ convention).
 
 Closes #56.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- First Dataverse publish for streamflow, snowpack and climate-stations: [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79) (the same human review as [#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36)).
+- Climate-stations independent cross-check (NOAA GHCN-Daily) and QA-flag dictionary: [#81](https://github.com/CUPIDS-Lab/co-water-data/issues/81).
+- Climate-stations `SnowSWE` ↔ SNOTEL site crosswalk: [#80](https://github.com/CUPIDS-Lab/co-water-data/issues/80).

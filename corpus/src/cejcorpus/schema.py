@@ -42,9 +42,16 @@ GENRES: tuple[str, ...] = (
 )
 DATA_ORIGINS: tuple[str, ...] = ("published_portal", "primary_records", "unclear")
 DETECTION_METHODS: tuple[str, ...] = ("url_match", "llm", "human")
-VERIFICATION_STATUSES: tuple[str, ...] = ("auto", "human_confirmed", "adjudicated")
+# auto = candidate awaiting review; auto_promoted = stored unreviewed because the method's
+# measured precision cleared the pre-registered threshold (reliability.promote, #35).
+VERIFICATION_STATUSES: tuple[str, ...] = (
+    "auto", "auto_promoted", "human_confirmed", "adjudicated",
+)
 DISAMBIGUATION_STATUSES: tuple[str, ...] = ("confirmed", "probable", "unresolved")
 BYLINE_TYPES: tuple[str, ...] = ("person", "staff", "wire")
+# Coding rounds (codebook Part D) and the codebook version every coding row records.
+CODING_ROUNDS: tuple[str, ...] = ("training", "calibration", "live", "adjudication")
+CODEBOOK_VERSION = "0.1.0-draft"            # corpus/docs/codebook.md
 
 ENUMS: dict[str, tuple[str, ...]] = {
     "citation_type": CITATION_TYPES,
@@ -56,6 +63,7 @@ ENUMS: dict[str, tuple[str, ...]] = {
     "verification_status": VERIFICATION_STATUSES,
     "disambiguation_status": DISAMBIGUATION_STATUSES,
     "byline_type": BYLINE_TYPES,
+    "round": CODING_ROUNDS,
 }
 
 ACCESS_TIERS: tuple[str, ...] = ("public", "restricted", "sensitive")
@@ -181,7 +189,7 @@ TABLES: dict[str, Table] = {t.name: t for t in (
         RUN_ID,
     ), primary_key=("article_id", "journalist_id")),
     Table("data_sources", "The 56-source catalog, loaded read-only from "
-          "docs/planning/colorado_environmental_data_sources.json.", "public", (
+          "the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json.", "public", (
         _c("source_id", "TEXT", "Catalog `id`.", pk=True, nullable=False),
         _c("name", "TEXT", "Catalog `name`.", nullable=False),
         _c("theme", "TEXT", "JSON array of catalog `themes`."),
@@ -212,7 +220,8 @@ TABLES: dict[str, Table] = {t.name: t for t in (
            enum="detection_method", nullable=False),
         _c("confidence", "REAL", "Detector confidence, 0-1.",
            check="confidence BETWEEN 0 AND 1"),
-        _c("verification_status", "TEXT", "auto = candidate until validated.",
+        _c("verification_status", "TEXT", "auto = candidate; auto_promoted = detector "
+           "validated above threshold (#35); human_confirmed; adjudicated.",
            enum="verification_status", nullable=False),
         _c("coder_id", "TEXT", "Human coder, if any."),
         _c("cited_url", "TEXT", "The cited URL, if linked."),
@@ -226,13 +235,12 @@ TABLES: dict[str, Table] = {t.name: t for t in (
           "restricted", (
         _c("coding_id", "TEXT", "Surrogate key.", pk=True, nullable=False),
         _c("article_id", "TEXT", "Coded article.", fk="articles.article_id", nullable=False),
-        _c("source_id", "TEXT", "Catalog source the judgment is about.",
-           fk="data_sources.source_id", nullable=False),
+        _c("source_id", "TEXT", "Catalog source the judgment is about; null = the coder "
+           "found no catalog source cited in the article.", fk="data_sources.source_id"),
         _c("coder_id", "TEXT", "Pseudonymous coder ID (not a name).", nullable=False),
         _c("citation_type", "TEXT", "Coded type; null means 'no citation of this source'.",
            enum="citation_type"),
-        _c("round", "TEXT", "training / calibration / live / adjudication.",
-           nullable=False),
+        _c("round", "TEXT", "Coding round (codebook Part D).", enum="round", nullable=False),
         _c("is_gold", BOOL, "1 if this row is the adjudicated gold-standard label.",
            check="is_gold IN (0, 1)"),
         _c("codebook_version", "TEXT", "Codebook version the coder used."),

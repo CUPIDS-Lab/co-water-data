@@ -1,0 +1,11 @@
+notUsedCode,notUsedCodeDescr
+0,Administrative Record only (Type: 0 water classes)
+A,Structure not usable
+B,No water available
+C,"Water available, but not taken"
+D,Water taken in another structure
+E,"Water taken, but no reliable data available"
+F,No information available
+G,"Water not taken, claim of non-use under statute"
+I,"Water available, but not taken (Admin Restriction)"
+R,Stage/Volume record only

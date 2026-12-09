@@ -190,3 +190,11 @@ Net: ~14 merged PRs after the initial scaffold, mostly **live-API debugging**.
 A companion **Claude Code revision plan** (parallel to
 `audits/revision-plans/2026-06-18-data-project-skill-revision-plan.md`) can turn these into phased, file-level
 edits with acceptance criteria — say the word and I'll write it.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- The recommendations in §6 target the `data-liberation` skill's own repository, not this one, so no issue tracks them here.
