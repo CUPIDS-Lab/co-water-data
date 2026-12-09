@@ -26,6 +26,12 @@ def test_check_fields_rejects_dropped_columns_in_any_spelling():
                 ["coordinatesNsDir"], ["locationNumber"], ["locnum"]):
         with pytest.raises(pi.PersonalInfoError):
             pi.check_fields(bad)
+    # free-text comments and remarks, in any dataset and any spelling (#142)
+    for bad in (["wdid", "comments"], ["permit_no", "comment"], ["receipt", "actionComment"],
+                ["abbrev", "meas_remarks"], ["callNumber", "setComments", "releaseComment"]):
+        with pytest.raises(pi.PersonalInfoError):
+            pi.check_fields(bad, mixed=True, socrata=True)
+    assert pi.check_fields(["wdid", "commentType"]) == ["wdid", "commentType"]
     # a prefix match that is not personal: a dam's condition (#101)
     assert pi.check_fields(["damId", "physicalStatus"]) == ["damId", "physicalStatus"]
     with pytest.raises(pi.PersonalInfoError):
