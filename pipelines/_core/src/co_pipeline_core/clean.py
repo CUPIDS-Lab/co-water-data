@@ -34,6 +34,14 @@ def _record_error(audit_dir: Path, source: str, artifact_path: Path, err: Except
     errs_path.write_text(json.dumps(errs, indent=2))
 
 
+def _parser_module(src, art, prefix: str, slug: str) -> str:
+    """The parser module recorded in provenance. A source whose parser depends on
+    the artifact (e.g. one parser per API vintage) exposes ``parser_module_for(art)``;
+    otherwise the convention ``<prefix>.parsers.<slug>`` applies."""
+    hook = getattr(src, "parser_module_for", None)
+    return hook(art) if callable(hook) else f"{prefix}.parsers.{slug}"
+
+
 def run(registry: dict, *, discover: Callable, audit_dir: Path, processed_dir: Path,
         canonical_csv: Path, provenance_csv: Path, long_columns: list[str],
         validate: Callable[[pd.DataFrame], pd.DataFrame], key_id_col: str,
@@ -72,7 +80,8 @@ def run(registry: dict, *, discover: Callable, audit_dir: Path, processed_dir: P
                 retrieved_at=now, sha256=provenance.sha256_file(art.local_path)
                 if art.local_path.exists() else "",
                 extraction_quality=quality, extraction_notes=notes,
-                parser_module=f"{parser_module_prefix}.parsers.{slug}", source_license=src.license))
+                parser_module=_parser_module(src, art, parser_module_prefix, slug),
+                source_license=src.license))
 
     data = (pd.concat(frames, ignore_index=True) if frames
             else pd.DataFrame(columns=long_columns))

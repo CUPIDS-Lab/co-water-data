@@ -40,8 +40,12 @@ MAX_RETRIES = int(os.environ.get("STREAMFLOW_MAX_RETRIES", "5"))
 # Secrets. CDSS works without a key, but a key RAISES its rate limits — required in
 # practice for a full DWR pull (a keyless full-history burst trips a 403 IP throttle).
 # Resolution order: $CDSS_API_KEY, else a git-ignored ``dwr_api.json`` (pipeline root,
-# then repo root) holding ``{"CDSS_API_KEY": "..."}``. USGS needs no key.
+# then repo root) holding ``{"CDSS_API_KEY": "..."}``.
 CDSS_API_KEY = _core.load_cdss_api_key(PROJECT_DIR)
+# USGS Water Data OGC API: no key needed. An optional key (free, from
+# api.waterdata.usgs.gov) raises the rate limit for full-state pulls; it is sent
+# only to USGS, in the X-Api-Key header (see fetch._usgs_session).
+USGS_API_KEY = os.environ.get("USGS_API_KEY", "").strip()
 
 
 def load_sources_config() -> dict:

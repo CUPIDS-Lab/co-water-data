@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Regenerate the curated gage seed `data/lookups/sites.csv` (reproducible).
 
-Curated major-river USGS gages across all 8 Colorado basins; official names,
-coordinates, elevation, county and period of record come from the USGS site
-service; each gage's DWR mirror (abbrev) — plus the DWR record's own coordinates,
-county and POR — is resolved live via the CDSS `usgsSiteId` cross-link. Stdlib-only
-so it runs without the package env. Run: python scripts/build_sites_seed.py
+Curated major-river USGS gages across Colorado's basins; official names,
+coordinates, elevation, county and period of record come from the USGS Water Data
+OGC API (`monitoring-locations` + `time-series-metadata`; the WaterServices site
+service it replaced is decommissioned 2027-02-22, #74). Each gage's DWR mirror
+(abbrev) — plus the DWR record's own coordinates, county and POR — is resolved live
+via the CDSS `usgsSiteId` cross-link. Stdlib-only so it runs without the package env.
+
+Run: python scripts/build_sites_seed.py [--out PATH]
+Set CO_WATER_CONTACT (e.g. an email) to add a contact to the User-Agent; set
+USGS_API_KEY for a higher USGS rate limit (sent as a header, only to USGS).
+
+Checked 2026-12-09: against the committed seed, the OGC-based build reproduces every
+row's name, coordinates, elevation and county; only end_date (snapshot date) moves.
 
 Station-metadata columns (lat/long/elevation_ft/county/start_date/end_date) are
 sidecar metadata about each gage; the processed output joins back to this seed by
@@ -13,37 +21,21 @@ sidecar metadata about each gage; the processed output joins back to this seed b
 DWR mirror borrows `elevation_ft` from the USGS gage it re-serves (same physical
 gage). See docs/data-dictionary.md ("Station metadata").
 """
-import csv, json, re, time, urllib.parse, urllib.request
+import argparse, csv, json, os, re, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "co-environmental-data/streamflow (CUPIDS Lab; accounts@brianckeegan.com)"
-OUT = Path(__file__).resolve().parent.parent / "data" / "lookups" / "sites.csv"
+_contact = os.environ.get("CO_WATER_CONTACT", "").strip()
+UA = ("co-water-data/streamflow (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data"
+      + (f"; {_contact}" if _contact else "") + ")")
+USGS_API_KEY = os.environ.get("USGS_API_KEY", "").strip()
+OGC = "https://api.waterdata.usgs.gov/ogcapi/v1/collections"
+_ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+_ap.add_argument("--out", type=Path,
+                 default=Path(__file__).resolve().parent.parent / "data" / "lookups" / "sites.csv")
+OUT = _ap.parse_args().out
 COLUMNS = ["source", "site_id", "site_name", "basin", "usgs_site_no",
            "latitude", "longitude", "elevation_ft", "county", "start_date",
            "end_date", "notes"]
-
-# Colorado county FIPS (3-digit, state 08) -> name, for the USGS `county_cd`.
-# DWR's surfacewaterstations record reports the county name directly; USGS reports
-# only the numeric code, so this static map keeps the USGS rows self-contained.
-CO_COUNTY_FIPS = {
-    "001": "Adams", "003": "Alamosa", "005": "Arapahoe", "007": "Archuleta",
-    "009": "Baca", "011": "Bent", "013": "Boulder", "014": "Broomfield",
-    "015": "Chaffee", "017": "Cheyenne", "019": "Clear Creek", "021": "Conejos",
-    "023": "Costilla", "025": "Crowley", "027": "Custer", "029": "Delta",
-    "031": "Denver", "033": "Dolores", "035": "Douglas", "037": "Eagle",
-    "039": "Elbert", "041": "El Paso", "043": "Fremont", "045": "Garfield",
-    "047": "Gilpin", "049": "Grand", "051": "Gunnison", "053": "Hinsdale",
-    "055": "Huerfano", "057": "Jackson", "059": "Jefferson", "061": "Kiowa",
-    "063": "Kit Carson", "065": "Lake", "067": "La Plata", "069": "Larimer",
-    "071": "Las Animas", "073": "Lincoln", "075": "Logan", "077": "Mesa",
-    "079": "Mineral", "081": "Moffat", "083": "Montezuma", "085": "Montrose",
-    "087": "Morgan", "089": "Otero", "091": "Ouray", "093": "Park",
-    "095": "Phillips", "097": "Pitkin", "099": "Prowers", "101": "Pueblo",
-    "103": "Rio Blanco", "105": "Rio Grande", "107": "Routt", "109": "Saguache",
-    "111": "San Juan", "113": "San Miguel", "115": "Sedgwick", "117": "Summit",
-    "119": "Teller", "121": "Washington", "123": "Weld", "125": "Yuma",
-}
-
 
 # Optional CDSS API key (raises rate limits / avoids the 403 throttle) from the
 # git-ignored dwr_api.json at the pipeline root. Keyless still works but throttles.
@@ -79,46 +71,49 @@ CURATED = [
 ]
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    headers = {"User-Agent": UA}
+    if USGS_API_KEY and urllib.parse.urlparse(url).netloc == "api.waterdata.usgs.gov":
+        headers["X-Api-Key"] = USGS_API_KEY        # only ever sent to USGS
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=90) as r:
         return r.status, r.read().decode("utf-8", "replace")
 
 
-def _rdb_rows(text):
-    """Parse an NWIS RDB body into dicts (skip `#` comments + the type-def row)."""
-    lines = [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
-    if len(lines) < 3:
-        return []
-    hdr = lines[0].split("\t")
-    return [dict(zip(hdr, ln.split("\t"))) for ln in lines[2:]]
+def get_features(url):
+    """GET an OGC API Features query, following the `next` cursor."""
+    feats = []
+    while url:
+        _, body = get(url)
+        page = json.loads(body)
+        feats.extend(page.get("features", []) or [])
+        url = next((ln["href"] for ln in page.get("links", []) if ln.get("rel") == "next"), None)
+    return feats
 
 
-sites = ",".join(s for s, _ in CURATED)
+ids = ",".join(f"USGS-{s}" for s, _ in CURATED)
 
-# 1) Expanded site service: name, coordinates, elevation, county.
-_, rdb = get("https://waterservices.usgs.gov/nwis/site/?format=rdb&sites=" + sites +
-             "&siteOutput=expanded&siteStatus=all")
+# 1) monitoring-locations: name, coordinates, elevation (vertical_datum), county.
 usgs = {}
-for rec in _rdb_rows(rdb):
-    no = rec.get("site_no")
-    if not no:
-        continue
+for f in get_features(f"{OGC}/monitoring-locations/items?" + urllib.parse.urlencode(
+        {"f": "json", "id": ids, "limit": 1000})):
+    p = f.get("properties", {}) or {}
+    no = p.get("monitoring_location_number") or str(f.get("id", "")).removeprefix("USGS-")
+    lon, lat = ((f.get("geometry") or {}).get("coordinates") or ["", ""])[:2]
     usgs[no] = {
-        "name": re.sub(r"\s+", " ", rec.get("station_nm", "")).strip(),
-        "lat": rec.get("dec_lat_va") or "",
-        "lon": rec.get("dec_long_va") or "",
-        "alt": rec.get("alt_va") or "",
-        "county": CO_COUNTY_FIPS.get((rec.get("county_cd") or "").strip(), ""),
+        "name": re.sub(r"\s+", " ", p.get("monitoring_location_name") or "").strip(),
+        "lat": lat, "lon": lon,
+        "alt": "" if p.get("altitude") is None else p["altitude"],
+        "county": (p.get("county_name") or "").removesuffix(" County").strip(),
     }
 
-# 2) Series-catalog: daily-discharge period of record (begin_date / end_date).
-_, scat = get("https://waterservices.usgs.gov/nwis/site/?format=rdb&sites=" + sites +
-              "&seriesCatalogOutput=true&outputDataTypeCd=dv&parameterCd=00060")
-for rec in _rdb_rows(scat):
-    if rec.get("parm_cd") != "00060":
-        continue
-    no = rec.get("site_no")
-    b, e = rec.get("begin_date") or "", rec.get("end_date") or ""
+# 2) time-series-metadata: daily-mean discharge period of record (begin / end).
+for f in get_features(f"{OGC}/time-series-metadata/items?" + urllib.parse.urlencode(
+        {"f": "json", "skipGeometry": "true", "limit": 1000, "monitoring_location_id": ids,
+         "parameter_code": "00060", "statistic_id": "00003",
+         "computation_period_identifier": "Daily"})):
+    p = f.get("properties", {}) or {}
+    no = str(p.get("monitoring_location_id", "")).removeprefix("USGS-")
+    b, e = (p.get("begin") or "")[:10], (p.get("end") or "")[:10]
     if no in usgs:
         cur = usgs[no]
         cur["start"] = min(x for x in [cur.get("start"), b] if x) if (cur.get("start") or b) else ""
@@ -162,7 +157,7 @@ for no, basin in CURATED:
     d = dwr.get(no)
     if not d or not d.get("abbrev"):
         continue
-    # DWR's surfacewaterstations has no elevation -> borrow the USGS gage's alt_va
+    # DWR's surfacewaterstations has no elevation -> borrow the USGS gage's altitude
     # (the DWR row re-serves the same physical gage).
     elev = usgs.get(no, {}).get("alt", "")
     rows.append(["dwr_cdss", d["abbrev"], d["name"] or usgs.get(no, {}).get("name", ""),

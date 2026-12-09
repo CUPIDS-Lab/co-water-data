@@ -47,6 +47,9 @@ Streamflow is the backbone series of Colorado water reporting — runoff forecas
 ## ⚠️ Verify-against-live-API checklist (first real run)
 
 - [x] **USGS NWIS:** ✅ confirmed live (2026-06). dv service, `00060`/`00003`; full POR in one response; live sample pulled 33 gages (1.14M rows, to 1900).
+- [x] **USGS Water Data OGC API (replacement, #74):** ✅ confirmed live (2026-12-09). `ogcapi/v1/collections/daily/items`, `monitoring_location_id=USGS-<no>`, `parameter_code=00060`, `statistic_id=00003`, `limit` ≤ 50,000 (100,000 → HTTP 400), cursor pagination via `links[rel=next]`, empty `features` (HTTP 200) for no data, bad API key → HTTP 403 `API_KEY_INVALID`.
+  - **Parity with the legacy service (all 33 seed gages, full record, 2026-12-09):** 1,152,135 legacy days vs 1,152,133 OGC days; identical first/last dates for every gage. Values agree on **1,152,093 of 1,152,133** shared days (99.997%). The 40 differences and the 2 legacy-only days are recent provisional values (09251000, Dec 2025; 09260000, Jul 2026) that the legacy service still shows and the OGC API leaves empty. Flags differ on 5,775 days only because the OGC API reports more qualifiers (5,069 `OTHERAGENCY`, plus `Ice`, `EQUIP`, `BACKWATER`, …); see `docs/data-dictionary.md` `qa_flag`.
+  - **Live pagination:** Palisade (09106150) at `limit=5000` → 3 pages, 13,217 rows, no duplicate days, same days as a single-page pull.
 - [x] **DWR/CDSS surface water:** ✅ confirmed live (2026-06). `surfacewatertsday`, `measType=Streamflow`, `min-measDate`/`max-measDate`, value field `value`; full pull retrieved 33 gages (1.16M rows) with the API key.
 - [x] **Cross-source overlap:** ✅ confirmed — DWR `dataSource=USGS` on shared gages; 33 paired gages agreed 97.6–100 % on shared days (median 100 %).
 - [x] **Ice/missing sentinel:** ✅ `-999` + `U/Ice` → NA (27 rows in the sample); no impossible negatives remain.
@@ -69,5 +72,5 @@ expected = {   # current daily-mean discharge, cfs — refresh before running
 ## Enumeration (how the curated seed scales to "all")
 
 `streamflow.stations` builds each source's catalog query:
-- **USGS:** `usgs_site_list_url(state="CO", param_cd="00060")` → NWIS site service RDB → `parse_usgs_sites` (all CO stream gages with daily discharge).
+- **USGS:** `usgs_locations_url()` → OGC `monitoring-locations` (every CO stream site, `state_code=08`, `site_type_code=ST`) → `parse_usgs_locations`; `usgs_daily_series_url(site_nos)` → `time-series-metadata` → `parse_usgs_daily_series` (period of record of the daily-mean discharge series). The WaterServices site service these replace is decommissioned 2027-02-22 (#74).
 - **DWR:** `dwr_stations_url(...)` → `surfacewaterstations` → `parse_dwr_stations`; `resolve_dwr_abbrev_url(usgs_site_no)` is the cross-link used to seed both sources from one curated USGS list (how the shipped `sites.csv` was built). The shipped seed is a curated **33 major-river gages** (all 8 basins), each with its DWR mirror — a dated snapshot; re-run the enumeration to scale or refresh.

@@ -35,6 +35,28 @@ def test_parse_usgs_sites_captures_coords_from_expanded_rdb():
     assert row["elevation_ft"] == "4799"
 
 
+def test_parse_usgs_ogc_locations_and_period_of_record():
+    """The OGC API replacement for the site service (#74): geometry -> lat/long,
+    "Mesa County" -> "Mesa", and POR from the daily-mean series metadata."""
+    locs = {"features": [{
+        "id": "USGS-09095500", "geometry": {"type": "Point", "coordinates": [-108.2661946, 39.2391463]},
+        "properties": {"monitoring_location_number": "09095500",
+                       "monitoring_location_name": "COLORADO RIVER NEAR  CAMEO, CO.",
+                       "altitude": 4817.25, "county_name": "Mesa County", "site_type_code": "ST"}}]}
+    row = stations.parse_usgs_locations(locs).iloc[0]
+    assert row["site_id"] == "09095500" and row["usgs_site_no"] == "09095500"
+    assert row["site_name"] == "COLORADO RIVER NEAR CAMEO, CO."      # whitespace normalized
+    assert row["latitude"] == 39.2391463 and row["longitude"] == -108.2661946
+    assert row["elevation_ft"] == 4817.25 and row["county"] == "Mesa"
+    series = {"features": [
+        {"properties": {"monitoring_location_id": "USGS-09095500",
+                        "begin": "1933-10-01T06:00:00+00:00", "end": "2026-12-06T07:00:00+00:00"}}]}
+    por = stations.parse_usgs_daily_series(series).iloc[0]
+    assert (por["start_date"], por["end_date"]) == ("1933-10-01", "2026-12-06")
+    url = stations.usgs_locations_url(["09095500", "09106150"])
+    assert "api.waterdata.usgs.gov" in url and "id=USGS-09095500%2CUSGS-09106150" in url
+
+
 def test_parse_dwr_stations_captures_coords_county_por():
     payload = {"ResultList": [{
         "abbrev": "COLCAMCO", "stationName": "COLORADO RIVER NEAR CAMEO, CO.",
