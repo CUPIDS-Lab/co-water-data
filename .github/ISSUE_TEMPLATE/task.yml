@@ -41,6 +41,6 @@ body:
     attributes:
       label: Links
       description: References that ground the task — a parent or related issue, a source dataset, a prior PR, an audit or design memo, or a decision-log entry — so a reviewer can follow the trail without asking.
-      placeholder: "#77; docs/planning/colorado_environmental_data_sources.2026-12-09.2.json; context/source-inventory.md"
+      placeholder: "#77; docs/planning/colorado_environmental_data_sources.2026-12-09.4.json; context/source-inventory.md"
     validations:
       required: false

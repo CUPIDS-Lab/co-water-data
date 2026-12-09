@@ -8,7 +8,7 @@ Run this before any number leaves the building. Bulletproofing is the pre-public
 
 ## Integrity
 
-- [ ] Verified record counts against expected totals (e.g. the 118 major reservoirs + 20 RISE sites; the ~56 catalog sources), and watched for silent software row limits that drop data without warning.
+- [ ] Verified record counts against expected totals (e.g. the 118 major reservoirs + 20 RISE sites; the 16 catalog sources), and watched for silent software row limits that drop data without warning.
 - [ ] Ran `GROUP BY` on key fields to catch inconsistent spelling, stray whitespace, and duplicate records hiding behind near-identical values — for this project that includes the same gage or station published by two agencies (a DWR and a USGS copy of one gage is not two gages).
 - [ ] Validated that numeric ranges and dates are plausible — storage volumes within capacity, dates within the period the data should cover, no impossible values.
 - [ ] Distinguished genuinely missing values from zeros and from sentinel codes so "no data" is never silently averaged in as a number (a real risk in long reservoir histories with gaps).
