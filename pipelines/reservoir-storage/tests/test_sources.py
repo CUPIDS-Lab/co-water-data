@@ -26,3 +26,12 @@ def test_rise_discover_skips_unresolved():
     # reservoirs whose rise_item_ids are still null must not produce artifacts
     arts = list(ReclamationRise().discover())
     assert all("item_None" not in a.local_path.name for a in arts)
+
+
+def test_dwr_url_never_carries_the_api_key(monkeypatch):
+    """The key goes in the session's Token header; a URL is recorded as source_url."""
+    from reservoir import config, stations
+    monkeypatch.setattr(config, "CDSS_API_KEY", "k-123")
+    for art in DwrCdss().discover():
+        assert "apiKey" not in art.url and "k-123" not in art.url
+    assert "k-123" not in stations.station_list_url("dwr_cdss")

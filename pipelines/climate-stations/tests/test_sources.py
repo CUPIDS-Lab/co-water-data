@@ -40,3 +40,13 @@ def test_sites_filter_restricts_to_subset():
     all_arts = list(src.discover())
     one = list(src.discover(sites={site}))
     assert len(all_arts) > len(one) == 12                   # seed has many stations
+
+
+def test_url_never_carries_the_api_key(monkeypatch):
+    """The key goes in the session's Token header; a URL is recorded as source_url."""
+    from climate_stations import stations
+    monkeypatch.setattr(config, "CDSS_API_KEY", "k-123")
+    src = config.get_sources()["cdss_climate"]
+    for art in src.discover(sites={_first_seed_site()}, meas_types={"Precip"}):
+        assert "apiKey" not in art.url and "k-123" not in art.url
+    assert "k-123" not in stations.climate_stations_url(division="1")

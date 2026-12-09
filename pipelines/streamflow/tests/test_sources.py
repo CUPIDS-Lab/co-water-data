@@ -59,3 +59,10 @@ def test_sites_filter_restricts_to_subset():
     all_arts = list(src.discover())
     one = list(src.discover(sites={"09095500"}))
     assert len(all_arts) > len(one) == 1                    # seed has many gages
+
+
+def test_dwr_url_never_carries_the_api_key(monkeypatch):
+    """The key goes in the session's Token header; a URL is recorded as source_url."""
+    monkeypatch.setattr(config, "CDSS_API_KEY", "k-123")
+    for art in config.get_sources()["dwr_cdss"].discover(sites={"COLCAMCO"}):
+        assert "apiKey" not in art.url and "k-123" not in art.url

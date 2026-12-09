@@ -31,7 +31,8 @@ def climate_stations_url(county: str | None = None, water_district: str | None =
                          division: str | None = None, page_size: int = 50000,
                          page_index: int = 1) -> str:
     """CDSS climate-station catalog URL (optionally scoped by county / district /
-    division). The key is appended when configured (anonymous limits apply)."""
+    division). The URL carries no key: fetch it with the pipeline session, which sends
+    the key in the ``Token`` header (anonymous limits apply without one)."""
     cfg = config.load_sources_config()["cdss_climate"]
     base = cfg["base_url"].rstrip("/")
     q = {"format": "json", "pageSize": page_size, "pageIndex": page_index}
@@ -41,8 +42,6 @@ def climate_stations_url(county: str | None = None, water_district: str | None =
         q["waterDistrict"] = water_district
     if division:
         q["division"] = division
-    if config.CDSS_API_KEY:
-        q["apiKey"] = config.CDSS_API_KEY
     return f"{base}/climatedata/climatestations/?{urlencode(q)}"
 
 

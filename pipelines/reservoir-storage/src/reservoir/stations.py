@@ -34,8 +34,6 @@ def station_list_url(slug: str, cfg: dict | None = None) -> str:
     if slug == "dwr_cdss":
         base = cfg["dwr_cdss"]["base_url"].rstrip("/")
         q = {"format": "json", "parameter": "STORAGE", "pageSize": 50000}  # reservoirs report STORAGE
-        if config.CDSS_API_KEY:
-            q["apiKey"] = config.CDSS_API_KEY
         return f"{base}/telemetrystations/telemetrystation/?{urlencode(q)}"
     if slug == "reclamation_rise":
         # RISE enumeration is two-step per reservoir: rise_location_search_url(name)
