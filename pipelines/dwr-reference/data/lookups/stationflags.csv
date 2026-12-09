@@ -1,0 +1,150 @@
+dataSource,flagColumn,flag,description
+DWR,A,A,Approved - Processing and review completed.
+DWR,A,O,Original data as collected by the data collection platform
+DWR,A,P,Provisional data subject to revision.   Some review and corrections may have been made to improve data quality but final processing has not been completed.
+DWR,A,U,3rd Party Data - Original data as collected by DWR; Reliability unknown
+DWR,B,--,Parameter not determined
+DWR,B,***,Temporarily unavailable
+DWR,B,B,Value below minimum value in Rating Table
+DWR,B,Bkw,Flow affected by backwater
+DWR,B,Dis,Data-collection discontinued
+DWR,B,Dry,Dry
+DWR,B,E,Value exceeds maximum value in Rating Table
+DWR,B,e,Estimated
+DWR,B,Eqp,Equipment malfunction
+DWR,B,Excellent,Excellent
+DWR,B,Fair,Fair
+DWR,B,Fld,Flood damage
+DWR,B,Good,Good
+DWR,B,Ice,Ice affected
+DWR,B,M,Missing Rating Table
+DWR,B,Mnt,Maintenance in progress
+DWR,B,Poor,Poor
+DWR,B,Pr,Partial-record site
+DWR,B,Rat,Rating being developed or revised
+DWR,B,Ssn,Parameter monitored seasonally
+DWR,B,ZeroFlow,"Zero flow currently at site, residual gage height"
+DWR,B,ZFl,Zero flow
+NOAA,A,A,"value in precipitation or snow is a multi-day total, accumulated since last measurement (used on Daily Form pdf file)"
+NOAA,A,B,precipitation total formed from two 12-hour totals
+NOAA,A,D,precipitation total formed from four six-hour totals
+NOAA,A,K,converted from knots
+NOAA,A,L,temperature appears to be lagged with respect to reported hour of observation
+NOAA,A,O,converted from oktas
+NOAA,A,P,identified as “missing presumed zero” in DSI 3200 and 3206
+NOAA,A,T,"trace of precipitation, snowfall, or snow depth"
+NOAA,A,W,converted from 16-point WBAN code (for wind direction)
+NOAA,B,D,failed duplicate check
+NOAA,B,G,failed gap check
+NOAA,B,I,failed internal consistency check
+NOAA,B,K,failed streak/frequent-value check
+NOAA,B,L,failed check on length of multiday period
+NOAA,B,M,failed mega-consistency check
+NOAA,B,N,failed naught check
+NOAA,B,O,failed climatological outlier check
+NOAA,B,R,failed lagged range check
+NOAA,B,S,failed spatial consistency check
+NOAA,B,T,failed temporal consistency check
+NOAA,B,W,temperature too warm for snow
+NOAA,B,X,failed bounds check
+NOAA,B,Z,flagged as a result of an official Datzilla investigation
+NOAA,C,0,U.S. Cooperative Summary of the Day (NCDC DSI-3200)
+NOAA,C,6,CDMP Cooperative Summary of the Day (NCDC DSI-3206)
+NOAA,C,7,"U.S. Cooperative Summary of the Day, Transmitted via WxCoder3 (NCDC DSI-3207)"
+NOAA,C,A,"U.S. Automated Surface Observing System (ASOS) real-time data (since January 1, 2006)"
+NOAA,C,B,U.S. ASOS data for October 2000-December 2005 (NCDC DSI-3211)
+NOAA,C,F,U.S. Fort data
+NOAA,C,H,High Plains Regional Climate Center real-time data
+NOAA,C,K,U.S. Cooperative Summary of the Day data digitized from paper observer forms (from 2011 to present)
+NOAA,C,M,Monthly METAR Extract (additional ASOS data)
+NOAA,C,N,"Community Collaborative Rain, Hail,and Snow (CoCoRaHS)"
+NOAA,C,R,NCDC Reference Network Database (Climate Reference Network and Historical Climatology Network-Modernized)
+NOAA,C,W,WBAN/ASOS Summary of the Day from NCDC's Integrated Surface Data (ISD)
+NOAA,C,X,U.S. First-Order Summary of the Day (NCDC DSI-3210)
+NOAA,D,0400,Time of the observation given as the local time at the station of record
+NOAA,D,0430,Time of the observation given as the local time at the station of record
+NOAA,D,0500,Time of the observation given as the local time at the station of record
+NOAA,D,0530,Time of the observation given as the local time at the station of record
+NOAA,D,0600,Time of the observation given as the local time at the station of record
+NOAA,D,0630,Time of the observation given as the local time at the station of record
+NOAA,D,0650,Time of the observation given as the local time at the station of record
+NOAA,D,0700,Time of the observation given as the local time at the station of record
+NOAA,D,0730,Time of the observation given as the local time at the station of record
+NOAA,D,0800,Time of the observation given as the local time at the station of record
+NOAA,D,0830,Time of the observation given as the local time at the station of record
+NOAA,D,0900,Time of the observation given as the local time at the station of record
+NOAA,D,1000,Time of the observation given as the local time at the station of record
+NOAA,D,1030,Time of the observation given as the local time at the station of record
+NOAA,D,1100,Time of the observation given as the local time at the station of record
+NOAA,D,1200,Time of the observation given as the local time at the station of record
+NOAA,D,1300,Time of the observation given as the local time at the station of record
+NOAA,D,1400,Time of the observation given as the local time at the station of record
+NOAA,D,1500,Time of the observation given as the local time at the station of record
+NOAA,D,1530,Time of the observation given as the local time at the station of record
+NOAA,D,1600,Time of the observation given as the local time at the station of record
+NOAA,D,1630,Time of the observation given as the local time at the station of record
+NOAA,D,1645,Time of the observation given as the local time at the station of record
+NOAA,D,1700,Time of the observation given as the local time at the station of record
+NOAA,D,1730,Time of the observation given as the local time at the station of record
+NOAA,D,1800,Time of the observation given as the local time at the station of record
+NOAA,D,1830,Time of the observation given as the local time at the station of record
+NOAA,D,1900,Time of the observation given as the local time at the station of record
+NOAA,D,2000,Time of the observation given as the local time at the station of record
+NOAA,D,2100,Time of the observation given as the local time at the station of record
+NOAA,D,2200,Time of the observation given as the local time at the station of record
+NOAA,D,2300,Time of the observation given as the local time at the station of record
+NOAA,D,2330,Time of the observation given as the local time at the station of record
+NOAA,D,2345,Time of the observation given as the local time at the station of record
+NOAA,D,2359,Time of the observation given as the local time at the station of record
+NOAA,D,2400,Time of the observation given as the local time at the station of record
+NRCS,A,A,Processing and Final Review Completed
+NRCS,A,B,Regression-based estimate for homogenizing collocated Snow Course and Snow Pillow data sets
+NRCS,A,E,"Edit, minor adjustment for sensor noise"
+NRCS,A,K,Estimate
+NRCS,A,N,No profile for automated validation
+NRCS,A,P,Preliminary Human Review
+NRCS,A,R,No Human Review
+NRCS,A,S,Suspect data
+NRCS,A,U,Unknown
+NRCS,A,V,Validated Data
+NRCS,A,X,External estimate
+SCS,A,A,Processing and Final Review Completed
+SCS,A,B,Regression-based estimate for homogenizing collocated Snow Course and Snow Pillow data sets
+SCS,A,E,"Edit, minor adjustment for sensor noise"
+SCS,A,K,Estimate
+SCS,A,N,No profile for automated validation
+SCS,A,P,Preliminary Human Review
+SCS,A,R,No Human Review
+SCS,A,S,Suspect data
+SCS,A,U,Unknown
+SCS,A,V,Validated Data
+SCS,A,X,External estimate
+UNKNOWN,A,NA,Not Set
+UNKNOWN,A,O,Original data as collected by the data collection platform
+UNKNOWN,A,U,3rd Party Data - Original data as collected by DWR; Reliability unknown
+USGS,A,A,Approved for publication -- Processing and review completed.
+USGS,A,P,Provisional data subject to revision.
+USGS,A,U,3rd Party Data - Original data as collected by DWR; Reliability unknown
+USGS,B,--,Parameter not determined
+USGS,B,&,Value was computed from affected unit values
+USGS,B,***,Temporarily unavailable
+USGS,B,<,The value is known to be less than reported value
+USGS,B,>,"The value is known to be greater than reported value
+"
+USGS,B,1,Value is write protected without any remark code to be printed
+USGS,B,2,Remark is write protected without any remark code to be printed
+USGS,B,B,Value below minimum value in Rating Table
+USGS,B,Bkw,Flow affected by backwater
+USGS,B,Dis,Data-collection discontinued
+USGS,B,Dry,Dry
+USGS,B,e,Value has been edited or estimated by USGS personnel and is write protected
+USGS,B,E,Value was computed from estimated unit values
+USGS,B,Eqp,Equipment malfunction
+USGS,B,Fld,Flood damage
+USGS,B,Ice,Ice affected
+USGS,B,M,Missing Rating Table
+USGS,B,Mnt,Maintenance in progress
+USGS,B,Pr,Partial-record site
+USGS,B,Rat,Rating being developed or revised
+USGS,B,Ssn,Parameter monitored seasonally
+USGS,B,ZFl,Zero flow

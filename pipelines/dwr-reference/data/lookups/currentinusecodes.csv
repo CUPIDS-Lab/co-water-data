@@ -1,0 +1,10 @@
+ciuCode,ciuCodeLong
+A,Active Structure with contemporary diversion records
+B,Structure abandoned by the court
+C,Conditional structure
+D,"Duplicate, inactive ID"
+F,Structure used as FROM number - located in another District
+H,"Historical structure only - no longer exists or has records, but has historical data"
+I,"Inactive structure which physically exist, but no diversion records are maintained"
+N,Non-existent structure with no contemporary or historical record
+U,Active structure but diversion records are not maintained

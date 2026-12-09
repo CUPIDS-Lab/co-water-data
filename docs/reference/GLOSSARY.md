@@ -25,6 +25,9 @@ Plain-language definitions of the acronyms and specialist terms used across this
 - **vertical datum** — the reference surface elevations are measured from; it differs across agencies, so elevations are not directly comparable without accounting for it.
 - **tidy-long** — a data shape with one observation per row (here: one site × date × variable), the canonical schema for the liberated datasets.
 - **provenance / `run_id`** — the record of where each row came from and which pipeline run produced it.
+- **WDID** — **Water District Identifier**, DWR's seven-digit id for a structure (ditch, reservoir, well …); its first two digits are the water district. The district and division code lists are in `pipelines/dwr-reference/` (#94).
+- **Water division / water district** — DWR's administrative units: 7 divisions (one per major river basin) split into 78 water districts, each overseen by a water commissioner.
+- **GNIS id** — the USGS **Geographic Names Information System** identifier of a named feature; DWR's stream network keys each stream on it.
 
 ## Research & methodology
 
