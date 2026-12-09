@@ -110,7 +110,11 @@ schema: `docs/data-dictionary.md`.
 
 Tidy long, one row per `(source, site_id, datetime, variable)`. Columns:
 `source, vintage, site_id, site_name, datetime, variable, value, unit, qa_flag,
-concept`. Populated `variable`s: `swe_in`, `snow_depth_in`, `precip_accum_in` (all
+concept, collection_date_reported`. A snow-course value whose NRCS `collectionDate`
+is missing, more than 45 days from its survey period, or shared with another survey
+is dated from its period, flagged in `qa_flag` (`dated_by_period:<reason>`), and
+listed in `data/audit/survey_date_repairs.csv`; NRCS's date is kept in
+`collection_date_reported` (#222). Populated `variable`s: `swe_in`, `snow_depth_in`, `precip_accum_in` (all
 inches). `snow_density_pct` and `air_temp_obs_f` are declared for extensibility.
 See `docs/data-dictionary.md`.
 

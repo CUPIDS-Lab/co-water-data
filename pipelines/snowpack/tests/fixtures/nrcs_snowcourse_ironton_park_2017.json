@@ -1,0 +1,99 @@
+[
+ {
+  "stationTriplet": "07M06:CO:SNOW",
+  "data": [
+   {
+    "stationElement": {
+     "elementCode": "SNWD",
+     "ordinal": 1,
+     "durationName": "SEMIMONTHLY",
+     "dataPrecision": 0,
+     "storedUnitCode": "in",
+     "originalUnitCode": "in",
+     "beginDate": "1937-02-01 00:00",
+     "endDate": "2100-01-01 00:00",
+     "derivedData": false
+    },
+    "values": [
+     {
+      "month": 1,
+      "monthPart": "2",
+      "year": 2017,
+      "value": 49,
+      "qaFlag": "P"
+     },
+     {
+      "month": 2,
+      "monthPart": "2",
+      "year": 2017,
+      "collectionDate": "2017-02-28 00:00",
+      "value": 52,
+      "qaFlag": "P"
+     },
+     {
+      "month": 3,
+      "monthPart": "2",
+      "year": 2017,
+      "collectionDate": "2017-03-31 00:00",
+      "value": 41,
+      "qaFlag": "P"
+     },
+     {
+      "month": 4,
+      "monthPart": "2",
+      "year": 2017,
+      "collectionDate": "2017-04-28 00:00",
+      "value": 21,
+      "qaFlag": "P"
+     }
+    ]
+   },
+   {
+    "stationElement": {
+     "elementCode": "WTEQ",
+     "ordinal": 1,
+     "durationName": "SEMIMONTHLY",
+     "dataPrecision": 1,
+     "storedUnitCode": "in",
+     "originalUnitCode": "in",
+     "beginDate": "1937-02-01 00:00",
+     "endDate": "2100-01-01 00:00",
+     "derivedData": false
+    },
+    "values": [
+     {
+      "month": 1,
+      "monthPart": "2",
+      "year": 2017,
+      "value": 13.8,
+      "qaFlag": "P"
+     },
+     {
+      "month": 2,
+      "monthPart": "2",
+      "year": 2017,
+      "collectionDate": "2017-02-28 00:00",
+      "value": 14.3,
+      "qaFlag": "P"
+     },
+     {
+      "month": 3,
+      "monthPart": "2",
+      "year": 2017,
+      "collectionDate": "2017-03-31 00:00",
+      "value": 15.3,
+      "qaFlag": "P"
+     },
+     {
+      "month": 4,
+      "monthPart": "2",
+      "year": 2017,
+      "collectionDate": "2017-04-28 00:00",
+      "value": 7.6,
+      "qaFlag": "P"
+     }
+    ]
+   }
+  ]
+ }
+]
