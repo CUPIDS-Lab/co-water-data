@@ -36,6 +36,13 @@ TABLES: dict[str, dict] = {
                     "measCount", "modified"],
         "key": ["abbrev", "parameter", "measDate"],
     },
+    # hourly values (#153): one file per water year under telemetry_hourly/; measDate is
+    # "YYYY-MM-DD HH:MM" as DWR publishes it
+    "telemetry_hourly": {
+        "columns": ["abbrev", "parameter", "measDate", "measValue", "measUnit", "flagA", "flagB",
+                    "measCount", "modified"],
+        "key": ["abbrev", "parameter", "measDate"],
+    },
     # one-time archive snapshots (--archive)
     "discharge_measurements": {
         "columns": ["abbrev", "measNo", "measDateTime", "discharge", "gageHeight", "gageHeightChange",
@@ -58,6 +65,9 @@ ENDPOINT_TABLE = {
 }
 
 REQUIRED = ["stations", "series", "parameters", "telemetry_daily"]
+#: Tables written as one file per partition by their own mode, not by ``clean.run``
+#: (``telemetry_hourly/wy<YYYY>.csv``, ``--hourly``).
+PARTITIONED = {"telemetry_hourly"}
 
 INT_COLUMNS = {"division", "waterDistrict", "measCount", "measSections", "series",
                "series_in_scope", "stations", "point"}

@@ -20,7 +20,9 @@ def sandbox(tmp_path, monkeypatch):
     paths = {"DATA": data, "ORIGINAL": data / "original", "PROCESSED": data / "processed",
              "AUDIT": data / "audit", "REST_DIR": data / "original" / "dwr_rest",
              "MANIFEST": data / "original" / "manifest.json",
-             "PROVENANCE_CSV": data / "processed" / "provenance.csv"}
+             "PROVENANCE_CSV": data / "processed" / "provenance.csv",
+             "HOURLY_DIR": data / "original" / "dwr_rest" / "hourly",
+             "HOURLY_MANIFEST": data / "original" / "dwr_rest" / "hourly" / "manifest.json"}
     for name, path in paths.items():
         monkeypatch.setattr(config, name, path)
     monkeypatch.delenv("CDSS_API_KEY", raising=False)

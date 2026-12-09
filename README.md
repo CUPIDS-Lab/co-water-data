@@ -14,20 +14,9 @@ A CUPIDS Lab (CU Public Interest Data Science Lab) project. New to the acronyms?
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A["Public agencies<br/>CO Division of Water Resources,<br/>USGS, NRCS, Reclamation,<br/>data.colorado.gov"] --> B["Water supply<br/>river flow, snowpack, reservoirs,<br/>groundwater, gage readings,<br/>drought index"]
-  A --> W["Weather<br/>temperature, precipitation,<br/>snowfall, evaporation, wind"]
-  A --> C["Water governance<br/>rights, calls, diversions,<br/>wells, dams, irrigated land"]
-  A --> R["Reference tables<br/>divisions, districts, codes"]
-  R -. "translates codes" .-> B
-  R -. "translates codes" .-> W
-  R -. "translates codes" .-> C
-  B --> T[("Tidy tables<br/>+ where each row came from<br/>+ quality checks")]
-  W --> T
-  C --> T
-  T --> D["Harvard Dataverse<br/>(planned, with DOIs)"]
-```
+![Diagram: public agencies (Colorado Division of Water Resources, USGS, NRCS, Reclamation, data.colorado.gov) feed three groups of pipelines: water supply (river flow, snowpack, reservoirs, groundwater, gage readings, drought index), weather (temperature, precipitation, snowfall, evaporation, wind) and water governance (rights, calls, diversions, wells, dams, irrigated land). Shared reference tables translate DWR codes for all three. All three produce tidy tables with provenance and quality checks, which go to Harvard Dataverse (planned, with DOIs).](docs/diagrams/overview.svg)
+
+<sub>Diagram source: [`overview.mmd`](docs/diagrams/overview.mmd); see [`docs/diagrams/`](docs/diagrams/README.md) to edit and re-render.</sub>
 
 Each pipeline does the same four things:
 
