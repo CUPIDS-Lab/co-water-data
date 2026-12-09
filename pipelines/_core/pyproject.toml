@@ -5,7 +5,7 @@ description = "Shared core for the Colorado Environmental Data Hub liberation pi
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Brian Keegan", email = "accounts@brianckeegan.com" }]
+authors = [{ name = "Brian Keegan", email = "brian.keegan@colorado.edu" }]
 dependencies = [
     "pandas>=2.2",
     "pyyaml>=6.0",

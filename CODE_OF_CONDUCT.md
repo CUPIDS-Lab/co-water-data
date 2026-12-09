@@ -22,7 +22,7 @@ The project maintainers, working with the mediator and project manager named in 
 
 ## Reporting
 
-If you experience or witness unacceptable behavior, report it to accounts@brianckeegan.com (CUPIDS Lab). All complaints will be reviewed and investigated promptly and fairly, and all maintainers are obligated to respect the privacy and security of the reporter of any incident. We will not retaliate against anyone who reports a concern in good faith. Concerns about how the project represents a journalist's work follow the correction / right-to-respond pathway in `GOVERNANCE.md`.
+If you experience or witness unacceptable behavior, report it to brian.keegan@colorado.edu (CUPIDS Lab). All complaints will be reviewed and investigated promptly and fairly, and all maintainers are obligated to respect the privacy and security of the reporter of any incident. We will not retaliate against anyone who reports a concern in good faith. Concerns about how the project represents a journalist's work follow the correction / right-to-respond pathway in `GOVERNANCE.md`.
 
 ## Enforcement guidelines
 
