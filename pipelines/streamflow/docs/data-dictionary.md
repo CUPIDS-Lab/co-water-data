@@ -65,7 +65,7 @@ Sidecar metadata about each station (one row per `(source, site_id)`), joined to
 | --- | --- | --- |
 | `source` | string | `usgs_nwis` · `dwr_cdss`. |
 | `site_id` | string | Source-native station id (USGS site number, 8 or 15 digits / CDSS abbrev) — matches the output `site_id`. |
-| `site_name` | string | Official station name. **Blank for DWR stations on a well, well group or augmentation plan** (personal information, #93: those names can be a private person's); `notes` says so. |
+| `site_name` | string | Official station name. **Blank for DWR stations on a well, well group or augmentation plan** (personal information, #93 and `GOVERNANCE.md`: those names can be a private person's); `notes` says so. |
 | `basin` | string | Major-river basin, from the USGS hydrologic unit code (`1018` North Platte, `1019` South Platte, `1025` Republican, `11` Arkansas, `13` Rio Grande, `1401` and `14030001` Colorado, `1402` Gunnison, rest of `1403` Dolores-San Miguel, `1404`/`1405` Yampa-Green except `14050005`–`07` White, `1408` San Juan). A DWR row takes its USGS gage's basin; a DWR-only station takes the basin most USGS-linked stations in its water district have, else its water division's. |
 | `usgs_site_no` | string | USGS cross-link — the DWR row of a re-served gage carries the same number (the join key). Blank when CDSS gives no USGS number (non-USGS ids such as Northern Water's `WS1853` are dropped). |
 | `latitude` / `longitude` | float | Decimal degrees (USGS NAD83 ≈ WGS84). USGS from `monitoring-locations`; the DWR row from its own record — the two agree to ~5 decimals for a shared gage. Ten CDSS records have none. |
@@ -78,6 +78,7 @@ Sidecar metadata about each station (one row per `(source, site_id)`), joined to
 | `scope` | string | `in` (pulled by default) · `deferred:conveyance` / `deferred:storage` (diversion and structure records, deferred to #97) · `out:non-stream` · `out:outside-colorado` (CDSS `state`, checked against the coordinates). |
 | `status` | string | `active` when `end_date` is within 365 days of the build date (keeps seasonal gages), else `discontinued`. Picks the refresh tier: `active` is refreshed monthly; `discontinued` is pulled once into `streamflow-discontinued.csv`. |
 | `notes` | string | Provenance note (e.g. "re-serves USGS 09106150"). |
+| `coord_precision_deg` | float | `0.01` where `latitude`/`longitude` were rounded to 0.01 degree because the station is on a well or well group (#93 rule 3, `co_pipeline_core.personal_info.generalize_coords`); blank = as published by the source. |
 
 ### Reviewed classes — `data/lookups/station_class_review.csv`
 

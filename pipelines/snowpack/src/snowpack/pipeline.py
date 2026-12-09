@@ -17,7 +17,9 @@ Stages
               + ``basin_percent_normal`` (the signature snowpack product) +
               ``reconcile_cross_source`` (SNOTEL↔snow-course co-location);
               ``reconcile_basin_pct_normal`` is the optional accuracy gate vs. the
-              NRCS basin report.
+              NRCS basin report. On a full live run, ``snapshots.write_snapshot``
+              then freezes the basin and station % of normal into a dated,
+              append-only pair under ``data/processed/snapshots/`` (issue #78).
 5. publish    finalize the local deliverable + a stable-named ``summary-latest.md``.
 
 Exit codes
@@ -31,7 +33,7 @@ import argparse
 import shutil
 from pathlib import Path
 
-from snowpack import audit, clean, config, fetch
+from snowpack import audit, clean, config, fetch, snapshots
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
 EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
@@ -92,10 +94,35 @@ def publish(summary: str) -> Path:
     return out
 
 
+def snapshot(*, run_id: str, log=print) -> list:
+    """Write today's dated, append-only basin % of normal snapshot (issue #78). An
+    existing snapshot for today is left untouched: the first full run of a day is the
+    record for that day."""
+    try:
+        paths = snapshots.write_snapshot(run_id=run_id)
+    except snapshots.SnapshotExistsError as err:
+        log(f"      snapshot: skipped — {err}")
+        return []
+    if paths:
+        log(f"      snapshot: wrote {', '.join(p.name for p in paths)} (run_id={run_id})")
+    else:
+        log("      snapshot: skipped — no SNOTEL SWE in the processed data")
+    return paths
+
+
 def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = None,
         sites: set[str] | None = None, fail_on_empty: bool = True,
-        reconcile_expected: dict | None = None, do_publish: bool = True, log=print) -> int:
-    """Run all stages. Returns a process exit code (see module docstring)."""
+        reconcile_expected: dict | None = None, do_publish: bool = True,
+        take_snapshot: bool | None = None, run_id: str | None = None, log=print) -> int:
+    """Run all stages. Returns a process exit code (see module docstring).
+
+    ``take_snapshot=None`` (default) snapshots only a full live run — every source and
+    every seed station — because a sample's basin figures are not the statewide record.
+    Pass ``True``/``False`` to force it on or off."""
+    run_id = run_id or snapshots.new_run_id()
+    if take_snapshot is None:
+        take_snapshot = mode == "live" and not sources and not sites
+    log(f"run_id={run_id}")
     log(f"[1/5] retrieve · mode={mode} fresh={fresh} sources={sources or 'all'} "
         f"sites={'all' if not sites else len(sites)}")
     n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites)
@@ -131,6 +158,10 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         worst = xs.sort_values("agree_rate").iloc[0]
         log(f"      cross-source: {len(xs)} co-located pair(s); "
             f"worst agreement {worst['agree_rate']:.0%} ({worst['name']})")
+    if take_snapshot:
+        snapshot(run_id=run_id, log=log)
+    else:
+        log("      snapshot: not taken (demo or partial run; see --snapshot)")
     rc = EX_OK
     if reconcile_expected:
         res = audit.reconcile_basin_pct_normal(reconcile_expected)
@@ -168,12 +199,18 @@ def main(argv: list[str] | None = None) -> int:
                    help="do not treat a zero-row result as a hard failure (default: fail)")
     p.add_argument("--no-publish", dest="do_publish", action="store_false",
                    help="run audit/clean but skip the publish finalize step")
-    p.set_defaults(fresh=True, fail_on_empty=True, do_publish=True)
+    snap = p.add_mutually_exclusive_group()
+    snap.add_argument("--snapshot", dest="take_snapshot", action="store_true",
+                      help="force the dated basin %%-of-normal snapshot (default: full live runs only)")
+    snap.add_argument("--no-snapshot", dest="take_snapshot", action="store_false",
+                      help="skip the dated basin %%-of-normal snapshot")
+    p.set_defaults(fresh=True, fail_on_empty=True, do_publish=True, take_snapshot=None)
     args = p.parse_args(argv)
     sources = [s.strip() for s in args.sources.split(",")] if args.sources else None
     sites = {s.strip() for s in args.sites.split(",")} if args.sites else None
     return run(mode=args.mode, fresh=args.fresh, sources=sources, sites=sites,
-               fail_on_empty=args.fail_on_empty, do_publish=args.do_publish)
+               fail_on_empty=args.fail_on_empty, do_publish=args.do_publish,
+               take_snapshot=args.take_snapshot)
 
 
 if __name__ == "__main__":

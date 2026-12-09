@@ -89,6 +89,9 @@ def test_dwr_structure_type_overrides_stream_gage_and_withholds_well_names(catal
     assert (well.station_class, well.scope) == ("groundwater", "out:non-stream")
     assert well.class_basis == "dwr-telemetry:Stream Gage/Well"
     assert well.site_name == "" and "name withheld" in well.notes
+    assert (well.latitude, well.longitude) == (40.41, -105.25)          # rounded to 0.01 deg
+    assert well.coord_precision_deg == 0.01
+    assert pd.isna(seed.loc[("dwr_cdss", "COLPALCO")].coord_precision_deg)  # gage: as published
     seep = seed.loc[("dwr_cdss", "ADANETCO")]
     assert (seep.station_class, seep.scope) == ("spring", "out:non-stream")
     assert seep.site_name                                   # not a well: name kept
@@ -119,6 +122,12 @@ def test_committed_seed_follows_the_rule():
         assert ((inscope["source"] == "usgs_nwis") & (inscope["site_id"] == no)).any(), no
     assert "COLPALCO" in set(inscope["site_id"])
     assert "North Platte" in set(inscope["basin"])
+    # wells: name withheld, coordinates generalized (#93, co_pipeline_core.personal_info)
+    from co_pipeline_core import personal_info
+    wells = seed[seed["notes"].str.contains(r"name withheld \(well")]
+    assert len(wells) and (wells["site_name"] == "").all()
+    assert (wells["coord_precision_deg"] == "0.01").all()
+    assert personal_info.over_precise_rows(wells).empty
     # reviewed classes were applied
     review = pd.read_csv(config.LOOKUPS / "station_class_review.csv", dtype=str)
     merged = review.merge(seed, on=["source", "site_id"], suffixes=("_review", ""))

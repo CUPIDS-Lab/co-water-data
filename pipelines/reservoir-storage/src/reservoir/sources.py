@@ -105,8 +105,8 @@ class DwrCdss(Source):
                     "startDate": start,                # both bounds REQUIRED for full history
                     "endDate": end,
                 }
-                if config.CDSS_API_KEY:
-                    q["apiKey"] = config.CDSS_API_KEY
+                # The CDSS key goes in the session's Token header, never in the URL
+                # (the URL is recorded as source_url in provenance.csv).
                 url = f"{base}/{endpoint}?{urlencode(q)}"
                 local = config.ORIGINAL / self.name / "current" / f"{row['reservoir_id']}_{abbrev_param}.json"
                 yield Artifact(self.name, "current", url, local,

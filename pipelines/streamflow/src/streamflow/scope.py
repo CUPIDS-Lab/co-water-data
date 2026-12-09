@@ -15,8 +15,9 @@ per source, joined by ``usgs_site_no``.
 * ``out:non-stream`` -- springs, lakes, groundwater, storm sewers, mine tunnels and
   other non-stream site types (for DWR, a well, seep, mine or recharge structure).
 
-Personal information (#93): the seed withholds the name of a DWR station on a well,
-well group or augmentation plan, since those names can be a private person's.
+Personal information (#93): for a DWR station on a well or well group the seed
+withholds the name and rounds the coordinates to 0.01 degree (``coord_precision_deg``),
+using ``co_pipeline_core.personal_info``; an augmentation plan's name is withheld too.
 * ``out:outside-colorado`` -- CDSS also serves stations in neighboring states
   (its ``state`` field, checked against the station's coordinates).
 
@@ -46,11 +47,12 @@ import re
 from collections import Counter, defaultdict
 
 import pandas as pd
+from co_pipeline_core import personal_info
 
 SEED_COLUMNS = ["source", "site_id", "site_name", "basin", "usgs_site_no",
                 "latitude", "longitude", "elevation_ft", "county", "start_date",
                 "end_date", "operator", "station_class", "class_basis", "scope",
-                "status", "notes"]
+                "status", "notes", personal_info.PRECISION_COLUMN]
 
 #: A row is ``active`` when its record ends within this many days of the build
 #: date. A year keeps seasonal gages (operated April to October) active.
@@ -71,9 +73,10 @@ DWR_TELEMETRY_CLASS = {"Stream Gage": "river", "Diversion Structure": "conveyanc
 DWR_STRUCTURE_CLASS = {"Well": "groundwater", "Well Group": "groundwater", "Seep": "spring",
                        "Spring": "spring", "Mine": "tunnel-mine", "Recharge Area": "facility",
                        "Augmentation/Replacement Plan": "facility"}
-# Personal information (#93): well and augmentation-plan names can be a private
-# person's name, so the seed withholds the name for those structures.
-DWR_NAME_WITHHELD = {"Well", "Well Group", "Augmentation/Replacement Plan"}
+# Personal information (#93, GOVERNANCE.md): on a well structure the seed withholds
+# the name and rounds the coordinates to 0.01 degree (``co_pipeline_core.personal_info``);
+# an augmentation plan's name can also be a private person's, so it is withheld too.
+DWR_NAME_WITHHELD_NON_WELL = {"Augmentation/Replacement Plan"}
 
 SCOPE_FOR_CLASS = {"river": "in", "unclassified": "in",
                    "conveyance": "deferred:conveyance", "storage": "deferred:storage"}
@@ -260,7 +263,8 @@ def build_seed(usgs_locations: list[dict], usgs_series: list[dict], dwr_stations
         else:
             note = f"DWR surface-water station ({operator})"
         name = _clean(r.get("stationName")) or _clean((mirror or {}).get("name"))
-        if structure in DWR_NAME_WITHHELD:
+        is_well = bool(structure) and bool(personal_info.is_well_type(pd.Series([structure])).iloc[0])
+        if is_well or structure in DWR_NAME_WITHHELD_NON_WELL:
             name, note = "", f"{note}; name withheld ({structure.lower()}, #93)"
         rows.append({
             "source": "dwr_cdss", "site_id": abbrev,
@@ -274,10 +278,13 @@ def build_seed(usgs_locations: list[dict], usgs_series: list[dict], dwr_stations
             "station_class": cls, "class_basis": basis,
             "scope": scope_for(cls, colorado=in_colorado(r.get("state"), r.get("latitude"),
                                                              r.get("longitude"))),
-            "status": status_for(end, as_of), "notes": note,
+            "status": status_for(end, as_of), "notes": note, "_well": is_well,
         })
 
-    seed = pd.DataFrame(rows, columns=SEED_COLUMNS)
+    seed = pd.DataFrame(rows, columns=[*SEED_COLUMNS[:-1], "_well"])
+    well = seed["_well"].fillna(False).astype(bool)
+    seed = personal_info.generalize_coords(seed, exempt=~well).drop(columns="_well")
+    seed = seed.reindex(columns=SEED_COLUMNS)
     seed = seed.sort_values(["source", "site_id"], ascending=[False, True])
     return seed.drop_duplicates(["source", "site_id"]).reset_index(drop=True)
 

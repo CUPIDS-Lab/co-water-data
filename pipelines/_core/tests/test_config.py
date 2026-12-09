@@ -4,10 +4,19 @@ import json
 from co_pipeline_core import config as core
 
 
-def test_user_agent():
+def test_user_agent(monkeypatch):
+    monkeypatch.delenv("CO_WATER_CONTACT", raising=False)
     ua = core.user_agent("snowpack")
-    assert ua.startswith("co-environmental-data/snowpack ")
-    assert "CUPIDS Lab" in ua and "accounts@brianckeegan.com" in ua
+    assert ua == ("co-water-data/snowpack (CUPIDS Lab; "
+                  "https://github.com/CUPIDS-Lab/co-water-data)")
+    assert "@" not in ua  # no personal address is hard-coded
+
+
+def test_user_agent_contact_from_env(monkeypatch):
+    monkeypatch.setenv("CO_WATER_CONTACT", "data-team@example.org")
+    ua = core.user_agent("streamflow")
+    assert ua == ("co-water-data/streamflow (CUPIDS Lab; "
+                  "https://github.com/CUPIDS-Lab/co-water-data; data-team@example.org)")
 
 
 def test_read_sources_yaml(tmp_path):

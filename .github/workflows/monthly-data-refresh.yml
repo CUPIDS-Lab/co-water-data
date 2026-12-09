@@ -11,6 +11,11 @@
 #   * the deliverable + audit reports are uploaded as a workflow artifact.
 # The canonical home is a Dataverse dataset; that publish step is scaffolded and
 # safely no-ops until its secrets + conventions land (data-project-skill).
+#
+# Exception — append-only snapshots (#78). A pipeline may write dated snapshots to
+# data/processed/snapshots/ (snowpack: basin % of normal as seen on the refresh
+# date). They cannot be rebuilt later, so the persist-snapshots job commits the
+# new files to git. It is the only job with write access, and it only adds files.
 name: monthly-data-refresh
 
 on:
@@ -27,7 +32,7 @@ concurrency:                     # never let two refreshes of the same scope ove
   cancel-in-progress: false
 
 permissions:
-  contents: read                 # outputs go to artifacts / Dataverse, not git
+  contents: read                 # outputs go to artifacts / Dataverse, not git (snapshots: see persist-snapshots)
 
 jobs:
   discover:                        # derive the pipeline matrix from pipelines/*/ (shared with pipelines-ci)
@@ -104,6 +109,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      - name: Hand dated snapshots to the persist job (#78)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots-${{ matrix.pipeline }}
+          path: pipelines/${{ matrix.pipeline }}/data/processed/snapshots/*.csv
+          if-no-files-found: ignore      # most pipelines write none; demo runs write none
+          retention-days: 7
+
       # ── Dataverse deposit (canonical home — Harvard Dataverse, L5) ─────────────
       # The deposit kit lives in pipelines/<pipeline>/dataverse/ (generated from the
       # data-project-skill, PR #7). CI VALIDATES it on every run, and — when opted
@@ -133,3 +147,24 @@ jobs:
           fi
           uv sync --extra publish          # installs pyDataverse
           uv run python dataverse/deposit_dataverse.py --no-publish   # draft only; a human publishes the DOI
+
+  persist-snapshots:
+    # Commit new dated snapshots (#78) to the branch. Append-only: adds files that
+    # are new, never rewrites a committed one (.github/scripts/persist-snapshots.sh).
+    # Live runs on main only: a demo dispatch or a branch run persists nothing.
+    needs: refresh
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event.inputs.mode || 'live') == 'live' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write              # the one job that writes to git, and only snapshot files
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the snapshot artifacts
+        id: dl
+        continue-on-error: true    # no pipeline wrote a snapshot → no artifact to download
+        uses: actions/download-artifact@v4
+        with:
+          pattern: snapshots-*
+          path: ${{ runner.temp }}/snapshots
+      - name: Commit new snapshots (append-only)
+        run: bash .github/scripts/persist-snapshots.sh "${{ runner.temp }}/snapshots"

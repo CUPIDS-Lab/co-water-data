@@ -8,6 +8,8 @@ pipeline needs no workflow edit.
 |---|---|---|
 | [`pipelines-ci.yml`](pipelines-ci.yml) | PRs / pushes touching `pipelines/**` | `uv sync --extra dev` → `uv run pytest` → an **offline demo** of the full retrieve→publish flow. The fast guardrail; no network, no secrets. |
 | [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
+| [`corpus-ci.yml`](corpus-ci.yml) | PRs / pushes touching `corpus/**`, `pipelines/_core/**`, or the source catalog | Offline tests (incl. a dry-run of every `nb-00`…`nb-09` notebook), the README test-count check, `python -m cejcorpus.pipeline --dry-run`, and a check that `--live` is still refused. The corpus is **not** in the pipeline matrix or the monthly refresh: its ingest is gated on #32–#36 and #83 (#5). |
+| [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
 
 ## The pipeline contract
 
@@ -85,5 +87,39 @@ creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
 - Cron is **UTC**. GitHub disables scheduled workflows after ~60 days of repo
   inactivity — fine while the project is active, worth knowing during quiet spells.
 - `monthly-data-refresh.yml` requests only `contents: read` because outputs go to
-  artifacts / Dataverse, not git. If you later choose to commit deliverables or
-  open a data-review PR, bump it to `contents: write` (+ `pull-requests: write`).
+  artifacts / Dataverse, not git. The one exception is **dated snapshots** (#78):
+  a pipeline that writes `data/processed/snapshots/*.csv` (today, snowpack's basin
+  % of normal) uploads them as a `snapshots-<pipeline>` artifact, and the
+  `persist-snapshots` job (the only job with `contents: write`) commits files new to
+  the repo via [`persist-snapshots.sh`](../scripts/persist-snapshots.sh). It never
+  overwrites a committed snapshot and fails if a refresh produced a different copy
+  of one. It runs on live runs of `main` only. If you later choose to commit
+  deliverables or open a data-review PR, bump the refresh job to `contents: write`
+  (+ `pull-requests: write`).
+
+## Project board sync
+
+[`project-board-sync.yml`](project-board-sync.yml) runs
+[`../scripts/project_sync.py`](../scripts/project_sync.py) so the org
+[Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) tracks the repo
+without hand-editing:
+
+| Item | Board Status |
+|---|---|
+| any new issue | **Todo** (if it has no Status yet) |
+| an open issue that an open PR names with `Closes` / `Fixes` / `Resolves` / `Refs #N` | **In progress** (only from Todo or none) |
+| an open PR | **In review** (falls back to In progress if the board has no review column) |
+| a closed issue, or a closed / merged PR | **Done** |
+| a reopened issue that was Done | **Todo** |
+
+A column a person set by hand (for example *Blocked*) is left alone. Option names
+match loosely (`Todo` / `To do` / `Backlog`, …). A daily run reconciles every issue
+and PR, so a missed event heals within a day; run it by hand from the Actions tab
+(*project-board-sync* → *Run workflow*) for an immediate full sync.
+
+**Setup (one time, by an org owner):** the default `GITHUB_TOKEN` cannot write org
+Projects, so add a repository secret **`PROJECT_TOKEN`**: a classic PAT with the
+`project` and `repo` scopes, or a fine-grained token on the CUPIDS-Lab org with
+*Projects: read and write* and this repository's *Issues* and *Pull requests: read*.
+Until it exists the job logs a notice and exits green. The rules are unit-tested
+offline (`python3 .github/scripts/test_project_sync.py`) at the start of every run.
