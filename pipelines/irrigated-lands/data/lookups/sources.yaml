@@ -15,14 +15,15 @@
 # each zip to a temporary directory OUTSIDE the repository, hashes it, reads only the
 # `columns` below from the irrigated-lands layers, writes that person-free extract to
 # data/original/, and deletes the zip (GOVERNANCE.md rule 1). PARCEL_ID and MASTER_ID
-# are not read: rule 2 drops parcel identifiers (#103 asks for a decision under #93).
+# are DWR's own parcel ID numbers and are read and published as-is (GOVERNANCE.md
+# "Authoritative ID numbers are published"; maintainer decision 2026-12-09, #103).
 
 gis:
   base_url: "https://dnrftp.state.co.us/CDSS/GIS"
   license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
   # an irrigated-lands layer is named <prefix>_Irrig_<year>, e.g. Div1_Irrig_2020
   layer_pattern: '^[A-Za-z0-9]+_Irrig_(\d{4})$'
-  columns: [CAL_YEAR, DIV, DISTRICT, CROP_TYPE, CROP_SRC, IRRIG_TYPE, ACRES,
+  columns: [CAL_YEAR, DIV, DISTRICT, PARCEL_ID, MASTER_ID, CROP_TYPE, CROP_SRC, IRRIG_TYPE, ACRES,
             SW_WDID1, SW_WDID2, SW_WDID3, SW_WDID4, SW_WDID5, SW_WDID6, SW_WDID7, SW_WDID8,
             SW_WDID9,
             GW_ID1, GW_ID2, GW_ID3, GW_ID4, GW_ID5, GW_ID6, GW_ID7, GW_ID8, GW_ID9, GW_ID10,
