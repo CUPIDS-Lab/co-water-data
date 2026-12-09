@@ -46,7 +46,7 @@ USER_AGENT = ("co-water-data/1.0 (research data pipeline; "
               "https://github.com/CUPIDS-Lab/co-water-data)")
 
 # Issues that must be closed before any article text or journalist record is ingested
-# (ROADMAP.md blocking items; GOVERNANCE.md sensitive tier).
+# (the `blocking` GitHub issues; GOVERNANCE.md sensitive tier).
 BLOCKING_ISSUES: tuple[int, ...] = (32, 33, 34, 35, 36, 83)
 
 # Secrets each stage needs (architecture section 9). Names only - never values.
@@ -157,5 +157,5 @@ def ingest_gate(cfg: Config | None, stage: str) -> None:
         raise IngestBlockedError(
             f"{stage}: ingesting article text or journalist records is blocked until the "
             f"governance items are cleared ({open_items}). See docs/governance/GOVERNANCE.md "
-            "(sensitive tier) and docs/planning/ROADMAP.md."
+            "(sensitive tier) and the open `blocking` issues on GitHub."
         )

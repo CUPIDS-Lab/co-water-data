@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Plans live in GitHub issues, not Markdown; retire ROADMAP and NEXT-STEPS (#90; supersedes the 2026-06-18 Track-mode entry)
+
+- **Context:** since 2026-06-18 the plan lived in `docs/planning/ROADMAP.md` (the source of truth) and `NEXT-STEPS.md` (a memo), and `.github/seed-github.sh` projected the checklist onto issues. In practice work was filed, discussed and closed on issues, so the two copies drifted: the roadmap listed closed work as open and missed #74–#104. Re-running the script would have overwritten issue bodies from the stale file. The PI's standing preference is that roadmaps and next steps live as issues, and that action items in `docs/`, `audits/` and `context/` become trackable issues.
+- **Decision:** issues are the source of truth for every plan, roadmap item, next step and follow-up; the org Project board is the view across them. `ROADMAP.md`, `NEXT-STEPS.md`, `seed-github.sh` and `engagement-sync.json` are deleted (every open item was checked against existing issues first; corpus Phases 2–3, the one untracked item, became #120). `PROJECT-MANAGEMENT.md` now describes issues-first tracking. Markdown keeps living documentation and dated records only; `audits/` records get a tracking footer that links issues instead of being rewritten, and the `context/` memos keep their design rationale with pointers to the issues that track it. `AGENTS.md` gains a *Where plans live* rule so agents file issues rather than planning docs.
+- **Why:** one queue that people can be assigned to, link from PRs and close by merging is easier to keep true than a Markdown mirror. Students (#77) and agents see the same list.
+- **Consequences:** no Markdown file lists the plan, so a reader who wants "what's next" goes to the issue list, the milestones or the board (linked from the README). Board Status is set by the `project-board-sync` workflow once a `PROJECT_TOKEN` secret exists; Priority, Size and Level are set by hand on the board. `.github/labels.yml` stays as the record of the label set.
+
 ## 2026-12-09 — Citation-detector guardrails: strict quote spans, a new `auto_promoted` status, and a minimum support for promotion (#35)
 
 - **Context:** methodology section 4.5 requires a verbatim quote for every LLM-asserted citation (reject quotes not in the text), a closed set of catalog sources, precision and recall against a gold standard, and promotion of unreviewed LLM labels only above a pre-registered precision (>= 0.90). No gold standard exists yet, so #35 can only build the machinery.
@@ -160,6 +167,8 @@ A running, dated record of design and data decisions and *why* they were made �
 - **Consequences:** `pipelines/<name>/` is the home for future datasets (#10/#11 stamp out from it, inheriting the CI + Dataverse pattern). The Hub stays **L1**; pipelines are data-liberation sub-projects, not Hub level-climbs. Full per-extract provenance, day-resolution grain, and concept caveats (vertical-datum / capacity) are the pipeline's documented contracts. See `pipelines/reservoir-storage/AGENTS.md`.
 
 ## 2026-06-18 — Project-manage the roadmap on GitHub (Track mode)
+
+> **Superseded 2026-12-09** by "Plans live in GitHub issues, not Markdown" (#90): issues are now the source of truth, and `ROADMAP.md` and `seed-github.sh` are retired.
 
 - **Context:** with the L1 scaffold merged, the next need was a shared, assignable work record so the undergraduate team can pick up tasks. Asked to add issues, a Project board, and a wiki.
 - **Decision:** ran the `data-project` tracker in **Track mode** — projected the *actionable-now* slice of the roadmap (catalog hardening + L2 pipeline) onto GitHub as 4 issues (#2–#5) under one milestone, with the full label taxonomy; seeded the wiki; and prepared the Project board (pending a one-time `project` scope grant). Kept the `ROADMAP.md` checklist as the source of truth and GitHub as an idempotent projection (`.github/seed-github.sh` + `engagement-sync.json`).

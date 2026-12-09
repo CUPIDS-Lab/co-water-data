@@ -73,7 +73,7 @@ parser is usually wrong.
 
 ## Known issues (2026-06-22 QA audit)
 
-Defects found auditing the built CSV against `data-bulletproofing-checklist.md` and `data-quality-checklist.md`. Documented here so downstream users are not surprised; tracked in the repo `ROADMAP.md`. **Do not treat the current `data/processed` output as publication-ready until the blocking items clear.**
+Defects found auditing the built CSV against `data-bulletproofing-checklist.md` and `data-quality-checklist.md`. Documented here so downstream users are not surprised; tracked in issues #38–#41. **Do not treat the current `data/processed` output as publication-ready until the blocking items clear.**
 
 - **Reconciliation not run (blocking — [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** No passing reconciliation exists; `data/audit/reconcile.json` holds placeholder values. The values have not been independently confirmed against the agencies' current-storage pages.
 - **Impossible values present (blocking — [#40](https://github.com/CUPIDS-Lab/co-water-data/issues/40)).** The output contains an elevation of ~70,235 ft (Dillon, 1 row), ~2,903 negative elevations, and ~134 negative `release_cfs`. No range gate screens these yet.

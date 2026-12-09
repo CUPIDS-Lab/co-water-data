@@ -110,7 +110,7 @@ All 250 CDSS climate stations from the NRCS network are NRCS SNOTEL sites or sno
 - **AWDB is the source of record.** It carries the NRCS quality flags (`qa_flag`, including provisional `P`), the full period of record (SNOTEL since about 1980, snow courses to 1936), and NRCS revisions. The CDSS copy of a SNOTEL often covers only recent years (Beartown: June 2024 on) and carries no flags.
 - **Where CDSS still helps:** stations with `in_snowpack_seed = False` are discontinued in AWDB and so absent from the active snowpack seed; pull them with the snowpack seed builder's `--all` flag rather than from CDSS when you can.
 
-## Roadmap (not in this build)
+## Not in this build (tracked in issues)
 
-- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet.
-- **Provisional QA decoding** — `flagA..flagD` are preserved verbatim; a per-network flag dictionary (approved/estimated/filled) is future work.
+- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet ([#89](https://github.com/CUPIDS-Lab/co-water-data/issues/89)).
+- **Provisional QA decoding** — `flagA..flagD` are preserved verbatim; a per-network flag dictionary (approved/estimated/filled) is [#81](https://github.com/CUPIDS-Lab/co-water-data/issues/81).
