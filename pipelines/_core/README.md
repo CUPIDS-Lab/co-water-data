@@ -73,7 +73,7 @@ the collection: decision log, 2026-12-09, #200.)
 | `--create`, no id recorded | **First deposit (a person, once).** Creates a draft dataset in `DATAVERSE_COLLECTION` from `dataset.json`, uploads the files, writes `persistent-id.txt`. Commit that file in a PR at once. |
 | `--create`, id recorded | **Refused**: it would mint a second DOI. |
 | id recorded | **New version.** `PUT editMetadata` (`replace=true`) with the citation fields of `dataset.json` opens the next draft if none is open; then the draft's files are made to match the deposit exactly (below). A license change is made in the web UI. |
-| `--publish` | Publishes the draft as a major version after the run. Only with the flag, never in CI (`GITHUB_ACTIONS=true` is refused). Without it every run stops at a draft. |
+| `--publish` | Publishes the draft as a major version after the run (`POST .../actions/:publish`). Dataverse may finish publishing in the background (HTTP 202, `WORKFLOW_IN_PROGRESS`), so the kit waits out the locks and confirms the version is released. Only with the flag, never in CI (`GITHUB_ACTIONS=true` is refused). Without it every run stops at a draft. |
 
 **Files in a new version.** Files are matched on their folder in the dataset plus their name
 (for a file Dataverse ingested as tabular data, the original name, e.g. `streamflow.csv`, not
