@@ -11,7 +11,8 @@ Plain-language definitions of the acronyms and specialist terms used across this
 - **NWIS** — the USGS **National Water Information System**, the source for streamflow gages. Served by the legacy WaterServices API (`waterservices.usgs.gov`, decommissioned 2027-02-22) and its replacement, the USGS Water Data OGC API (`api.waterdata.usgs.gov/ogcapi`), which the streamflow pipeline uses since #74.
 - **USGS** — U.S. **Geological Survey**.
 - **C-BT** — the **Colorado–Big Thompson** project, the trans-basin water system whose reservoirs (Carter, Horsetooth, Granby, …) are Reclamation-owned and sourced from RISE.
-- **NREL** — the National Renewable Energy Laboratory. (Note: a spurious claim that NREL was renamed "National Laboratory of the Rockies / `nlr.gov`" is **false**; `nrel.gov` is canonical — see `AGENTS.md`.)
+- **NREL** — the National Renewable Energy Laboratory, the DOE national lab in Golden, Colorado. Renamed the **National Laboratory of the Rockies (NLR)** by DOE on 2025-12-01; its site moved to `nlr.gov`. Both names and both hosts (`nrel.gov`, `nlr.gov`) refer to the same institution — see `AGENTS.md` and #75.
+- **NLR** — the National Laboratory of the Rockies, NREL's name since 2025-12-01 (see **NREL**).
 - **ECMC / COGCC** — Colorado's **Energy & Carbon Management Commission**, formerly the Colorado Oil & Gas Conservation Commission (renamed; both names appear in source history).
 - **CEJ** — the **Center for Environmental Journalism** at CU Boulder, the project's journalism subject-matter partner.
 - **CUPIDS Lab** — the **C**U **P**ublic **I**nterest **D**ata **S**cience Lab, the project's home.
