@@ -1,12 +1,14 @@
 # Colorado snowpack (SWE)
 
 A tidy, documented, reproducible dataset of **Colorado snowpack** — snow water
-equivalent (SWE), snow depth, and water-year precipitation accumulation at NRCS
-**SNOTEL** and **snow-course** sites — liberated from the **NRCS AWDB REST API**
+equivalent (SWE), snow depth, and water-year precipitation accumulation at NRCS (USDA Natural Resources Conservation Service)
+**SNOTEL** (snow telemetry) and **snow-course** sites — liberated from the **NRCS AWDB REST API** (Air and Water Database)
 into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md);
 implements issue [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11).
 Stamped out from the sibling [`streamflow`](../streamflow/) pipeline (#10): same
 architecture, different domain.
+
+Acronyms and specialist terms (SWE, NRCS, SNOTEL, AWDB, …) are spelled out in the repo [glossary](../../docs/reference/GLOSSARY.md).
 
 | source | site_id | site_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|---|

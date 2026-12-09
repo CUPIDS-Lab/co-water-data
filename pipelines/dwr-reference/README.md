@@ -2,6 +2,8 @@
 
 The code lists every other Colorado Division of Water Resources (DWR) dataset joins through, liberated into versioned, committed lookups: water divisions and districts, counties, designated basins, groundwater management districts, station flags, telemetry parameters, diversion-record codes, the stream network, and the attribute tables of the four CDSS boundary shapefiles. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#94](https://github.com/CUPIDS-Lab/co-water-data/issues/94), the foundation of the DWR data-liberation epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104).
 
+Acronyms and specialist terms (DWR, CDSS, WDID, GNIS, …) are spelled out in the repo [glossary](../../docs/reference/GLOSSARY.md).
+
 Unlike the time-series pipelines, the deliverable is **committed**: `data/lookups/` holds one CSV per table plus `manifest.csv` (source URL, retrieval time, row count and sha256 for each). Every pipeline reads that one copy through `co_pipeline_core.reference`.
 
 ```python
