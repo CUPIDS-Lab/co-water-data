@@ -26,7 +26,7 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 ## `datetime`
 - **Type:** `datetime` (UTC, day-resolution)
 - **Description:** Observation **date**. For SNOTEL this is the daily `date`; for snow courses it is the manual-survey `collectionDate`, floored to the day.
-- **Known caveat:** absence of a date means **the site was not reporting** that day (or the sensor/course predates/postdates the gap) — it is **not** zero snow. Periods of record differ per station (SNOTEL ~1980+, snow courses to the 1930s–40s; SNOTEL snow-depth ~2003+). See `data/audit/coverage-*.md`.
+- **Known caveat:** absence of a date means **the site was not reporting** that day (or the sensor/course predates/postdates the gap) — it is **not** zero snow. Periods of record differ per station (SNOTEL from 1978-09-30, snow courses from 1936-01-28; SNOTEL snow depth from 1996 at the earliest, most stations 2002–2005). See `data/audit/coverage-*.md`.
 
 ## `variable`
 - **Type:** `string`
@@ -96,11 +96,15 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 
 ## Known issues / limitations
 
-- **SNOTEL snow depth starts ~2003**, decades after the same station's SWE/precip — the depth sensor was added later. Early absence is "sensor not installed."
+- **SNOTEL snow depth starts later than SWE/precip** — the depth sensor was added after the pillow. In the 2026-12-09 build the first depth value per station falls between 1996 and 2025 (62 of 118 stations in 2002–2005). Early absence is "sensor not installed."
+- **Snow-course dates come from `collectionDate`, which NRCS sometimes leaves blank or enters wrong.** The 2026-12-09 build found 190 values dated more than 45 days from their survey period (for example a 1986 Lake Irene survey dated 1985-09-01) and 73 values the parser drops (45 with no date, 28 that share a date with another survey). Tracked in [#222](https://github.com/CUPIDS-Lab/co-water-data/issues/222).
+- **Some SNOTEL days report more SWE than snow depth** (9,005 station-days, about 1% of days with both). That is physically impossible: most are fall days when the depth sensor reads 0 and the pillow reads a little SWE. The values are published as NRCS serves them; check `qa_flag` and treat them with care.
+- **`precip_accum_in` dips within a water year on 130 days** (9 by more than 1 in), a gauge artifact. The values are published as served.
 - **`precip_accum_in` is cumulative**, not incremental (see above).
 - **Temperature & snow density not pulled** (declared only).
 - **Seed is active stations**; discontinued stations (even deeper history) are one flag away (`build_sites_seed.py --all`).
 - **% of normal is in-season only** (Nov–Jun); off-season it is a degenerate 0/0.
+- **The pipeline's day-of-year normal is not always NRCS's.** It takes the median of whatever 1991–2020 years a station has, so it also computes a "normal" for stations NRCS publishes no median for (short records). On 2026-12-08 that moved some basins by up to 16 points (statewide was 84% either way). Tracked in [#223](https://github.com/CUPIDS-Lab/co-water-data/issues/223).
 
 
 ---

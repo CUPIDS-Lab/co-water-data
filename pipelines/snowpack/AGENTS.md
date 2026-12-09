@@ -63,7 +63,8 @@ Both parsers are fixture-tested against **real** (trimmed) AWDB responses (`test
 
 - **No API key needed, no throttle observed** — simpler than the CDSS pipelines. Politeness rate-limit (`SNOWPACK_RATE_LIMIT`, default 0.3 s) + exponential back-off on transient 5xx/429 are kept as insurance for the full 199-station pull.
 - **Active-station seed.** `data/lookups/sites.csv` is **all 199 active CO SNOTEL + snow courses** (full-state coverage, not a sample). Discontinued stations (even deeper history) are one flag away: `scripts/build_sites_seed.py --all`.
-- **SNOTEL snow depth starts ~2003** (sensor added after the pillow); early absence is "sensor not installed," not "no snow."
+- **SNOTEL snow depth starts later than SWE** (sensor added after the pillow): between 1996 and 2025 by station, most in 2002–2005 (2026-12-09 build). Early absence is "sensor not installed," not "no snow."
+- **Snow-course `collectionDate` is sometimes blank or wrong** at the source; the parser trusts it, so some surveys are misdated or dropped ([#222](https://github.com/CUPIDS-Lab/co-water-data/issues/222); see `docs/data-dictionary.md`).
 - **`precip_accum_in` is water-year cumulative** (resets Oct 1) — difference it for daily/monthly precip; never sum it.
 - **Temperature & snow density declared, not pulled.** `air_temp_obs_f` carries the documented SNOTEL **extended-range temperature-sensor bias** (issue #11) — read the caveat in `concepts.yaml` before populating it.
 - **Single response shape per source** (no vintage bands yet); add `parsers/<source>_<vintage>.py` if AWDB's response shape changes.
