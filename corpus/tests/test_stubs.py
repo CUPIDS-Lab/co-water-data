@@ -9,7 +9,6 @@ from cejcorpus import (
     dictionary,
     extract,
     frame,
-    reliability,
     retrieve,
     storage,
 )
@@ -49,7 +48,6 @@ def test_gated_stubs_are_still_stubs_after_clearance(call, cleared_cfg):
 
 @pytest.mark.parametrize("call", [
     lambda: dictionary.curate_aliases(dictionary.SourceDictionary()),
-    lambda: reliability.krippendorff_alpha(None),
 ])
 def test_ungated_stubs_point_at_the_register(call):
     with pytest.raises(NotImplementedError, match=r"architecture\.md section 13"):

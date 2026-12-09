@@ -119,10 +119,10 @@ CREATE TABLE IF NOT EXISTS citations (
 CREATE TABLE IF NOT EXISTS coding (
     coding_id TEXT PRIMARY KEY,
     article_id TEXT NOT NULL REFERENCES articles(article_id),
-    source_id TEXT NOT NULL REFERENCES data_sources(source_id),
+    source_id TEXT REFERENCES data_sources(source_id),
     coder_id TEXT NOT NULL,
     citation_type TEXT CHECK (citation_type IN ('direct_link_data', 'embedded_viz', 'named_attribution', 'agency_mention_ambiguous', 'foia_records', 'secondary_citation')),
-    round TEXT NOT NULL,
+    round TEXT NOT NULL CHECK (round IN ('training', 'calibration', 'live', 'adjudication')),
     is_gold INTEGER CHECK (is_gold IN (0, 1)),
     codebook_version TEXT,
     notes TEXT,
