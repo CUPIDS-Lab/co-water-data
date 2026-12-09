@@ -19,7 +19,10 @@ Stdlib-only. Run: CDSS_API_KEY=… python scripts/build_reservoirs_seed.py
 import csv, json, os, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "co-environmental-data/reservoir (CUPIDS Lab; accounts@brianckeegan.com)"
+# Set CO_WATER_CONTACT (e.g. an email) to add a contact to the User-Agent.
+_contact = os.environ.get("CO_WATER_CONTACT", "").strip()
+UA = ("co-water-data/reservoir (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data"
+      + (f"; {_contact}" if _contact else "") + ")")
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "data" / "lookups" / "reservoirs.csv"
 CDSS = "https://dwr.state.co.us/Rest/GET/api/v2"

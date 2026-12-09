@@ -21,7 +21,7 @@ def load_rows(paths: Iterable[Path]) -> list[dict]:
         payload = json.loads(Path(p).read_text())
         if not isinstance(payload, dict) or "ResultList" not in payload:
             raise ValueError(f"{p}: not a CDSS response envelope (no ResultList)")
-        rows.extend(privacy.minimize_record(r) for r in payload["ResultList"])
+        rows.extend(privacy.minimize_records(payload["ResultList"]))
     return rows
 
 
@@ -51,7 +51,7 @@ def structure_frame(raw: pd.DataFrame, name_field: str) -> pd.DataFrame:
         "wdid": raw["wdid"].astype(str),
         "structure_name": blank_to_na(raw[name_field]),
         "structure_type": blank_to_na(raw["structureType"]),
-        "privacy_redacted": raw["structureType"].map(privacy.is_well).astype(bool),
+        "privacy_redacted": privacy.well_mask(raw["structureType"]).to_numpy(dtype=bool),
         "water_source": blank_to_na(raw["waterSource"]),
         "gnis_id": blank_to_na(raw["gnisId"]),
         "stream_mile": pd.to_numeric(raw["streamMile"], errors="coerce"),
@@ -60,8 +60,6 @@ def structure_frame(raw: pd.DataFrame, name_field: str) -> pd.DataFrame:
         "county": blank_to_na(raw["county"]),
         "latitude": pd.to_numeric(raw["latitude"], errors="coerce"),
         "longitude": pd.to_numeric(raw["longitude"], errors="coerce"),
-        "coord_precision_deg": raw["structureType"].map(
-            lambda t: privacy.COORD_PRECISION_DEG if privacy.is_well(t) else None).astype(float),
         "location_accuracy": blank_to_na(raw["locationAccuracy"]),
         "last_modified": raw["lastModified"].astype("string").astype(object),
     })

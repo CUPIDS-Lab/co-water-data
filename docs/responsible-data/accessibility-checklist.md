@@ -4,7 +4,7 @@
 
 Make this project usable by the widest possible range of people — including those using screen readers, those who cannot perceive color differences, and those who are not specialists in the subject. Accessibility is part of being legible to someone with none of the project's context, not a final polish, so apply these as you write and build rather than at the end. The guidance follows the Turing Way's communication recommendations.
 
-**Where this bites.** The Hub's public deliverable today is text (the catalog, the docs, the notebooks), so the document-structure and notebook checks apply **now**. The figure/color/table checks become load-bearing when the planned **Datasette + Quarto public site** and any charts are built — treat this list as the acceptance criteria for that site, tracked in `ROADMAP.md`.
+**Where this bites.** The Hub's public deliverable today is text (the catalog, the docs, the notebooks), so the document-structure and notebook checks apply **now**. The figure/color/table checks become load-bearing when the planned **Datasette + Quarto public site** and any charts are built — treat this list as the acceptance criteria for that site, tracked in [#89](https://github.com/CUPIDS-Lab/co-water-data/issues/89).
 
 ## Language & summary
 

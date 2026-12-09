@@ -1,60 +1,58 @@
 """Personal information in DWR water-rights records (issue #93).
 
-Implements the rule in ``docs/governance/GOVERNANCE.md`` → *Personal information
-in public agency records* (adopted in PR #112) for the two water-rights
-endpoints. In short:
+Applies ``docs/governance/GOVERNANCE.md`` → *Personal information in public agency
+records* through the shared helper :mod:`co_pipeline_core.personal_info` (#115).
+Water rights is a **mixed** dataset (ditches and reservoirs alongside wells), so:
 
 1. **Never fetch personal columns.** Each endpoint is called with ``fields=``
-   (``data/lookups/sources.yaml``). No contact, PLSS legal-location (``section``,
-   ``q10/q40/q160``), section-line footage, UTM, ``comments`` (free text that can
-   name people) or ``moreInformation`` field is requested. Anything else the API
-   returns anyway is dropped before the response is written.
-2. **Names of wells are dropped.** ``structureName`` (net amounts) and
-   ``waterRightName`` (transactions) are kept when ``structureType`` is not a
-   well (ditch, reservoir, pipeline, spring, ...) and replaced with null when it
-   is a well (any type containing "well": Well, Well Field, Well Group) or blank.
-   ``structureName`` is often the owner's surname for a well.
-3. **Well coordinates are generalized to 0.01°** (about 1.1 km × 0.85 km); the
-   processed structures table records ``coord_precision_deg = 0.01`` on those
-   rows.
+   (``data/lookups/sources.yaml``), checked by ``personal_info.check_fields(...,
+   mixed=True)``. The lists also leave out ``comments`` (free text that can name
+   people), ``permit``, the PLSS legal location, section-line footage, UTM and
+   ``moreInformation``: the published tables don't need them.
+2. **Well rows lose their name.** ``structureName`` / ``waterRightName`` (the
+   helper's ``WELL_ROW_DROP`` columns) are blanked when ``structureType`` is a well
+   or blank (``personal_info.is_well_type``) and kept for ditches, reservoirs,
+   pipelines, springs and other non-well structures.
+3. **Well coordinates are generalized to 0.01°** (``personal_info.DECIMALS``); the
+   processed structures table carries ``coord_precision_deg``.
 
-A water-rights endpoint can select columns but not rows, so rules 2–3 run in
-``fetch`` on each page **before** it is written to ``data/original/``, and no
-HTTP cache is kept on disk, so a well's name never persists (GOVERNANCE rule 1,
-"the fetch step drops them before it writes the raw file"). The parsers apply the
-same function again; it is idempotent.
-
-When the shared ``co_pipeline_core`` helper for this rule (#115) lands, this
-module should delegate to it.
+The API selects columns but not rows, so rules 2–3 run on every page in ``fetch``
+**before** it is written to ``data/original/`` (GOVERNANCE rule 1: "the fetch step
+drops them before it writes the raw file"), and no HTTP cache is kept on disk. The
+helper works on DataFrames; the raw page is JSON, so :func:`minimize_payload`
+applies the helper's definitions record by record (keeping the JSON types intact).
+The parsers re-apply it; it is idempotent.
 """
 from __future__ import annotations
 
 from collections.abc import Iterable
 
-#: Decimal places kept on a well's latitude/longitude (GOVERNANCE rule 3).
-COORD_DECIMALS = 2
-COORD_PRECISION_DEG = 0.01
+import pandas as pd
+from co_pipeline_core import personal_info
 
-NAME_FIELDS = ("structureName", "waterRightName")
+COORD_DECIMALS = personal_info.DECIMALS
+COORD_PRECISION_DEG = personal_info.PRECISION_DEG
+_GENERALIZE = tuple(personal_info.GENERALIZE)
 
-#: Columns GOVERNANCE rule 2 drops (lower-cased DWR spellings) that could appear
-#: on a water-rights endpoint or any DWR endpoint, plus water rights' ``comments``.
-DROPPED_COLUMNS: frozenset[str] = frozenset({
-    "parcelname", "parcelid", "utmx", "utmy", "coordsns", "coordsnsdir", "coordsew",
-    "coordsewdir", "coordinatesns", "coordinatesnsdir", "coordinatesew",
-    "coordinatesewdir", "section", "q160", "q40", "q10", "wellname", "contact",
-    "associatedcontacts", "primaryname", "primarycontact", "applicantname",
-    "inspector", "assignedto", "claimant", "measmadeby", "comments",
-})
-#: Column-name prefixes that are always dropped (every contact*/physical* column).
-DROPPED_PREFIXES: tuple[str, ...] = ("contact", "physical")
+
+def _well_row_column(name: str) -> bool:
+    """A column the rule keeps on a mixed dataset but blanks on well rows."""
+    return (personal_info.is_personal(name)
+            and not personal_info.is_personal(name, mixed=True))
+
+
+def check_fields(fields: Iterable[str]) -> list[str]:
+    """Raise if a fetch list or schema names a column the rule drops (mixed dataset)."""
+    return personal_info.check_fields(list(fields), mixed=True)
+
+
+def well_mask(structure_types: Iterable) -> pd.Series:
+    """Boolean Series: True where the structure type is a well or blank."""
+    return personal_info.is_well_type(pd.Series(list(structure_types), dtype="object"))
 
 
 def is_well(structure_type) -> bool:
-    """True for a well-type structure, or a blank/unknown type (fails safe)."""
-    if not isinstance(structure_type, str) or not structure_type.strip():
-        return True
-    return "well" in structure_type.lower()
+    return bool(well_mask([structure_type]).iloc[0])
 
 
 def name_is_public(structure_type) -> bool:
@@ -62,43 +60,33 @@ def name_is_public(structure_type) -> bool:
     return not is_well(structure_type)
 
 
-def dropped(fields: Iterable[str]) -> list[str]:
-    """The given column names that GOVERNANCE rule 2 drops (should be empty)."""
-    out = []
-    for f in fields:
-        k = f.lower().replace("_", "")
-        if k in DROPPED_COLUMNS or k.startswith(DROPPED_PREFIXES):
-            out.append(f)
+def _minimize(row: dict, well: bool, allowed: set | None) -> dict:
+    out = {k: v for k, v in row.items()
+           if not personal_info.is_personal(k, mixed=True)
+           and (allowed is None or k in allowed)}
+    if well:
+        for k in out:
+            if _well_row_column(k):
+                out[k] = None
+        for k in _GENERALIZE:
+            if isinstance(out.get(k), (int, float)):
+                out[k] = round(float(out[k]), COORD_DECIMALS)
     return out
 
 
-def _round(value):
-    return round(float(value), COORD_DECIMALS) if isinstance(value, (int, float)) else value
+def minimize_records(rows: list[dict], allowed_fields: Iterable[str] | None = None) -> list[dict]:
+    """Apply the rule to a list of API records (one vectorized well test per call)."""
+    allowed = set(allowed_fields) if allowed_fields else None
+    wells = well_mask(r.get("structureType") for r in rows).tolist() if rows else []
+    return [_minimize(r, w, allowed) for r, w in zip(rows, wells)]
 
 
 def minimize_record(row: dict, allowed_fields: Iterable[str] | None = None) -> dict:
-    """Return a copy of one API record with the rule applied.
-
-    ``allowed_fields`` (the requested ``fields=`` list) drops anything else the API
-    returned; dropped columns go regardless. Idempotent.
-    """
-    allowed = set(allowed_fields) if allowed_fields else None
-    banned = set(dropped(row))
-    out = {k: v for k, v in row.items()
-           if k not in banned and (allowed is None or k in allowed)}
-    if is_well(out.get("structureType")):
-        for f in NAME_FIELDS:
-            if f in out:
-                out[f] = None
-        for f in ("latitude", "longitude"):
-            if out.get(f) is not None:
-                out[f] = _round(out[f])
-    return out
+    return minimize_records([row], allowed_fields)[0]
 
 
 def minimize_payload(payload: dict, allowed_fields: Iterable[str] | None = None) -> dict:
-    """Apply :func:`minimize_record` to every row of a CDSS response envelope."""
-    allowed = list(allowed_fields) if allowed_fields else None
+    """Apply the rule to every row of a CDSS response envelope."""
     out = dict(payload)
-    out["ResultList"] = [minimize_record(r, allowed) for r in payload.get("ResultList", [])]
+    out["ResultList"] = minimize_records(payload.get("ResultList", []), allowed_fields)
     return out

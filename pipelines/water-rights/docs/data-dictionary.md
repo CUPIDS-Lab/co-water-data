@@ -101,9 +101,9 @@ The 1904 right is junior to every right adjudicated by March 13, 1907, including
 Applies [GOVERNANCE.md → Personal information in public agency records](../../../docs/governance/GOVERNANCE.md#personal-information-in-public-agency-records):
 
 - **Fetched columns** are an explicit `fields=` list (`data/lookups/sources.yaml`). Not requested: `comments` (free text that can name people), `permit`, the PLSS legal location (`section`, `q10/q40/q160`, `township`, `range`, `pm`), section-line footage, UTM, and `moreInformation`.
-- **Well names are dropped**: `structureName` / `waterRightName` is null when `structureType` contains "well" (Well, Well Field, Well Group) or is blank. Names of every other type (ditches, reservoirs, pipelines, springs, ...) are kept.
+- **Well names are dropped**: `structureName` / `waterRightName` is null when `structureType` is a well (Well, Well Field, Well Group: any type containing "well") or is blank. Names of every other type (ditches, reservoirs, pipelines, springs, ...) are kept.
 - **Well coordinates are rounded to 0.01°** (`coord_precision_deg = 0.01`).
-- The API selects columns but not rows, so the name and coordinate rules run in the fetch step **before** a page is written to `data/original/`, and no HTTP cache is kept on disk. `tests/test_privacy.py` enforces the rule offline. The audit reports the number of 0.01° cells holding exactly one well.
+- The API selects columns but not rows, so the name and coordinate rules run in the fetch step **before** a page is written to `data/original/`, and no HTTP cache is kept on disk. The definitions are the shared `co_pipeline_core.personal_info` helper (#115); `tests/test_personal_info.py` enforces the rule offline. The audit reports the number of 0.01° cells holding exactly one well.
 
 ## `provenance.csv`
 

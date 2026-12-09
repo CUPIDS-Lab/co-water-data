@@ -16,7 +16,7 @@ A data-liberation pipeline for the **Colorado DWR water-rights tabulation**: the
 
 ```bash
 uv sync --extra dev
-uv run pytest -q                 # 29 tests, offline
+uv run pytest -q                 # 28 tests, offline
 uv run python -m water_rights.pipeline --mode demo --fresh                       # offline smoke test
 uv run python -m water_rights.pipeline --mode live --fresh --water-districts 6   # 2 calls, ~7,700 rows
 uv run python -m water_rights.pipeline --mode live --fresh                       # statewide, ~20 calls, ~485,000 rows
@@ -29,7 +29,7 @@ uv run python -m water_rights.pipeline --mode live --fresh                      
 | `src/water_rights/config.py` | Paths, generic User-Agent, rate/retry settings, optional CDSS key, `get_sources()`. |
 | `src/water_rights/sources.py` | `Artifact` (one endpoint × partition; pages on disk as `<partition>_pNNN.json`), `partitions()`, the two `Source` classes, URL builder (`fields=`, never a key). |
 | `src/water_rights/fetch.py` | Plain `requests` session (no disk cache) with the `Token` header for `dwr.state.co.us` only; page walk; 404 = zero records; 403 = daily limit, stop; minimize each page before writing; manifest `{path: {sha256, url}}`. |
-| `src/water_rights/privacy.py` | The personal-information rule: drop list, `is_well`, `minimize_record` / `minimize_payload`. |
+| `src/water_rights/privacy.py` | The personal-information rule over `co_pipeline_core.personal_info` (#115): `check_fields` (mixed dataset), `well_mask`, and `minimize_records` / `minimize_payload` for raw JSON pages. |
 | `src/water_rights/parsers/` | `dwr_netamount`, `dwr_transaction` → fact frame + per-row structure attributes. Dates kept as `YYYY-MM-DD` strings (`0001-01-01` → null). |
 | `src/water_rights/schema.py` | Column contracts, pandera schemas, `UNITS` (C → cfs, A → af), `DECREED_USES`; `validate_structures` also rejects a named or full-precision well. |
 | `src/water_rights/priority.py` | Admin-number arithmetic and `check()` against DWR's value. |
@@ -44,14 +44,14 @@ uv run python -m water_rights.pipeline --mode live --fresh                      
 
 - **Primary keys are DWR's record ids** (`waterRightNetAmtNum`, `WaterRightNum`), unique on every row checked. The natural priority key `(wdid, admin_number, order_number)` repeats in net amounts when a right has a cfs row and an AF row; with `unit` it is unique. Transactions join net amounts on the three-column key.
 - **Units are explicit.** Net amounts: one `unit` column (`cfs` | `af`) for the four amount columns. Transactions: `rate_cfs` and `volume_af` side by side, because one decree can set both.
-- **Personal information (#93).** Only the `fields=` list is requested (no `comments`, `permit`, PLSS, UTM, section-line footage, `moreInformation`). The API selects columns, not rows, so well names (`structureType` containing "well", or blank) and well coordinates (rounded to 0.01°) are removed **in `fetch` before the page is written**, and the session keeps no HTTP cache, so an unredacted well name never persists. The parsers re-apply the rule (idempotent) and `schema.validate_structures` refuses a well with a name or a finer coordinate. `tests/test_privacy.py` is GOVERNANCE rule 6. When the shared core helper (#115) lands, `privacy.py` should delegate to it.
+- **Personal information (#93).** Only the `fields=` list is requested (no `comments`, `permit`, PLSS, UTM, section-line footage, `moreInformation`). The API selects columns, not rows, so well names (`structureType` containing "well", or blank) and well coordinates (rounded to 0.01°) are removed **in `fetch` before the page is written**, and the session keeps no HTTP cache, so an unredacted well name never persists. The parsers re-apply the rule (idempotent) and `schema.validate_structures` refuses a well with a name or a finer coordinate. Definitions come from the shared `co_pipeline_core.personal_info` helper (#115): `check_fields(..., mixed=True)` on each fetch list (also called by `Source.fields()`), `is_well_type`, `generalize_coords` in `clean` (adds `coord_precision_deg`), `over_precise_rows` in the schema check and `single_well_cells` in the audit. `tests/test_personal_info.py` is GOVERNANCE rule 6, stamped from `pipelines/_core/templates/`.
 - **A 403 stops the run.** It means the daily allowance is spent and won't clear until reset; retrying burns calls. Fetched pages are kept; `--no-fresh` resumes.
 - **Dates as strings.** Decreed dates reach back to the 1850s and DWR uses `0001-01-01` for "none"; keeping `YYYY-MM-DD` text avoids pandas' 1677 bound and silent coercion.
 - **Errors durable, not fatal** — except the daily limit. A failed partition goes to `data/audit/fetch_errors.json` and the run exits 4 after writing outputs, so the monthly refresh shows red on an incomplete snapshot.
 
 ## Test coverage
 
-29 offline tests: parsers on trimmed real responses (`tests/fixtures/`, retrieved 2026-12-09: Anderson Ditch WDID 0600501 and the Research Park well WDID 0603342, Boulder Creek); admin-number worked examples; the privacy rule (fetch lists, processed schemas, well name/coordinates, idempotence); paging, 404, 403 and the `Token` header with a fake session; URL contract; an end-to-end demo run in a temp tree; the State disclaimer (#92).
+28 offline tests: parsers on trimmed real responses (`tests/fixtures/`, retrieved 2026-12-09: Anderson Ditch WDID 0600501 and the Research Park well WDID 0603342, Boulder Creek); admin-number worked examples; the personal-information rule (fetch lists, processed schemas, published well coordinates, minimization at collection, idempotence); paging, 404, 403 and the `Token` header with a fake session; URL contract; an end-to-end demo run in a temp tree; the State disclaimer (#92).
 
 ## Known limitations
 

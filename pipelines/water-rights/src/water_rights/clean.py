@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+from co_pipeline_core import personal_info
 
 from water_rights import config, provenance, schema
 from water_rights.sources import Artifact
@@ -71,12 +72,9 @@ def build_structures(parts: list[pd.DataFrame]) -> pd.DataFrame:
             .sort_values(["wdid", "_rank", "last_modified"], ascending=[True, True, False],
                          na_position="last")
             .drop_duplicates("wdid", keep="first"))
-    df.loc[df["privacy_redacted"], "structure_name"] = pd.NA
-    from water_rights.privacy import COORD_DECIMALS
-    for c in ("latitude", "longitude"):
-        df.loc[df["privacy_redacted"], c] = df.loc[df["privacy_redacted"], c].round(COORD_DECIMALS)
-    from water_rights.privacy import COORD_PRECISION_DEG
-    df.loc[df["privacy_redacted"], "coord_precision_deg"] = COORD_PRECISION_DEG
+    red = df["privacy_redacted"].astype(bool)
+    df.loc[red, "structure_name"] = pd.NA
+    df = personal_info.generalize_coords(df, exempt=~red)   # adds coord_precision_deg
     df["privacy_redacted"] = df["privacy_redacted"].astype("boolean")
     return df[schema.STRUCTURE_COLUMNS].sort_values("wdid").reset_index(drop=True)
 

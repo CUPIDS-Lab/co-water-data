@@ -63,7 +63,10 @@ in public agency records). Request columns explicitly (`fields=` on DWR REST, `$
 Socrata) so owner and contact columns never reach `data/original/`; keep `structureName` only
 for non-well structures; round well coordinates to 0.01° and publish `coord_precision_deg`;
 and add the offline test that rule 6 there describes. Never put an unredacted raw file under
-`pipelines/<name>/data/`.
+`pipelines/<name>/data/`. Use `co_pipeline_core.personal_info` (#115) rather than writing your
+own: wrap each fetch column list in `personal_info.check_fields(...)`, call
+`generalize_coords(df, exempt=...)` in `clean`, report `single_well_cells(df)` in the audit, and
+copy `pipelines/_core/templates/test_personal_info.py` into `tests/`, filling in its marked lines.
 
 ## 4. Register the pipeline across the repo docs
 
@@ -72,10 +75,10 @@ Update each of these (grep the count phrases afterward to confirm none are stale
 
 - [ ] `README.md` — add the `## Pipelines` bullet; bump the pipeline count.
 - [ ] `AGENTS.md` — add to the "N are built" list (Where things are + How we work).
-- [ ] `ROADMAP.md` — the epic tracking-table row + the epic blockquote sub-issue clause.
+- [ ] **Issues, not a roadmap file** — the PR closes the pipeline's issue (`Closes #NN`), which is a sub-issue of its epic (#7 water, #104 DWR); file each follow-up (first Dataverse publish, crosswalks, cross-checks) as its own issue with a label and milestone. Plans live in issues (`AGENTS.md` §Where plans live), so there is no roadmap file to update.
 - [ ] `CHANGELOG.md` — a `### Added` entry.
-- [ ] `data-management-plan.md` — the "(N present)" liberated-datasets bullet.
-- [ ] `data-card.md` — add it to the Datasets list + Composition.
+- [ ] `docs/responsible-data/data-management-plan.md` — the "(N present)" liberated-datasets bullet.
+- [ ] `docs/responsible-data/data-card.md` — add it to the Datasets list + Composition.
 - [ ] `.github/wiki-seeds/Home.md` — the built-pipelines sentence.
 
 (Acceptance for the whole set: `grep -rIn "N are built\|N present"` shows the new
@@ -84,8 +87,9 @@ count everywhere, and the new pipeline is named in each file.)
 ## 5. One PR → CI green → merge → verify
 
 ```bash
-git add pipelines/<name> README.md AGENTS.md ROADMAP.md CHANGELOG.md \
-        data-management-plan.md data-card.md .github/wiki-seeds/Home.md
+git add pipelines/<name> README.md AGENTS.md CHANGELOG.md \
+        docs/responsible-data/data-management-plan.md docs/responsible-data/data-card.md \
+        .github/wiki-seeds/Home.md
 git commit -m "Add <name> pipeline (#NN)"   # body ends with: Closes #NN
 git push -u origin data/<name>-pipeline
 gh pr create --base main --title "Add <name> pipeline (#NN)" --body "...Closes #NN"

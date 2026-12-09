@@ -11,6 +11,7 @@ Point-in-time, dated project records — what was checked or decided at a given 
 ## Conventions
 
 - **Filename:** `YYYY-MM-DD-<kebab-slug>.md` — the date the record was produced.
+- **Tracking footer:** a record is not edited to track progress. Its open findings are filed as issues (plans live in issues, not Markdown; `AGENTS.md` §Where plans live), and a dated `## Tracking` footer links the issue that tracks or resolved each one.
 - **Front-matter:** every file opens with the YAML block below; `doc_type` must match its subdirectory, and `related:` paths are repo-root-relative.
 
 ```yaml

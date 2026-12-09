@@ -76,7 +76,10 @@ class Source:
         return config.load_sources_config()[self.name]
 
     def fields(self) -> list[str]:
-        return list(self._cfg()["fields"])
+        """The ``fields=`` list, checked against the personal-information rule."""
+        from water_rights import privacy
+
+        return privacy.check_fields(self._cfg()["fields"])
 
     def url(self, key: str, value: int) -> str:
         common = config.load_sources_config()["common"]

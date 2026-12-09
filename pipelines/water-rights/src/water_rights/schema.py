@@ -24,6 +24,7 @@ this contract.
 from __future__ import annotations
 
 import pandas as pd
+from co_pipeline_core import personal_info
 
 try:  # pandera is an install-time dep; keep import survivable for `py_compile`
     import pandera.pandas as pa
@@ -154,8 +155,7 @@ def validate_structures(df: pd.DataFrame) -> pd.DataFrame:
     leaked = red & df["structure_name"].notna()
     if leaked.any():
         raise ValueError(f"structures: {int(leaked.sum())} redacted row(s) still carry a name")
-    for c in ("latitude", "longitude"):
-        v = df.loc[red, c].dropna()
-        if len(v) and not (v.round(2) == v).all():
-            raise ValueError(f"structures: a redacted row has {c} finer than 0.01°")
+    if len(personal_info.over_precise_rows(df, exempt=~red)):
+        raise ValueError("structures: a redacted (well) row has a coordinate finer than 0.01°")
+    personal_info.check_fields(df.columns, mixed=True)
     return df

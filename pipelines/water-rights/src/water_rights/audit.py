@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 from co_pipeline_core import audit as _coreaudit
+from co_pipeline_core import personal_info
 
 from water_rights import config, priority, privacy
 
@@ -91,9 +92,7 @@ def audit_processed() -> str:
                f"**{len(tk - nk):,}**")]
 
     red = st["privacy_redacted"].astype(str).str.lower() == "true"
-    cells = st[red].dropna(subset=["latitude", "longitude"]).groupby(
-        ["latitude", "longitude"]).size()
-    single_cells = int((cells == 1).sum())
+    single_cells = personal_info.single_well_cells(st[red], id_column="wdid")
     leaked = int((red & st["structure_name"].notna()).sum())
     off = int((st["latitude"].notna() & ~st["latitude"].between(*CO_LAT)).sum()
               + (st["longitude"].notna() & ~st["longitude"].between(*CO_LON)).sum())
