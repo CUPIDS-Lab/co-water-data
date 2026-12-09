@@ -29,6 +29,8 @@ def test_check_fields_rejects_dropped_columns_in_any_spelling():
     assert pi.check_fields(["damId", "physicalStatus"]) == ["damId", "physicalStatus"]
     with pytest.raises(pi.PersonalInfoError):
         pi.check_fields(["receipt", "title"])
+    with pytest.raises(pi.PersonalInfoError):
+        pi.check_fields(["plan_id", "plan_name"], socrata=True, mixed=True)
     # Socrata mirrors: generic words checked only when asked
     assert pi.check_fields(["receipt", "address", "location"])
     with pytest.raises(pi.PersonalInfoError):

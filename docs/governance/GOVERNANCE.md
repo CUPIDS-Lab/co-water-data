@@ -46,6 +46,7 @@ DWR records are public, and anyone can look up a single well permit to see who o
 | Dam safety | `primaryName`, `primaryContact`, `applicantName` (owners) | Drop |
 | Dam safety | `inspector`, `assignedTo` (State staff) | Drop |
 | Dam safety, livestock water tanks and erosion-control dams (`damsafetydaminfolswtecd`) | `title` (the application's title, usually the applicant's name, such as a surname or a full name) | Drop |
+| Substitute water supply plans (Socrata `izbn-diak`) | `plan_name` (the applicant's title for the plan, sometimes a person's full name) | Drop |
 | Final permits | `claimant` | Drop |
 | Discharge measurements | `measMadeBy` (staff initials) | Drop |
 | Any DWR dataset | any other column holding a person's name, street address, phone, email or parcel | Drop, and add it to this table in the same PR |
