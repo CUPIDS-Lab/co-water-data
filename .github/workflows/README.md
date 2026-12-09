@@ -86,8 +86,15 @@ creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
 - Cron is **UTC**. GitHub disables scheduled workflows after ~60 days of repo
   inactivity — fine while the project is active, worth knowing during quiet spells.
 - `monthly-data-refresh.yml` requests only `contents: read` because outputs go to
-  artifacts / Dataverse, not git. If you later choose to commit deliverables or
-  open a data-review PR, bump it to `contents: write` (+ `pull-requests: write`).
+  artifacts / Dataverse, not git. The one exception is **dated snapshots** (#78):
+  a pipeline that writes `data/processed/snapshots/*.csv` (today, snowpack's basin
+  % of normal) uploads them as a `snapshots-<pipeline>` artifact, and the
+  `persist-snapshots` job (the only job with `contents: write`) commits files new to
+  the repo via [`persist-snapshots.sh`](../scripts/persist-snapshots.sh). It never
+  overwrites a committed snapshot and fails if a refresh produced a different copy
+  of one. It runs on live runs of `main` only. If you later choose to commit
+  deliverables or open a data-review PR, bump the refresh job to `contents: write`
+  (+ `pull-requests: write`).
 
 ## Project board sync
 
