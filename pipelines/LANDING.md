@@ -63,7 +63,10 @@ in public agency records). Request columns explicitly (`fields=` on DWR REST, `$
 Socrata) so owner and contact columns never reach `data/original/`; keep `structureName` only
 for non-well structures; round well coordinates to 0.01° and publish `coord_precision_deg`;
 and add the offline test that rule 6 there describes. Never put an unredacted raw file under
-`pipelines/<name>/data/`.
+`pipelines/<name>/data/`. Use `co_pipeline_core.personal_info` (#115) rather than writing your
+own: wrap each fetch column list in `personal_info.check_fields(...)`, call
+`generalize_coords(df, exempt=...)` in `clean`, report `single_well_cells(df)` in the audit, and
+copy `pipelines/_core/templates/test_personal_info.py` into `tests/`, filling in its marked lines.
 
 ## 4. Register the pipeline across the repo docs
 

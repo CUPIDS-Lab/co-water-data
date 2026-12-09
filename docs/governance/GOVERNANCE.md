@@ -69,7 +69,7 @@ What stays: permit and receipt numbers, WDIDs, case numbers, administrative unit
 
 **5. Keep personal data out of metadata too.** The attribution metadata of the Socrata dataset `hfwh-wsgi` links to a State staff member's personal social-media profile. Don't copy that URL into the source catalog, a data dictionary, a Dataverse `dataset.json`, or anything else we publish. Attribute a State dataset to the agency and the dataset's own data.colorado.gov page, never to a person's link.
 
-**6. Prove it in tests.** Each DWR pipeline has an offline test that fails if its fetch column list or its processed schema contains a column that rule 2 drops, and, where it publishes wells, if any well outside the monitoring-network exception has a coordinate with more than two decimal places.
+**6. Prove it in tests.** Each DWR pipeline has an offline test that fails if its fetch column list or its processed schema contains a column that rule 2 drops, and, where it publishes wells, if any well outside the monitoring-network exception has a coordinate with more than two decimal places. The shared helper `co_pipeline_core.personal_info` (`pipelines/_core/`, #115) implements rules 2 and 3 and the single-well-cell count; its own test parses the rule-2 table above, so a change to the table must change the helper in the same PR.
 
 ## Disposal and breach response *(draft, pending PI sign-off)*
 
