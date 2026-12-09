@@ -14,7 +14,9 @@ Stages
               rebuild yields a superset of last month plus new rows, and self-heals
               upstream revisions/backfills a pure append would miss.
 4. audit      ``audit.audit_processed`` + ``coverage_report`` + ``variables_report``
-              + ``basin_percent_normal`` (the signature snowpack product) +
+              + ``basin_percent_normal`` (the signature snowpack product; on a
+              live run ``medians.fetch`` first gets NRCS's published medians in
+              one AWDB request, issue #223) +
               ``reconcile_cross_source`` (SNOTEL↔snow-course co-location);
               ``reconcile_basin_pct_normal`` is the optional accuracy gate vs. the
               NRCS basin report. On a full live run, ``snapshots.write_snapshot``
@@ -30,15 +32,22 @@ mismatch · 3 retrieval produced no raw files (empty/failed live pull).
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
+import json
 import shutil
 from pathlib import Path
 
-from snowpack import audit, clean, config, fetch, snapshots
+import pandas as pd
+
+from snowpack import audit, clean, config, fetch, medians, snapshots
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
 EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
 
 DEMO_SITE = "680:CO:SNTL"  # Park Cone SNOTEL — the demo station (must exist in sites.csv)
+# Last day of the SNOTEL fixture: the demo's as-of date. The median fixture is the
+# real AWDB median response for the 7 days up to it.
+DEMO_AS_OF = "2020-02-04"
 
 
 def _seed_demo() -> None:
@@ -50,6 +59,9 @@ def _seed_demo() -> None:
     art = next(a for a in registry["nrcs_snotel"].discover(sites={DEMO_SITE}))
     art.local_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(fx, art.local_path)
+    med = medians.raw_path(DEMO_AS_OF)              # fixture-backed NRCS medians
+    med.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(config.PROJECT_DIR / "tests" / "fixtures" / "nrcs_median_sample.json", med)
 
 
 def _raw_files() -> list[Path]:
@@ -97,17 +109,53 @@ def publish(summary: str) -> Path:
 def snapshot(*, run_id: str, log=print) -> list:
     """Write today's dated, append-only basin % of normal snapshot (issue #78). An
     existing snapshot for today is left untouched: the first full run of a day is the
-    record for that day."""
+    record for that day. Without NRCS medians (#223) no snapshot is written."""
     try:
         paths = snapshots.write_snapshot(run_id=run_id)
     except snapshots.SnapshotExistsError as err:
         log(f"      snapshot: skipped — {err}")
+        return []
+    except medians.MediansUnavailable as err:
+        log(f"✗ snapshot: skipped — {err}")
         return []
     if paths:
         log(f"      snapshot: wrote {', '.join(p.name for p in paths)} (run_id={run_id})")
     else:
         log("      snapshot: skipped — no SNOTEL SWE in the processed data")
     return paths
+
+
+def _log_fetch_error(url: str, err: Exception) -> None:
+    """Append a failed median fetch to ``data/audit/fetch_errors.json``."""
+    path = config.AUDIT / "fetch_errors.json"
+    errors = json.loads(path.read_text()) if path.exists() else []
+    errors.append({"source": medians.SOURCE, "url": url,
+                   "error": f"{type(err).__name__}: {err}",
+                   "at": _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(errors, indent=2))
+
+
+def fetch_medians(data: pd.DataFrame, *, log=print) -> None:
+    """Live runs: fetch NRCS's published medians for every SNOTEL station in
+    ``data`` in ONE AWDB request, for the 7 days up to the latest SNOTEL SWE date
+    (the as-of date basin % of normal uses). A failure is logged, not fatal: basin
+    % of normal and the snapshot are then skipped."""
+    sw = data[(data["source"] == "nrcs_snotel") & (data["variable"] == "swe_in")]
+    if sw.empty:
+        return
+    target = pd.to_datetime(sw["datetime"]).max().normalize()
+    triplets = sorted(sw["site_id"].dropna().unique())
+    try:
+        path = medians.fetch(target, triplets)
+    except Exception as err:  # noqa: BLE001 — durable, not fatal
+        _log_fetch_error(medians.artifact(target, triplets).url, err)
+        log(f"✗ NRCS medians: fetch failed ({type(err).__name__}: {err}); "
+            "basin % of normal and the snapshot will be skipped")
+        return
+    n = medians.parse(path)["site_id"].nunique() if path else 0
+    log(f"      NRCS medians: 1 request, {len(triplets)} stations, as of {target:%Y-%m-%d} "
+        f"→ {n} with a median")
 
 
 def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = None,
@@ -147,12 +195,25 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     summary = audit.audit_processed()
     audit.coverage_report()
     audit.variables_report()
-    bpn = audit.basin_percent_normal()
-    if len(bpn):
+    if mode == "live":
+        fetch_medians(data, log=log)
+    try:
+        bpn = audit.basin_percent_normal()
+    except medians.MediansUnavailable as err:
+        log(f"✗ basin % of normal: skipped — {err}")
+        bpn = None
+    if bpn is not None and len(bpn):
         sw = bpn[bpn["basin"] == "STATEWIDE"]
         if len(sw) and sw.iloc[0]["pct_of_normal"] is not None:
-            log(f"      statewide SWE: {sw.iloc[0]['pct_of_normal']:.0f}% of normal "
+            log(f"      statewide SWE: {sw.iloc[0]['pct_of_normal']:.0f}% of NRCS median "
                 f"({int(sw.iloc[0]['stations'])} stations)")
+        excluded = bpn.attrs.get("excluded")
+        if excluded is not None:
+            if len(excluded):
+                log(f"      left out of basin sums: {len(excluded)} station(s): "
+                    + "; ".join(f"{r.site_name} ({r.site_id}): {r.reason}"
+                                for r in excluded.itertuples()))
+            summary += "\n\n## Basin % of normal\n\n" + audit.excluded_markdown(excluded) + "\n"
     xs = audit.reconcile_cross_source()
     if len(xs):
         worst = xs.sort_values("agree_rate").iloc[0]
@@ -163,7 +224,10 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     else:
         log("      snapshot: not taken (demo or partial run; see --snapshot)")
     rc = EX_OK
-    if reconcile_expected:
+    if reconcile_expected and bpn is None:
+        log("✗ reconcile: skipped — no basin % of normal (NRCS medians unavailable)")
+        rc = EX_RECONCILE
+    elif reconcile_expected:
         res = audit.reconcile_basin_pct_normal(reconcile_expected)
         bad = res[~res["match"]]
         if len(bad):

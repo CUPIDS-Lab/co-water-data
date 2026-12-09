@@ -63,23 +63,27 @@ ORDER BY site_name, wy;
 
 ## 4. ⭐ Basin SWE as percent of normal (the headline metric)
 
-Reproduces `audit.basin_percent_normal` for one date: `100 × Σ current SWE / Σ day-of-year-median SWE`, by basin. Join the station→basin lookup first.
+`audit.basin_percent_normal` computes `100 × Σ current SWE / Σ NRCS median SWE`, by basin. The medians are NRCS's published 1991–2020 medians, which are **not in `snowpack.csv`**: the pipeline fetches them from AWDB in one request per refresh (`snowpack.medians`, issue #223), and the dated station snapshots carry them (`normal_swe_in`). Join the station→basin lookup first.
 
-**pandas**
+**pandas, with NRCS's medians** (as the pipeline does it)
 ```python
+from snowpack import medians
+
 sites = pd.read_csv("data/lookups/sites.csv")[["site_id", "basin"]]
 s = df[(df.source == "nrcs_snotel") & (df.variable == "swe_in")].merge(sites, on="site_id")
-s["md"] = s.datetime.dt.strftime("%m-%d")
 
 target = pd.Timestamp("2024-04-01")
-current = (s[s.datetime == target].groupby(["basin", "site_id"])["value"].last())
-normal = (s[(s.md == "04-01") & s.datetime.dt.year.between(1991, 2020)]
-          .groupby(["basin", "site_id"])["value"].median())
-pair = pd.concat({"cur": current, "norm": normal}, axis=1).dropna()
-pct = pair.groupby("basin").apply(lambda g: 100 * g.cur.sum() / g.norm.sum())
+cur = s[s.datetime == target][["basin", "site_id", "value"]]
+medians.fetch(target, cur.site_id.unique())          # one AWDB request, cached
+norm = medians.load(target).rename(columns={"date": "datetime"})
+pair = cur.assign(datetime=target).merge(norm, on=["site_id", "datetime"])  # no median → left out
+pct = pair.groupby("basin").apply(lambda g: 100 * g.value.sum() / g.median_swe_in.sum())
 print(pct.round(0))
 ```
-**DuckDB**
+**DuckDB, recomputing the median from the record** — an approximation only. It
+gives a "normal" to stations NRCS publishes no median for (short records), which
+moved some basins by up to 16 points on 2026-12-08 (#223). Use it to explore, not to
+quote.
 ```sql
 WITH s AS (
   SELECT d.site_id, d.datetime, d.value, k.basin

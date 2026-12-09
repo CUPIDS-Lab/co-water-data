@@ -33,8 +33,13 @@ not a sample. Regenerate or expand it (to discontinued stations, for even deeper
 history) with [`scripts/build_sites_seed.py`](scripts/build_sites_seed.py).
 
 The headline product is **basin SWE as a percent of normal** — the number every
-Colorado runoff and drought story leads with — computed from the liberated record
-in [`audit.basin_percent_normal`](src/snowpack/audit.py).
+Colorado runoff and drought story leads with — computed in
+[`audit.basin_percent_normal`](src/snowpack/audit.py) from the liberated SNOTEL
+record and **NRCS's own published 1991–2020 medians**, which
+[`medians.py`](src/snowpack/medians.py) fetches from AWDB in one request per refresh
+(issue [#223](https://github.com/CUPIDS-Lab/co-water-data/issues/223)). Stations
+NRCS publishes no median for are left out of the basin sums and listed in the run
+summary.
 
 ### ⚠️ The caveats to read first
 
@@ -130,11 +135,16 @@ was on the day a story ran. Each full live refresh therefore also writes a dated
 **append-only** snapshot pair to `data/processed/snapshots/`:
 
 - `basin_pct_normal_<YYYY-MM-DD>.csv`: one row per basin plus `STATEWIDE`;
-- `station_swe_<YYYY-MM-DD>.csv`: one row per SNOTEL station (current SWE, its
-  day-of-year median, the percent).
+- `station_swe_<YYYY-MM-DD>.csv`: one row per SNOTEL station (current SWE, NRCS's
+  median for that date, the percent; the median is empty for a station NRCS gives
+  no median for).
 
 Every row carries `snapshot_date`, `as_of_date`, `normals_period` (`1991-2020`),
-`normal_basis` and `run_id`. A snapshot is never overwritten: the first full run of
+`normal_basis` and `run_id`. **The median changed method (#223):** snapshots up to
+and including 2026-12-09 used a median recomputed from the pipeline's own record
+(`normal_basis` = `baseline` or `full_record`); later ones use NRCS's published
+median (`normal_basis` = `nrcs_median`). Committed snapshots are never rewritten,
+so check `normal_basis` before comparing two of them. A snapshot is never overwritten: the first full run of
 a day is the record for that day. Unlike the rest of `data/processed/`, these files
 are **committed to git**; the monthly workflow commits each new pair. Partial runs
 (`--sites`, `--sources`) and demo runs take no snapshot unless you pass `--snapshot`.

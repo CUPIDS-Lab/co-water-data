@@ -11,10 +11,15 @@ date of the refresh:
 - ``basin_pct_normal_<YYYY-MM-DD>.csv`` — one row per basin plus ``STATEWIDE``
   (the ``audit.basin_percent_normal`` frame);
 - ``station_swe_<YYYY-MM-DD>.csv`` — one row per SNOTEL station with a current
-  value: its current SWE, its day-of-year median, and the percent.
+  value: its current SWE, NRCS's median for that date, and the percent. A station
+  with an empty median has no NRCS median and is left out of the basin sums.
 
 Every row carries ``snapshot_date``, ``as_of_date`` (the data date the numbers
 describe), ``normals_period`` (``1991-2020``), ``normal_basis`` and ``run_id``.
+``normal_basis`` is ``nrcs_median`` from the first snapshot after 2026-12-09
+(issue #223): the median is NRCS's published one, from AWDB. Snapshots up to and
+including 2026-12-09 carry ``baseline`` or ``full_record``: the median was
+recomputed from the pipeline's own record.
 
 **Append-only.** Files are created with exclusive-create mode and never rewritten.
 If a snapshot for the date already exists, ``write_snapshot`` raises
@@ -81,11 +86,13 @@ def _write_new(df: pd.DataFrame, path: Path) -> None:
 def write_snapshot(*, run_id: str, snapshot_date: str | None = None,
                    csv: Path | None = None, sites_csv: Path | None = None,
                    out_dir: Path | None = None,
-                   baseline: tuple[int, int] = audit.NORMAL_BASELINE) -> list[Path]:
+                   medians_frame: pd.DataFrame | None = None) -> list[Path]:
     """Freeze today's basin and station % of normal into a dated snapshot pair.
 
-    ``snapshot_date`` defaults to today's UTC date. Returns the paths written, or an
-    empty list when there is no SNOTEL SWE to snapshot. Raises
+    ``snapshot_date`` defaults to today's UTC date. The medians are NRCS's
+    (``medians_frame``, default: the saved AWDB median response for the as-of date;
+    ``medians.MediansUnavailable`` if there is none, writing nothing). Returns the
+    paths written, or an empty list when there is no SNOTEL SWE to snapshot. Raises
     ``SnapshotExistsError`` (writing nothing) if either file for the date exists.
     """
     snapshot_date = snapshot_date or _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%d")
@@ -98,13 +105,15 @@ def write_snapshot(*, run_id: str, snapshot_date: str | None = None,
             "snapshots are append-only and are never overwritten")
 
     stations, target, basis = audit.station_percent_normal(csv=csv, sites_csv=sites_csv,
-                                                           baseline=baseline)
+                                                           medians_frame=medians_frame)
     if target is None:
         return []
-    basins = audit.basin_percent_normal(csv=csv, sites_csv=sites_csv, baseline=baseline)
+    basins = audit.basin_percent_normal(csv=csv, sites_csv=sites_csv,
+                                        medians_frame=medians_frame)
 
+    lo, hi = audit.NORMAL_BASELINE
     stamp = {"snapshot_date": snapshot_date, "as_of_date": f"{target:%Y-%m-%d}",
-             "normals_period": f"{baseline[0]}-{baseline[1]}", "normal_basis": basis,
+             "normals_period": f"{lo}-{hi}", "normal_basis": basis,
              "run_id": run_id}
     basins = _tidy(basins.assign(**stamp)[BASIN_COLUMNS])
     stations = _tidy(stations.assign(**stamp)[STATION_COLUMNS])
