@@ -37,7 +37,7 @@ def test_notebook_carries_its_manual_touchpoint_banners(stage):
         assert f"=== STUB:{kind} ===" in text
     for row in stage.register:
         assert f"({row}" in text or f" {row}," in text or f"register {row}" in text
-    assert "#32-#36, #83" in text           # the governance note
+    assert "#32-#36" in text           # the governance note
 
 
 @pytest.mark.parametrize("stage", STAGES, ids=lambda s: s.notebook)

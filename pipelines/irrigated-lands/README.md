@@ -8,7 +8,7 @@ Part of the DWR data-liberation epic (#104). A thin domain package (`src/irrigat
 
 | File (`data/processed/`) | Rows (2026-12-09) | One row per | Source |
 | --- | --: | --- | --- |
-| `irrigated_parcels.csv` | 822,295 | irrigated parcel × mapped year: crop, irrigation method, acres, water district, the ditches and wells that serve it (no geometry, no parcel id) | the `<prefix>_Irrig_<year>` layers |
+| `irrigated_parcels.csv` | 822,295 | irrigated parcel × mapped year: crop, irrigation method, acres, water district, the ditches and wells that serve it, DWR's `parcel_id` and `master_id` (no geometry) | the `<prefix>_Irrig_<year>` layers |
 | `irrigated_acres.csv` | 4,908 | basin × year × water district × crop × irrigation method: parcels and acres, with DWR division and district names | the parcels, summed |
 | `gis_archive.csv` | 5 | upstream zip: URL, bytes, SHA-256, `Last-Modified`, retrieval time, layers read | the DNR file server |
 | `snapshots/gis_archive_<date>.csv`, `snapshots/irrigated_acres_<date>.csv` | 5 and 4,908 on 2026-12-09 | as above, as of that date | **committed and append-only**, written when a zip's bytes change |
@@ -34,13 +34,13 @@ A live run streams each zip to a temporary directory outside the repository, rec
 
 ## Personal information
 
-Following `docs/governance/GOVERNANCE.md` §Personal information in public agency records (#93): a geodatabase cannot select columns before download, so the zip is read outside the repository and only the configured columns are read, from the irrigated-lands layers only (rule 1). The well layers in the same zips (`WELL_NAME`, which is often the owner's surname, and UTM coordinates) are never opened. `PARCEL_ID` and `MASTER_ID` are DWR's parcel identifiers; rule 2 drops parcel identifiers, so they are not read. #103 asks whether to keep them (they would let a reader follow one field across years); that decision belongs under #93. No published table carries geometry or coordinates. The audit lists every personal field the zips hold, with the number of layers carrying it.
+Following `docs/governance/GOVERNANCE.md` §Personal information in public agency records (#93): a geodatabase cannot select columns before download, so the zip is read outside the repository and only the configured columns are read, from the irrigated-lands layers only (rule 1). The well layers in the same zips (`WELL_NAME`, which is often the owner's surname, and UTM coordinates) are never opened. `PARCEL_ID` and `MASTER_ID` are DWR's own parcel ID numbers (GIS sequence numbers, not county assessor numbers) and are published as `parcel_id` and `master_id`: public data with no names attached, and `master_id` follows one field from year to year (GOVERNANCE.md "Authoritative ID numbers are published"; maintainer decision 2026-12-09, #103). No published table carries geometry or coordinates, and the zips are still never stored. The audit lists every personal field the zips hold, with the number of layers carrying it.
 
 ## How to run
 
 ```bash
 uv sync --extra dev
-uv run pytest -q                                               # offline (19 tests)
+uv run pytest -q                                               # offline (20 tests)
 uv run python -m irrigated_lands.pipeline --mode demo --fresh  # offline smoke run (trimmed real geodatabases)
 uv run python -m irrigated_lands.pipeline --mode live --fresh  # about 1.2 GB downloaded and discarded; ~2 minutes
 ```

@@ -49,10 +49,9 @@ uv run python -m irrigated_lands.pipeline --mode live --fresh  # five zips, ~1.2
 
 ## Test coverage
 
-Offline, from trimmed real geodatabases (attributes only; parcel ids zeroed, free text blanked; written with GDAL's OpenFileGDB driver): `test_parsers` (root and nested `.gdb`, only `*_Irrig_*` layers, parcel ids never read), `test_sources` (five zips, a name or parcel column can't be configured), `test_pipeline_integration` (demo end to end, layer year, id lists, summary sums, archive record vs manifest, snapshot only on change), `test_snapshots` (append-only, change detection), `test_audit` (partial years, unread personal fields), `test_personal_info` (GOVERNANCE.md rule 6; no zip under `data/`), `test_disclaimer` (#92).
+Offline, from trimmed real geodatabases (attributes only; free text blanked; parcel ids as DWR publishes them, restored from the live zips on 2026-12-09; written with GDAL's OpenFileGDB driver): `test_parsers` (root and nested `.gdb`, only `*_Irrig_*` layers, parcel ids read as published), `test_sources` (five zips, a name or parcel column can't be configured), `test_pipeline_integration` (demo end to end, layer year, id lists, parcel ids as whole numbers, summary sums, archive record vs manifest, snapshot only on change), `test_snapshots` (append-only, change detection), `test_audit` (partial years, unread personal fields), `test_personal_info` (GOVERNANCE.md rule 6; no zip under `data/`), `test_disclaimer` (#92).
 
 ## Known limitations
 
 - Divisions 4–7 and District 47 are missing (no working direct URL found); see the follow-up issue.
-- `PARCEL_ID` / `MASTER_ID` are dropped pending a decision under #93, so a field can't be followed across years.
 - The Dataverse deposit is draft-only in CI; publishing a DOI is a human step.

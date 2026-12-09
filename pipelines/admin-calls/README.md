@@ -34,7 +34,7 @@ Background on calls, curtailment and admin numbers: [`docs/reference/colorado-wa
 ```bash
 cd pipelines/admin-calls
 uv sync                                                   # pinned environment
-uv run pytest                                             # 49 tests, offline
+uv run pytest                                             # 50 tests, offline
 uv run python -m admin_calls.pipeline --mode demo --fresh # offline smoke test (fixtures)
 uv run python -m admin_calls.pipeline --mode live --fresh # live: two requests, ~10 s
 uv run python -m admin_calls.archive                      # today's active-calls snapshot

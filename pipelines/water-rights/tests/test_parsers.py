@@ -51,6 +51,7 @@ def test_transaction_parses_to_contract(fixtures_dir):
     well = tx[tx["wdid"] == "0603342"].iloc[0]
     assert well["rate_cfs"] == 0.0499 and well["volume_af"] == 5.3
     assert well["adjudication_type"] == "S,C" and well["case_number"] == "90CW0190"
+    assert well["adjudication_type_decoded"] == "supplemental; conditional"   # #143
     assert well["plan_type"] == "A" and well["plan_wdid"] == "0602642"
     assert st.loc[st["wdid"] == "0603342", "structure_name"].isna().all()
 

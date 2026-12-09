@@ -2,6 +2,34 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Water rights: decode adjudication types from DWR's data dictionary; leave plan types undecoded (#143)
+
+- **Context:** `transactions.csv` kept DWR's `adjudicationType` and `planType` codes verbatim because the REST help pages and reference tables publish no legend. DWR's Water Rights Transactions data dictionary page (linked from the Transactions tool) lists the ten adjudication-type codes; for "Plan Type" it says only "Type of association plan".
+- **Decision:** (1) Treat that page as the authoritative legend, and commit it as a seed (`data/lookups/adjudication-types.csv`: code, DWR's wording, source URL, retrieval date) written only by `scripts/build_code_lookups.py`, which fails if the legend's format changes. (2) Add `adjudication_type_decoded` in the transaction parser, keeping the raw codes; an unknown code passes through as-is and is counted by the audit. (3) List the plan-type codes seen in the data (`A`, `R`, `E`, `P`, `0`) in `plan-types.csv` with status `undecoded` and no meaning; publish the evidence (counts, plan-WDID structure types) in the data dictionary instead.
+- **Why:** the issue forbids guessing from letters. The plan-WDID evidence suggests `A` and `R` are roles within one augmentation plan, but `E` and `P` plans are mostly the same structure type as `A`, so no mapping can be read off the data with confidence. The builder refuses to run if DWR later publishes a Plan Type legend, so the undecoded list can't silently go stale.
+- **Consequences:** #143 stays open for the plan-type legend (a request to DWR, or the CWCB data dictionary in WebLink, which could not be reached from the build environment). The old recipe that treated `C` as "change" was wrong; it is replaced with a `TF`/`TT` transfer-pair recipe.
+
+## 2026-12-09 — Drop the disposal and breach-response procedures (#83)
+
+- **Context:** #83 drafted disposal and breach-response procedures for Restricted and Sensitive data (`docs/governance/disposal-and-breach-response.md`, PR #114), and the corpus ingest gate (`cejcorpus.config.BLOCKING_ISSUES`) required #83 to be closed before any article ingest.
+- **Decision (maintainer):** not needed; the project handles public data. The draft is kept, marked not adopted, and #83 is removed from the corpus ingest gate. #32–#36 still gate ingest.
+- **Why:** the maintainer's judgment that the corpus's inputs (published articles, public bylines) and the DWR data are public, so a formal breach procedure adds overhead without a matching risk.
+- **Consequences:** GOVERNANCE.md's summary points to the draft as reference only. If the project ever holds non-public personal data (for example licensed-database exports or private journalist records), revisit this entry and #83.
+
+## 2026-12-09 — Retire the board's Priority / Size / Level fields (#90)
+
+- **Context:** the 2026-06-23 entry below moved priority, size and level from labels to Project fields, with `ROADMAP.md` as their source of truth. #90 retired `ROADMAP.md`, and the board-sync workflow sets only Status, so the three fields had no source and were set by hand or not at all.
+- **Decision (maintainer):** retire the three fields. Urgency is the `blocking` label plus the milestone; scope is the issue's checklist. The Task and Data-issue forms drop their Priority / Size / Level dropdowns.
+- **Why:** a field nobody keeps current misleads more than it helps, and the milestone and `blocking` label already carry what the board needs to sort by.
+- **Consequences:** a maintainer deletes the three fields from the Project board in the web UI (the sync never touched them). Supersedes the 2026-06-23 "Cut label clutter" entry's field half; its label half stands.
+
+## 2026-12-09 — Admin calls: reference labels in the call table, not in the snapshots (#122)
+
+- **Context:** #122 adds DWR division and district names to every DWR pipeline. An admin call names its division but not the calling structure's water district, and the daily snapshots under `data/original/` are append-only files whose columns are fixed.
+- **Decision:** `admin-calls.csv` gains `division_name`, `location_water_district` (the first two digits of `location_wdid`, through `co_pipeline_core.reference.water_district_of_wdid`) and `location_water_district_name`, added in `schema.with_reference_names` at clean time. `ARCHIVE_COLUMNS` does not change.
+- **Why:** the labels are derived from the reference lookups and can be rebuilt at any time, so they belong in the processed table. Adding them to the snapshots would change the columns of a raw, append-only record.
+- **Consequences:** all 36,094 calls in the 2026-12-09 history get a division name and a district name. A district the reference table does not know gets a blank name.
+
 ## 2026-12-09 — Authoritative ID numbers are published, not dropped or hashed (#103, #93)
 
 - **Context:** the #93 rule dropped `parcelId` from every DWR dataset, on the reasoning that a parcel ID joins to county assessor ownership records, and the irrigated-lands pipeline (#103) dropped the geodatabases' `PARCEL_ID` and `MASTER_ID` under it. On #103 the parcel IDs were found to be DWR's own GIS sequence numbers, not assessor numbers; dropping them means a reader cannot follow one field from year to year. Some pipelines also left other agency IDs out of their `fields=` lists as "not needed" (water rights left out `permit`).

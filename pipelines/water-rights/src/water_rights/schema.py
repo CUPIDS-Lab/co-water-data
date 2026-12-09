@@ -67,7 +67,7 @@ NET_AMOUNT_COLUMNS = [
 
 TRANSACTION_COLUMNS = [
     "transaction_id", "wdid", "permit", "division", "water_district",
-    "case_number", "case_number_url", "adjudication_type",
+    "case_number", "case_number_url", "adjudication_type", "adjudication_type_decoded",
     "adjudication_date", "prior_adjudication_date", "appropriation_date", "signature_date",
     "admin_number", "order_number", "priority_number",
     "rate_cfs", "volume_af", "decreed_uses", "seasonal_limitation",

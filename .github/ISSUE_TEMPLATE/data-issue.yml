@@ -45,17 +45,3 @@ body:
         - High
     validations:
       required: false
-  - type: dropdown
-    id: level
-    attributes:
-      label: Level
-      description: The escalation level (L0-L5) this belongs to, so it can be grouped under the matching milestone and Project field.
-      options:
-        - L0
-        - L1
-        - L2
-        - L3
-        - L4
-        - L5
-    validations:
-      required: false

@@ -38,3 +38,23 @@ def test_live_run_with_a_failed_request_exits_partial(sandbox, monkeypatch):
     monkeypatch.setattr(fetch, "fetch_all", fake_fetch_all)
     monkeypatch.setattr(pipeline.sources, "discover", lambda vintage: [])
     assert pipeline.run(mode="live", vintage="2026-12-09", log=lambda *_: None) == pipeline.EX_PARTIAL
+
+
+def test_well_tables_carry_reference_names(sandbox):
+    """#122: division / district names joined through co_pipeline_core.reference."""
+    from co_pipeline_core import reference
+
+    assert pipeline.run(mode="demo", vintage="2026-12-09", log=lambda *_: None) == 0
+    div = reference.load("waterdivision").set_index("division")["divisionName"]
+    wd = reference.load("waterdistrict").set_index("waterDistrict")["waterDistrictName"]
+    for name in ("wells.csv", "geophysical-log-wells.csv"):
+        df = pd.read_csv(sandbox / "processed" / name)
+        cols = list(df.columns)
+        assert cols.index("divisionName") == cols.index("waterDistrict") + 1
+        coded = df[df["waterDistrict"].fillna(0) > 0]
+        assert len(coded), name
+        assert (coded["divisionName"] == coded["division"].map(div)).all()
+        assert (coded["waterDistrictName"] == coded["waterDistrict"].map(wd)).all()
+    out = clean.with_reference_names(pd.DataFrame({"division": [0, None],
+                                                   "waterDistrict": [0, 99]}))
+    assert out[["divisionName", "waterDistrictName"]].isna().all().all()
