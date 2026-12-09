@@ -62,6 +62,7 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 
 - **Basin percent of normal** — `audit.basin_percent_normal` writes `data/audit/basin-percent-normal-*.md` + `.json`: per-basin `100 × Σ current SWE / Σ day-of-year-median SWE` (NRCS 1991–2020 baseline), the headline snowpack metric. Reconciled against the NRCS basin report by `audit.reconcile_basin_pct_normal`.
 - **Dated snapshots (as published)** — see the next section.
+- **CDSS climate-station crosswalk** — [`../climate-stations/data/lookups/snotel_crosswalk.csv`](../../climate-stations/data/lookups/snotel_crosswalk.csv) (#80) maps each CDSS climate station from the NRCS network to its `site_id` here (`awdb_triplet`). The CDSS `SnowSWE`/`SnowDepth` at those stations re-serves this pipeline's data (SNOTEL dates shifted one day later), so it is not an independent check. `in_snowpack_seed` marks the triplets in `sites.csv`.
 - **Co-location crosswalk** — `audit.colocated_pairs` writes the SNOTEL↔snow-course pairing (which historical snow course a SNOTEL continues), the basis for the cross-source check.
 
 ## Dated snapshots — `data/processed/snapshots/` (issue #78)

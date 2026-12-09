@@ -1,0 +1,62 @@
+# Non-secret configuration for the dwr-reference pipeline (issue #94).
+# Edited by hand; read by dwr_reference.config.load_sources_config().
+#
+# Verified live on 2026-12-09 (see docs/survey-notes.md). Every table below is a
+# single anonymous REST call (no API key); a full run costs 16 REST calls + 4 file
+# downloads, far under the anonymous limit of 1,000 calls a day.
+
+dwr_rest:
+  base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
+  license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+  # name -> endpoint path + the exact fields requested with `fields=` (issue #93: only
+  # named columns are ever cached). Field names are kept verbatim from the API so a
+  # lookup joins to any other DWR response on the same column name.
+  tables:
+    climatestationmeastype: {path: referencetables/climatestationmeastype, fields: [measType]}
+    county: {path: referencetables/county, fields: [county]}
+    currentinusecodes: {path: referencetables/currentinusecodes, fields: [ciuCode, ciuCodeLong]}
+    designatedbasin: {path: referencetables/designatedbasin, fields: [designatedBasinName]}
+    diversionnotusedcodes: {path: referencetables/diversionnotusedcodes, fields: [notUsedCode, notUsedCodeDescr]}
+    divrecobservationcodes: {path: referencetables/divrecobservationcodes, fields: [obsCode, startIyr, endIyr, obsCodeLong, obsDescr]}
+    divrectypes: {path: referencetables/divrectypes, fields: [divRecType, divRecTypeLong]}
+    groundwaterpublication: {path: referencetables/groundwaterpublication, fields: [publicationName]}
+    managementdistrict: {path: referencetables/managementdistrict, fields: [managementDistrictName]}
+    meterreadingsubmissiontypes: {path: referencetables/meterreadingsubmissiontypes, fields: [submissionType]}
+    permitactionname: {path: referencetables/permitactionname, fields: [actionName, actionDescr]}
+    stationflags: {path: referencetables/stationflags, fields: [dataSource, flagColumn, flag, description]}
+    telemetryparams: {path: referencetables/telemetryparams, fields: [parameter]}
+    waterdistrict: {path: referencetables/waterdistrict, fields: [division, waterDistrict, waterDistrictName]}
+    waterdivision: {path: referencetables/waterdivision, fields: [division, divisionName]}
+    # The stream network: one row per (stream, water district) with the stream it
+    # joins and the stream mile of the confluence. Written as stream_network.csv.
+    stream_network:
+      path: analysisservices/watersourcerouteframework
+      fields: [division, waterDistrict, gnisId, gnisName, streamLength, tributaryToLevel,
+               TributaryToGnisId, tribGnisName, tributaryToStreamMile]
+  page_size: 50000   # the largest table (stream_network, 6,923 rows) fits one page
+
+dwr_gis:
+  # The CDSS "GIS Data by Category" page (https://cdss.colorado.gov/gis-data/gis-data-by-category)
+  # links these zipped shapefiles on the DNR file server. The direct path below answers
+  # anonymously; the page's own "?u=anonymous&p=anonymous&path=" links go through a
+  # CrushFTP web login. The 2015 Socrata entries (82ke-q8t2, dhve-zz27, s3nm-59qf,
+  # 3c65-28aq) point at the retired cdss.state.co.us host and no longer resolve.
+  base_url: "https://dnrftp.state.co.us/CDSS/GIS"
+  license: "State of Colorado Terms of Service (as-is, no warranty; disclaimer required)"
+  layers:
+    water_divisions:
+      file: DIV3CO.zip
+      title: Division Boundaries
+      source_last_updated: "2010-02-01"   # "Last Updated" on the CDSS page
+    water_districts:
+      file: Water_Districts.zip
+      title: District Boundaries
+      source_last_updated: "2016-03-30"
+    designated_basins:
+      file: Designated_Basins.zip
+      title: Designated Basins
+      source_last_updated: "1996-09-01"
+    management_districts:
+      file: Groundwater_Management_Districts.zip
+      title: Groundwater Management Districts
+      source_last_updated: "1996-09-01"
