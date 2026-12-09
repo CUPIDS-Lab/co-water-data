@@ -1,0 +1,66 @@
+{
+ "type": "FeatureCollection",
+ "numberReturned": 3,
+ "timeStamp": "2026-12-09T05:37:08.358042Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "336f5ae8-b585-4576-98c4-a72e33f54070",
+   "properties": {
+    "time_series_id": "64a380e875374855986e50d0fc75a126",
+    "monitoring_location_id": "USGS-09095500",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "time": "2024-06-01",
+    "value": "10900",
+    "unit_of_measure": "ft^3/s",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "last_modified": "2025-03-10T23:19:54.984273+00:00"
+   },
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "id": "179f9c8c-8459-4fd3-93fe-079c579baa1f",
+   "properties": {
+    "time_series_id": "64a380e875374855986e50d0fc75a126",
+    "monitoring_location_id": "USGS-09095500",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "time": "2024-06-02",
+    "value": "11500",
+    "unit_of_measure": "ft^3/s",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "last_modified": "2025-03-10T23:19:54.984273+00:00"
+   },
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "id": "18bbdc59-9dc8-4d03-9102-a7f5b1b605e8",
+   "properties": {
+    "time_series_id": "64a380e875374855986e50d0fc75a126",
+    "monitoring_location_id": "USGS-09095500",
+    "parameter_code": "00060",
+    "statistic_id": "00003",
+    "time": "2024-06-03",
+    "value": "12400",
+    "unit_of_measure": "ft^3/s",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "last_modified": "2025-03-10T23:19:54.984273+00:00"
+   },
+   "geometry": null
+  }
+ ],
+ "links": [
+  {
+   "type": "application/geo+json",
+   "rel": "self",
+   "title": "This document as GeoJSON",
+   "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items?f=json&monitoring_location_id=USGS-09095500&parameter_code=00060&statistic_id=00003&skipGeometry=true&time=2024-06-01%2F2024-06-03"
+  }
+ ]
+}

@@ -7,22 +7,38 @@
 #    parameter codes both returned data; re-confirm on any future contract change.
 
 usgs_nwis:
-  base_url: "https://waterservices.usgs.gov/nwis"
-  dv_endpoint: "dv/"                 # ✅ daily-values service
+  # The slug stays `usgs_nwis`: it is the same USGS NWIS record, served by a new API.
+  # Vintage `ogcapi` = USGS Water Data OGC API (2026-12+). Vintage `current` = the
+  # legacy WaterServices dv JSON, which USGS decommissions on 2027-02-22 (#74); its
+  # parser (parsers/usgs_nwis.py) is kept so raw caches saved before the switch
+  # still ingest.
+  vintage: "ogcapi"
+  base_url: "https://api.waterdata.usgs.gov/ogcapi/v1"
+  daily_endpoint: "collections/daily/items"   # ✅ OGC API Features "daily" collection
   parameters:                        # canonical variable -> USGS parameter code  # ✅ confirmed
     discharge_cfs: "00060"           # Discharge, cubic feet per second
-  stat_cd: "00003"                   # ✅ 00003 = daily MEAN statistic
-  start_date: "1900-01-01"           # early bound for FULL history; NWIS clamps to each gage's POR
-  end_date: ""                       # empty = today
+  statistic_id: "00003"              # ✅ 00003 = daily MEAN statistic
+  page_limit: 50000                  # ✅ server maximum (limit=100000 -> HTTP 400)
+  start_date: ""                     # empty = full period of record (no `time` filter)
+  end_date: ""                       # empty = through the latest value
+  api_key_env: "USGS_API_KEY"        # optional; sent as the X-Api-Key header, never in the URL
   notes: >
-    ✅ CONFIRMED live (2026-06): GET dv/?format=json&sites=<no>&parameterCd=00060&
-    statCd=00003&startDT=<ymd>&endDT=<ymd>. Response is WaterML-as-JSON:
-    value.timeSeries[].{sourceInfo.siteName, sourceInfo.siteCode[0].value,
-    variable.unit.unitCode, values[0].value[]={value,dateTime,qualifiers}}.
-    qualifiers carry approval state (A=approved, P=provisional, e=estimated).
-    A no-data site returns an empty timeSeries list (not an error). No API key needed.
-    Single response per site (NOT paginated) — full POR (e.g. Cameo back to 1933)
-    comes in one (large) JSON, so the dv pull is one request per gage.
+    ✅ CONFIRMED live (2026-12-09): GET collections/daily/items?f=json&
+    monitoring_location_id=USGS-<no>&parameter_code=00060&statistic_id=00003&
+    limit=50000&skipGeometry=true. Response is GeoJSON: features[].properties =
+    {time, value (string), unit_of_measure "ft^3/s", approval_status
+    "Approved"|"Provisional", qualifier null|["ESTIMATED","ICE",...],
+    monitoring_location_id, parameter_code, statistic_id, time_series_id}.
+    Pagination is a cursor: links[rel=next] (follow it verbatim; it may name a
+    newer /ogcapi/vN path). Cameo (09095500) full POR = 34,036 rows in one page;
+    gages with >50,000 days (records back to the 1880s) need a second page.
+    A no-data site returns HTTP 200 with an empty features list (not an error).
+    No key is required; a key raises the rate limit for full-state pulls.
+    Values matched the legacy dv service on 2026-12-09 (see docs/survey-notes.md).
+  legacy:
+    base_url: "https://waterservices.usgs.gov/nwis"   # decommissioned 2027-02-22
+    dv_endpoint: "dv/"
+    stat_cd: "00003"
 
 dwr_cdss:
   base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
