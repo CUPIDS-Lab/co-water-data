@@ -50,15 +50,16 @@ Telemetry is a mixed dataset. Following [GOVERNANCE.md §Personal information in
 ```bash
 cd pipelines/telemetry
 uv sync --extra dev
-uv run pytest -q                                              # 27 tests, offline
+uv run pytest -q                                              # 29 tests, offline
 uv run python -m dwr_telemetry.pipeline --mode demo --fresh   # offline smoke run on the fixtures
 uv run python -m dwr_telemetry.pipeline --mode live --fresh   # inventory + daily values of every in-scope series
 uv run python -m dwr_telemetry.pipeline --mode live --start 2026-11-01 --end 2026-11-30
 uv run python -m dwr_telemetry.pipeline --mode live --archive # also the field-measurement / rating archive
+uv run python -m dwr_telemetry.pipeline --mode live --backfill   # full period of record (needs CDSS_API_KEY; about 480 calls)
 uv run python scripts/build_series_seed.py                    # regenerate data/lookups/series.csv
 ```
 
-**API key.** `CDSS_API_KEY` is optional and travels in the `Token` header, never in a URL. Anonymous use is limited to 1,000 calls and 600,000 rows a day, so an anonymous run pulls the last 30 days (about 77,000 rows in 27 calls); with a key the default window runs from the start of the previous water year to today (about 1.1 million rows). `--start` / `--end` override both. `--archive` adds about 575,000 rows (rating tables are 470,000 of them) and should be run with a key.
+**API key.** `CDSS_API_KEY` is optional and travels in the `Token` header, never in a URL. Anonymous use is limited to 1,000 calls and 600,000 rows a day, so an anonymous run pulls the last 30 days (about 77,000 rows in 27 calls); with a key the default window runs from the start of the previous water year to today (about 1.1 million rows). `--start` / `--end` override both. `--backfill` asks for each in-scope series from its earliest `parameterPorStart` instead. It sends one request per batch of 50 stations per five water years, 202 requests in all, and about 480 calls once paged. It returns at most 13.7 million rows, so it needs a key and possibly more than one day: resume with `--no-fresh`. `--start` floors the backfill. `--archive` adds about 575,000 rows (rating tables are 470,000 of them) and should be run with a key.
 
 Exit codes: 0 ok · 1 a required table is missing or failed to validate · 2 a personal-information check failed · 3 nothing retrieved · 5 the CDSS daily limit was hit (HTTP 403; outputs incomplete).
 

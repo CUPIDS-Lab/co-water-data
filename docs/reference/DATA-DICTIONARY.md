@@ -33,7 +33,7 @@ Bump the minor version for additive changes and the major version for any remova
 | `compiled_date` | date (`YYYY-MM-DD`) | When this vintage was compiled; matches the date in the file name. |
 | `vintage` | string | The vintage label in the file name: `<compiled_date>` or `<compiled_date>.<n>` for the n-th vintage of a day. Absent before 1.2, where it equals `compiled_date`. (1.2+) |
 | `previous_vintage` | object | `{file, compiled_date, schema_version}` of the vintage this one supersedes, plus `vintage` from 1.2. (1.1+) |
-| `project` | string | Owning project: "CU Environmental Data Hub (CUPIDS / CEJ)". |
+| `project` | string | Owning project name, as recorded in the vintage. |
 | `schema_version` | string | Catalog schema version (`1.2`). |
 | `themes` | array | Controlled vocabulary of the 6 themes (see below). There is no `climate` theme; NOAA NCEI carries `water` and `fire` (decision log 2026-12-09, #159). |
 | `tiers` | array | Controlled vocabulary of the 3 provenance tiers (see below). |
@@ -68,8 +68,8 @@ Bump the minor version for additive changes and the major version for any remova
 | `rate_limit` | string \| null | — | free text | Published request limits, in plain words. `null` = the publisher documents none (not "unlimited"). (1.1+) | null where none published |
 | `limits_url` | string (URL) | — | `https://…` | The official page that states the auth/rate-limit facts. (1.1+) | optional; present for every API with published limits |
 | `links` | object | URLs | see sub-fields | Canonical URLs for the source (see "Nested: `links`"). | object always present; `landing_page` required in 1.1 |
-| `match_hosts` | array[string] | host rules | see *Matching rules* | Hosts and host+path prefixes that identify a citation of this source (Stage A, #4). Include legacy and renamed hosts that older articles cite. (1.1+) | never empty |
-| `match_keywords` | array[string] | — | free text | Agency, system and dataset names and acronyms for the prose detector (Stage B candidate generation). Case-sensitive acronyms are kept as written. (1.1+) | never empty |
+| `match_hosts` | array[string] | host rules | see *Matching rules* | Hosts and host+path prefixes that identify a URL as this source's (Stage A, #4). Include legacy and renamed hosts that older links use. (1.1+) | never empty |
+| `match_keywords` | array[string] | — | free text | Agency, system and dataset names and acronyms that name this source in text. Case-sensitive acronyms are kept as written. (1.1+) | never empty |
 | `enclosure_flag` | object | — | `{status, note}` | Is the data privatized/paywalled/login-gated/vendor-mediated? | always present |
 | `erosion_flag` | object | — | `{status, note}` (+ `reviewed` 1.2+) | Is the data at risk of removal/decommission/degradation? | always present |
 | `archive_snapshots` | array[object] | — | see *Nested objects* | Internet Archive Wayback captures of this source's pages and Colorado extracts, recorded when the source is at risk (#84). (1.2+) | optional; absent = none recorded |
@@ -94,10 +94,10 @@ Bump the minor version for additive changes and the major version for any remova
 - A **bare host** (`waterdata.usgs.gov`) matches that host and any subdomain of it.
 - A **host + path** (`epa.gov/aqs`) matches that exact host (after stripping `www.`) and a path prefix that ends at a `/` boundary. Paths compare lowercase.
 - Hosts shared by many unrelated datasets (`epa.gov`, `usgs.gov`, `colorado.gov`, `state.co.us`, the parent `arcgis.com` hub domains, `data.gov`, platform hosts such as `apps.usgs.gov` and `registry.opendata.aws`, county government hosts, …) may appear only with a path. The list is `UMBRELLA_HOSTS` in `tools/catalog/catalog_match.py`.
-- The most specific matching rule wins: a path rule beats a host rule; a longer path beats a shorter one; a host with more labels beats one with fewer (so `midcdmz.nlr.gov` → `wind-local-met-towers` beats `nlr.gov` → `wind-fed-nrel-wtk`). When several sources share the winning rule (e.g. `eia.gov` for `wind-fed-eia` and `minerals-fed-eia-coal-og`), the matcher returns all of them and the prose stage decides.
+- The most specific matching rule wins: a path rule beats a host rule; a longer path beats a shorter one; a host with more labels beats one with fewer (so `midcdmz.nlr.gov` → `wind-local-met-towers` beats `nlr.gov` → `wind-fed-nrel-wtk`). When several sources share the winning rule (e.g. `eia.gov` for `wind-fed-eia` and `minerals-fed-eia-coal-og`), the matcher returns all of them.
 - Renamed agencies keep both names: COGCC→ECMC (`cogcc.state.co.us`, `ecmc.colorado.gov`), GeoMAC→NIFC, NREL→NLR (`nrel.gov`, `nlr.gov`, #75), and the retiring `waterservices.usgs.gov` (#74).
-- `match_keywords` are candidates only; a keyword hit is never a citation by itself (Stage B confirms it).
-- **One implementation.** These rules are implemented once, in `tools/catalog/catalog_match.py`. The corpus pipeline's `cejcorpus.dictionary` imports it (path dependency `co-catalog-tools`) rather than keeping its own copy (#130). The 43 known-good and known-bad URLs in `tools/catalog/match_cases.json` run in both `catalog-ci` and `corpus-ci`.
+- `match_keywords` are candidates only; a keyword hit alone does not identify a source.
+- **One implementation.** These rules are implemented once, in `tools/catalog/catalog_match.py`. The 43 known-good and known-bad URLs in `tools/catalog/match_cases.json` run in `catalog-ci`.
 
 ### Controlled vocabularies
 
@@ -120,7 +120,7 @@ Bump the minor version for additive changes and the major version for any remova
 
 ### Derived variables
 
-`match_hosts` and `match_keywords` are curated in the catalog (1.1+). The corpus pipeline's `source_dictionary.json` (nb-04, `context/architecture.md`) is built from them with `cejcorpus.dictionary`, which uses the rules in `tools/catalog/catalog_match.py` (see *Matching rules*).
+`match_hosts` and `match_keywords` are curated in the catalog (1.1+). `tools/catalog/catalog_match.py` applies the `match_hosts` rules (see *Matching rules*).
 
 ### Known issues & caveats
 

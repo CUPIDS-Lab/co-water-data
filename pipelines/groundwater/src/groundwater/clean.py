@@ -9,6 +9,9 @@ one of its basin water-level networks (``publicationName`` set) is on a public
 agency's monitoring network, identified by its data source, and keeps full
 precision (``monitoring_network = True``, blank ``coord_precision_deg``). Every other
 well, and every geophysical-log well, is rounded to 0.01°.
+
+The USGS cross-walk (#155, ``usgs-crosswalk.csv``) is built when the run saved USGS
+responses: one row per USGS site id carried by a well in ``wells.csv``.
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ from pathlib import Path
 import pandas as pd
 from co_pipeline_core import personal_info, reference
 
-from groundwater import config, schema, sources
+from groundwater import config, schema, sources, usgs
 from groundwater.parsers import dwr_rest
 from groundwater.provenance import ProvenanceRecord, sha256_file, write
 
@@ -111,8 +114,45 @@ def build(raw: pd.DataFrame, table: str, vintage: str, run_id: str) -> pd.DataFr
     return _stamp(df, table, vintage, run_id)[schema.TABLE_COLUMNS[table]]
 
 
+def build_usgs_crosswalk(wells: pd.DataFrame, vintage: str,
+                         prov: list[ProvenanceRecord]) -> pd.DataFrame | None:
+    """``usgs-crosswalk.csv`` from the saved USGS batches, or ``None`` if the run saved
+    none (demo without fixtures, or a run before #155)."""
+    folder = config.ORIGINAL / usgs.SOURCE / vintage
+    if not any(folder.glob("*_b*.json")):
+        return None
+    urls = json.loads((folder / "_urls.json").read_text()) if (folder / "_urls.json").exists() else {}
+    for path in sorted(folder.glob("*_b*.json")):
+        mtime = _dt.datetime.fromtimestamp(path.stat().st_mtime, _dt.UTC)
+        prov.append(ProvenanceRecord(
+            source=usgs.SOURCE, vintage=vintage, source_url=urls.get(path.name, ""),
+            retrieved_at=mtime.isoformat().replace("+00:00", "Z"), sha256=sha256_file(path),
+            extraction_quality="clean", extraction_notes="",
+            parser_module="groundwater.usgs", source_license=usgs.LICENSE))
+    locations, series = usgs.parse_files(folder)
+    return usgs.build_crosswalk(usgs.site_ids(wells), locations, series)
+
+
+def merge_levels_base(current: pd.DataFrame, base_csv: Path) -> pd.DataFrame:
+    """Merge this run's measurements onto a previous ``water-levels.csv`` (a history
+    vintage), one row per key, the most recently ``modified`` winning and this run's
+    row winning a tie. Base rows keep the ``snapshot_date`` and ``run_id`` of the run
+    that retrieved them. A measurement DWR deleted since the base stays in; re-run
+    ``--mode history`` (yearly) to drop those."""
+    base = pd.read_csv(base_csv, dtype={c: "string" for c in ("source", "snapshot_date", "run_id",
+                                                              "dataSource", "published",
+                                                              "publication")})
+    typed = dwr_rest.retype(base.reindex(columns=sources.LEVEL_FIELDS))
+    base = pd.concat([base[schema.STAMPS].astype(str), typed], axis=1)[schema.LEVEL_COLUMNS]
+    both = pd.concat([base, current], ignore_index=True)
+    return (both.sort_values("modified", na_position="first", kind="stable")
+                .drop_duplicates(KEYS["levels"], keep="last")
+                .sort_values(KEYS["levels"], kind="stable")
+                .reset_index(drop=True))
+
+
 def run(vintage: str | None = None, *, run_id: str | None = None, write_files: bool = True,
-        fail_on_empty: bool = False) -> dict[str, pd.DataFrame]:
+        fail_on_empty: bool = False, levels_base: Path | None = None) -> dict[str, pd.DataFrame]:
     vintage = vintage or latest_vintage()
     if vintage is None:
         raise RuntimeError("no snapshot under data/original/ — retrieve first")
@@ -123,6 +163,12 @@ def run(vintage: str | None = None, *, run_id: str | None = None, write_files: b
     prov: list[ProvenanceRecord] = []
     tables = {t: schema.validate(build(_ingest(t, vintage, prov), t, vintage, run_id), t)
               for t in ("wells", "levels", "log_wells", "picks")}
+    if levels_base is not None:
+        tables["levels"] = schema.validate(merge_levels_base(tables["levels"], levels_base),
+                                           "levels")
+    xwalk = build_usgs_crosswalk(tables["wells"], vintage, prov)
+    if xwalk is not None:
+        tables["usgs_crosswalk"] = schema.validate_crosswalk(xwalk)
     if fail_on_empty and tables["wells"].empty:
         raise RuntimeError("clean.run produced zero wells — likely a layout/endpoint regression.")
     if write_files:
@@ -130,6 +176,8 @@ def run(vintage: str | None = None, *, run_id: str | None = None, write_files: b
         for t, path in (("wells", config.WELLS_CSV), ("levels", config.LEVELS_CSV),
                         ("log_wells", config.LOG_WELLS_CSV), ("picks", config.PICKS_CSV)):
             tables[t].to_csv(path, index=False)
+        if "usgs_crosswalk" in tables:
+            tables["usgs_crosswalk"].to_csv(config.USGS_XWALK_CSV, index=False)
         write(prov, config.PROVENANCE_CSV)
     tables["provenance"] = pd.DataFrame([p.__dict__ for p in prov])
     return tables

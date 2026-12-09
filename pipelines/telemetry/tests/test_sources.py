@@ -1,5 +1,6 @@
 """Request planning: offline, from sources.yaml and the committed seed."""
 import datetime as dt
+from itertools import pairwise
 from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
@@ -46,3 +47,24 @@ def test_water_year_and_default_windows():
     assert pipeline.window(None, None, keyed=False, today=today) == (dt.date(2026, 11, 10), today)
     assert pipeline.window(dt.date(2026, 1, 1), None, keyed=False, today=today)[0] == \
         dt.date(2026, 1, 1)
+
+
+def test_backfill_walks_each_batch_from_its_por_start_in_water_year_windows():
+    """#153: windows never overlap, start at the batch's earliest series, end at ``end``."""
+    series = pd.DataFrame({"abbrev": [f"S{i:03d}" for i in range(60)],
+                           "parameter": ["GAGE_HT"] * 60,
+                           "parameterPorStart": ["2024-06-15"] + ["2025-01-01"] * 49
+                                                + ["1986-03-02"] + ["2020-01-01"] * 9})
+    reqs = sources.plan_backfill(series, dt.date(2026, 12, 9), years=5)
+    first = [r for r in reqs if r.name.startswith("backfill-001")]
+    assert [(_q(r)["startDate"], _q(r)["endDate"]) for r in first] == [
+        ("06/15/2024", "12/09/2026")]
+    second = [(_q(r)["startDate"], _q(r)["endDate"]) for r in reqs
+              if r.name.startswith("backfill-002")]
+    assert second[0] == ("03/02/1986", "09/30/1990") and second[-1][1] == "12/09/2026"
+    assert all(a[1][:5] == "09/30" and b[0][:5] == "10/01" for a, b in pairwise(second))
+    assert len(second) == 9 and _q(reqs[-1])["abbrev"].count(",") == 9
+    floored = sources.plan_backfill(series, dt.date(2026, 12, 9), years=5,
+                                    since=dt.date(2015, 1, 1))
+    assert _q(next(r for r in floored if r.name.startswith("backfill-002")))["startDate"] == \
+        "01/01/2015"

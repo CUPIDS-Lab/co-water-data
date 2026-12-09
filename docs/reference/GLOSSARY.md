@@ -25,7 +25,6 @@ Plain-language definitions of the acronyms and specialist terms used across this
 - **NREL** — the National Renewable Energy Laboratory, the DOE national lab in Golden, Colorado. Renamed the **National Laboratory of the Rockies (NLR)** by DOE on 2025-12-01; its site moved to `nlr.gov`. Both names and both hosts (`nrel.gov`, `nlr.gov`) refer to the same institution — see `AGENTS.md` and #75.
 - **NLR** — the National Laboratory of the Rockies, NREL's name since 2025-12-01 (see **NREL**).
 - **ECMC / COGCC** — Colorado's **Energy & Carbon Management Commission**, formerly the Colorado Oil & Gas Conservation Commission (renamed; both names appear in source history).
-- **CEJ** — the **Center for Environmental Journalism** at CU Boulder, the project's journalism subject-matter partner.
 - **CUPIDS Lab** — the **C**U **P**ublic **I**nterest **D**ata **S**cience Lab, the project's home.
 
 ## Measures & data terms
@@ -48,13 +47,6 @@ Plain-language definitions of the acronyms and specialist terms used across this
 - **GNIS id** — the USGS **Geographic Names Information System** identifier of a named feature; DWR's stream network keys each stream on it.
 - **PLSS** — the **Public Land Survey System**, the U.S. grid of townships, sections and quarter-sections used to locate wells and land parcels.
 
-## Research & methodology
-
-- **TDM** — **text and data mining**: the non-consumptive analysis of in-copyright text (here, news articles) that underpins the project's fair-use posture.
-- **coverage_tier** — a journalist's level of environmental reporting (dedicated beat / frequent / occasional), used to avoid mislabeling a one-off contributor as an "environmental journalist."
-- **citation_type** — the six-way classification of how a news article references a public dataset (defined in the draft codebook, [`corpus/docs/codebook.md`](../../corpus/docs/codebook.md)).
-- **Krippendorff's α (alpha)** — a chance-corrected measure of inter-coder agreement; the project targets α ≥ 0.80 before scaling human coding.
-
 ## Publishing & standards
 
 - **FAIR** — **F**indable, **A**ccessible, **I**nteroperable, **R**eusable; the open-data principles the project aims at.
@@ -64,4 +56,4 @@ Plain-language definitions of the acronyms and specialist terms used across this
 - **UNF** — **Universal Numeric Fingerprint**, Dataverse's content hash that lets a specific dataset version be cited and verified.
 - **OKF** — **Open Knowledge Format**, the concept-catalog bundle planned for L5 publication.
 - **Datasette / Quarto** — the tools planned for the L5 public site (a queryable data catalog and a documentation site).
-- **R2** — **Cloudflare R2**, the object storage for bulk artifacts (raw HTML, archived snapshots).
+- **R2** — **Cloudflare R2**, a hosted object store; named in the open-formats rule in `AGENTS.md` (anything it holds must be exportable). The project stores nothing there today.

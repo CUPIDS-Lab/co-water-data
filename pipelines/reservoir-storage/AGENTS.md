@@ -48,6 +48,7 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 | `src/reservoir/clean.py` | Orchestrator: ingest all → concat → screen → validate → write CSV + provenance. |
 | `src/reservoir/screen.py` | Plausibility screen: removes impossible values before the CSV is written; lists them in `data/audit/screened_out.csv` (#40). |
 | `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile` (dated anchors), `coverage_gaps`. |
+| `scripts/build_reservoir_capacities.py` | Builds `data/lookups/reservoir_capacities.csv` (each reservoir's dam capacity, from CO DWR Dam Safety + the National Inventory of Dams) for the capacity screen (#134). |
 | `scripts/build_reconcile_anchors.py` | Builds `data/lookups/reconcile_anchors.csv` from Reclamation's published storage (#38). |
 | `src/reservoir/stations.py` | Reservoir enumeration: build each source's catalog/station-list URL + parse it into the seed (`merge_into_seed`); `with_reference_names` / `write_reservoir_dimension` (the published `data/processed/reservoirs.csv`: the seed + `division_name` / `water_district_name` from `co_pipeline_core.reference`, #122). |
 | `src/reservoir/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
@@ -89,7 +90,7 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   in `provenance.csv:retrieved_at`. Composite key is enforced unique in pandera.
 - **`src/reservoir/` not `scripts/`.** Deliberate deviation from the data-liberation
   template's `scripts/` convention, for consistency with the parent repo's
-  `src/<pkg>/` + thin-notebooks architecture (`context/architecture.md`).
+  `src/<pkg>/` + thin-notebooks architecture (see the root `AGENTS.md`, "How we work").
 - **No network on import.** Only `fetch.py` touches the network, and only when a
   notebook calls it — a live pull is always a deliberate, visible step.
 - **Concepts carry caveats.** `data/lookups/concepts.yaml` — especially the
@@ -103,6 +104,14 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   (counts in `screen_summary.json` and `summary-latest.md`). Many CDSS stations report
   a **gage height** under `ELEV`; those values fall below 3,000 ft and are screened out,
   so `elevation_ft` always means feet above sea level. See the decision log (2026-12-09).
+  Storage is also screened against **each reservoir's capacity** (#134): values more
+  than 10% above `capacity_af` in `data/lookups/reservoir_capacities.csv` (NID maximum
+  storage, flood pool included) and storage on a day whose elevation was screened as a
+  spike, off-series or above the range. Flat-lined storage is **not** removed (a full or
+  small reservoir also repeats values); runs above the normal pool are listed in
+  `data/audit/flat_storage_runs.csv`. Rebuild the capacities only with
+  `scripts/build_reservoir_capacities.py`; a new reservoir in `reservoirs.csv` needs a
+  row there (a test checks they match).
 - **A missing reservoir is a failure, not a quiet gap.** `fetch` logs failures to
   `fetch_errors.json` and 404 "zero records" answers to `fetch_nodata.json`; after a
   live clean, `audit.coverage_gaps` checks the CSV against the expected-non-empty set
@@ -120,7 +129,7 @@ All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,nor
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
 schema + composite-key uniqueness, the enumeration helpers and the DWR reference-name join (#122)
-(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), and the reconciliation (`test_reconcile.py`). 50 tests; the suite runs offline with no network.
+(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`). 58 tests; the suite runs offline with no network.
 
 ## Known limitations
 

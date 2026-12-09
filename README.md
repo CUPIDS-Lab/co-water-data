@@ -10,7 +10,6 @@ A CUPIDS Lab (CU Public Interest Data Science Lab) project. New to the acronyms?
 
 - **Fourteen data pipelines** ([`pipelines/`](pipelines/README.md)). Each one downloads one kind of Colorado water data, such as river flow, snowpack, reservoir levels or water rights, and turns it into a tidy table.
 - **The source catalog** ([`docs/planning/`](docs/planning/)). A hand-checked list of where Colorado's environmental data lives and how at-risk it is.
-- **A news-citation study, not built yet** ([`corpus/`](corpus/README.md)). Planned research on which public datasets Colorado's environmental journalists cite. It is scaffolded but blocked until its privacy and copyright rules are settled.
 - **The rules we work by** ([`docs/`](docs/)). Who can see what, how personal information in agency records is handled, and how data is checked before it is published.
 
 ## How it works
@@ -28,11 +27,6 @@ flowchart LR
   W --> T
   C --> T
   T --> D["Harvard Dataverse<br/>(planned, with DOIs)"]
-  subgraph Research["Research layer"]
-    direction LR
-    K["Source catalog<br/>57 sources, risk-rated"] --> N["News-citation study<br/>(planned)"]
-  end
-  C ~~~ K
 ```
 
 Each pipeline does the same four things:
@@ -75,7 +69,7 @@ Data from the State of Colorado comes with the State's terms of use; each pipeli
    uv run python -m streamflow.pipeline --mode demo --fresh
    ```
 
-3. Find work in the [issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [project board](https://github.com/orgs/CUPIDS-Lab/projects/1). Plans live there, not in Markdown files. Issues labeled [`blocking`](https://github.com/CUPIDS-Lab/co-water-data/issues?q=is%3Aissue+is%3Aopen+label%3Ablocking) guard a real action, such as publishing or collecting article text. Don't do that action until the issue is closed.
+3. Find work in the [issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [project board](https://github.com/orgs/CUPIDS-Lab/projects/1). Plans live there, not in Markdown files. Issues labeled [`blocking`](https://github.com/CUPIDS-Lab/co-water-data/issues?q=is%3Aissue+is%3Aopen+label%3Ablocking) guard a real action, such as publishing a dataset. Don't do that action until the issue is closed.
 4. Before collecting, publishing or sharing data, read the matching checklist in [`docs/responsible-data/`](docs/responsible-data/).
 
 ### I want to cite it
@@ -110,15 +104,14 @@ DWR is the Colorado Division of Water Resources; CDSS is its data system. Longer
 | Folder | What's inside |
 | --- | --- |
 | [`pipelines/`](pipelines/README.md) | The fourteen data pipelines and their shared library (`_core/`) |
-| [`corpus/`](corpus/README.md) | The news-citation study, scaffolded and blocked |
 | [`docs/`](docs/) | Planning, reference, governance and responsible-data documents (table below) |
-| [`context/`](context/) | Design memos: methodology, technical architecture, source-inventory audit |
+| [`context/`](context/) | The source-inventory audit behind the catalog |
 | [`audits/`](audits/README.md) | Dated QA audits, after-action reviews and revision plans |
 | [`tools/catalog/`](tools/catalog/README.md) | Code that checks the source catalog and matches cited web addresses to it |
 | `.github/` | Automated checks, the monthly refresh, the daily calls archive and the board sync ([guide](.github/workflows/README.md)) |
 | `.skills/` | Task guidance for agents: data intake, documentation, release |
 
-Project status in one line: maturity level **L4** (collaborative, responsible and accessible); MIT-licensed open code and open data; public agency data today, with a sensitive tier reserved for the future news corpus.
+Project status in one line: maturity level **L4** (collaborative, responsible and accessible); MIT-licensed open code and open data; public agency data only.
 
 ## Documentation
 
@@ -128,10 +121,10 @@ Repository documentation lives in a **[`docs/`](docs/) tree** — the root keeps
 | --- | --- |
 | **[`docs/planning/`](docs/planning/)** | [PROJECT-MANAGEMENT](docs/planning/PROJECT-MANAGEMENT.md) — how we track work: plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), not in Markdown · the source catalog JSON |
 | **[`docs/reference/`](docs/reference/)** | [DATA-DICTIONARY](docs/reference/DATA-DICTIONARY.md) — catalog schema, grain, provenance, known issues · [GLOSSARY](docs/reference/GLOSSARY.md) — acronyms & terms · [decision-log](docs/reference/decision-log.md) — why key choices were made |
-| **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what · [collaboration-protocol](docs/governance/collaboration-protocol.md) · [contributed-data-intake](docs/governance/contributed-data-intake.md) — licensed-database manual-export workflow · [disposal-and-breach-response](docs/governance/disposal-and-breach-response.md) — draft, not adopted (#83) |
+| **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what · [collaboration-protocol](docs/governance/collaboration-protocol.md) |
 | **[`docs/responsible-data/`](docs/responsible-data/)** — L4 | [INSTALLED-BASE](docs/responsible-data/INSTALLED-BASE.md) — values spine as repo requirements · [data-management-plan](docs/responsible-data/data-management-plan.md) · [data-card](docs/responsible-data/data-card.md) — dataset transparency summary · checklists: [responsible-data](docs/responsible-data/responsible-data-checklist.md) · [data-bulletproofing](docs/responsible-data/data-bulletproofing-checklist.md) · [data-quality](docs/responsible-data/data-quality-checklist.md) · [accessibility](docs/responsible-data/accessibility-checklist.md) |
 
-Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when) · [`context/`](context/) (design memos) · [`audits/`](audits/README.md) (dated QA records, for example [`audits/qa/2026-12-09-reservoir-reconciliation.md`](audits/qa/2026-12-09-reservoir-reconciliation.md)).
+Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when) · [`context/`](context/) (the source-inventory audit) · [`audits/`](audits/README.md) (dated QA records, for example [`audits/qa/2026-12-09-reservoir-reconciliation.md`](audits/qa/2026-12-09-reservoir-reconciliation.md)).
 
 ## Citation
 

@@ -1,0 +1,84 @@
+{
+ "_comment": "Trimmed real CDSS telemetrytimeseriesday response: Dillon Reservoir (DILRESCO) STORAGE, 1996-07-15..21 and 1999-10-10..17, retrieved 2026-12-09 from dwr.state.co.us/Rest/GET/api/v2. Holds 18,298,530 / 8,397,440 / 20,284,740 / 3,588,909 acre-ft on the days of the impossible elevations in dwr_cdss_dillon_elev_impossible_sample.json; Dillon's capacity is about 305,000 acre-ft.",
+ "ResultList": [
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1996-07-18T00:00:00",
+   "measValue": 18298528.0,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": "*",
+   "measCount": 8,
+   "modified": "1996-07-18T15:00:00"
+  },
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1996-07-19T00:00:00",
+   "measValue": 8397440.0,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": "e",
+   "measCount": 8,
+   "modified": "1996-07-19T11:00:00"
+  },
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1999-10-13T00:00:00",
+   "measValue": 20284737.111111,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": "e",
+   "measCount": 9,
+   "modified": "1999-10-13T23:00:00"
+  },
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1999-10-14T00:00:00",
+   "measValue": 3588908.845703,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": "*",
+   "measCount": 24,
+   "modified": "1999-10-14T23:00:00"
+  },
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1999-10-15T00:00:00",
+   "measValue": 251600.791666,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": " ",
+   "measCount": 24,
+   "modified": "1999-10-15T23:00:00"
+  },
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1999-10-16T00:00:00",
+   "measValue": 251070.01888,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": " ",
+   "measCount": 24,
+   "modified": "1999-10-16T23:00:00"
+  },
+  {
+   "abbrev": "DILRESCO",
+   "parameter": "STORAGE",
+   "measDate": "1999-10-17T00:00:00",
+   "measValue": 250595.973958,
+   "measUnit": "ACFT",
+   "flagA": null,
+   "flagB": " ",
+   "measCount": 24,
+   "modified": "1999-10-17T23:00:00"
+  }
+ ],
+ "ResultCount": 7,
+ "PageCount": 1
+}
