@@ -21,6 +21,8 @@ uv sync --extra dev
 uv run pytest -q                                              # offline
 uv run python -m dwr_telemetry.pipeline --mode demo --fresh   # offline smoke run (fixtures)
 uv run python -m dwr_telemetry.pipeline --mode live --start 2026-12-01 --end 2026-12-03   # light live test (27 calls)
+uv run python -m dwr_telemetry.pipeline --mode demo --hourly  # offline hourly smoke run
+uv run python -m dwr_telemetry.pipeline --hourly --plan       # hourly batch table (offline)
 uv run python scripts/build_series_seed.py                    # regenerate the seed (1 call)
 ```
 
@@ -37,6 +39,7 @@ uv run python scripts/build_series_seed.py                    # regenerate the s
 | `src/dwr_telemetry/parsers.py` | Page → frame; rejects truncated pages and unrequested fields |
 | `src/dwr_telemetry/schema.py` | Columns, types, keys, `validate()` |
 | `src/dwr_telemetry/seed.py` | Scope rules, sibling series, build / load / write the seed |
+| `src/dwr_telemetry/hourly.py` | Hourly values (#153): plan (water year x division batches, one parameter a request), batch table, request status from the hourly manifest, publication one CSV per complete water year |
 | `src/dwr_telemetry/clean.py` | Inventory → stations / series / parameters; daily filtered to in-scope pairs; X/Y tables |
 | `src/dwr_telemetry/audit.py` | Privacy (gating), seed drift, empty series, flags vs `stationflags`, codes vs `telemetryparams`, summary |
 | `src/dwr_telemetry/pipeline.py` | CLI: retrieve → audit-raw → clean → audit → publish; exit codes 0, 1, 2, 3, 5 |
@@ -47,17 +50,18 @@ uv run python scripts/build_series_seed.py                    # regenerate the s
 - **Units travel with values** (`measUnit`, `parameterUnit`): DWR's `telemetryparams` has no units, and 19 codes come in more than one.
 - **Join through `co_pipeline_core.reference`** (#122): `divisionName`, `waterDistrictName`, `telemetryparams`, `stationflags`. No vendored code lists.
 - **Daily requests ask for the union of a batch's parameters** (the API takes comma-separated `abbrev` and `parameter`); `clean` keeps only in-scope pairs, so out-of-scope values (streamflow's `DISCHRG`) are fetched but never published.
+- **Hourly is its own long-running mode (#153, maintainer decision: hourly for every series, no 15-minute raw).** `--hourly` plans water year x division batches, newest first, one parameter a request, so DWR returns only rows we keep (the daily union would cost 25% more rows). The pages go under `data/original/dwr_rest/hourly/` with their own manifest, which records each request's page count and the zero-record answers. A resumed run therefore skips saved pages without reading them, and a daily `--fresh` run never clears the tree (`pipeline._keep`). The hourly endpoint includes `endDate`'s midnight, so a request ends at the next October 1 and `hourly.request_frame` drops that hour. A water year is published (`telemetry_hourly/wy<YYYY>.csv`) once all its requests are complete; it is split by division if it would pass the 2.5 GiB Dataverse limit. A 403 exits 5 and the hourly summary names the resume command. The full record is about 326 million rows, 9,677 calls and about 136 keyed days (README).
 - **USBR stations are left to RISE** (`out:rise`), as reservoir-storage does.
 - **Archive tables are opt-in** (`--archive`): 470,000 rating-table rows are not a monthly refresh.
 - **Fixtures are minimized** like live pages (no well names in git).
 
 ## Test coverage
 
-Offline, from trimmed real responses (2026-12-09: seven stations covering every scope, one well; three days of daily values; six field measurements; slices of the rating and shift tables). `test_sources` (URL contract, batching, windows, backfill plan), `test_fetch` (paging, 404/403, minimize before write, no cache, Token header), `test_clean` (in-scope filter, X/Y order, new series, reference codes), `test_seed` (scope rules, checksum, no sibling overlap), `test_pipeline_integration` (demo end to end, units, reference joins, exit 5), `test_personal_info` (GOVERNANCE.md rule 6), `test_disclaimer` (#92).
+Offline, from trimmed real responses (2026-12-09: seven stations covering every scope, one well; three days of daily values; six field measurements; slices of the rating and shift tables; one real hourly response across the WY2026/WY2027 boundary). `test_sources` (URL contract, batching, windows, backfill plan), `test_fetch` (paging, 404/403, minimize before write, no cache, Token header), `test_clean` (in-scope filter, X/Y order, new series, reference codes), `test_seed` (scope rules, checksum, no sibling overlap), `test_pipeline_integration` (demo end to end, units, reference joins, exit 5), `test_personal_info` (GOVERNANCE.md rule 6), `test_disclaimer` (#92), `test_hourly` (#153: batch order, one parameter a request, the window and its closing midnight, the seed plan covers every in-scope series, batch sizes and keyed days, resume without re-reading pages, exit 5 with the resume point, the daily `--fresh` keeps the hourly tree, the split by division over the Dataverse limit, the CLI). 40 tests.
 
 ## Known limitations
 
-- Daily aggregates only; DWR's raw 15-minute and hourly series (`telemetrytimeseriesraw`, `telemetrytimeserieshour`) are not pulled. Whether to pull them is a maintainer decision in #153 (`docs/survey-notes.md` has the sizes).
+- No 15-minute raw values (`telemetrytimeseriesraw`): the maintainer chose hourly only (#153). The hourly retrieval is built but had not run as of 2026-12-09; it takes about 136 keyed days at the observed limit.
 - The monthly refresh without a key covers 30 days. `--backfill` pulls the full keyed history (202 requests, about 480 calls, at most 13.7 million rows). It was not run on 2026-12-09 because the shared key's daily limit was spent (#153).
 - Rating-table rows with a blank `ratingTableName` cannot be tied to a station.
 - The Dataverse deposit is draft-only in CI; publishing a DOI is a human step (#36).
