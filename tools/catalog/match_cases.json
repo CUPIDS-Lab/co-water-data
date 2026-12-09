@@ -87,6 +87,15 @@
     ],
     "https://www.waterqualitydata.us/": [
       "water-fed-epa-wqp"
+    ],
+    "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncdc.noaa.gov/cdo-web/datasets": [
+      "water-fed-noaa-ncei"
+    ],
+    "https://www.ncei.noaa.gov/access/billions/state-summary/CO": [
+      "water-fed-noaa-ncei"
     ]
   },
   "known_bad": [
@@ -98,6 +107,7 @@
     "https://evilnlr.gov/",
     "https://www.nytimes.com/2025/12/01/climate/nrel-rename.html",
     "https://www.colostate.edu/",
+    "https://www.noaa.gov/",
     "mailto:someone",
     ""
   ]

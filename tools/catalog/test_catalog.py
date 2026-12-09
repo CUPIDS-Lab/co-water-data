@@ -80,12 +80,14 @@ class TestCatalog(unittest.TestCase):
     def test_at_risk_federal_sources_carry_archive_snapshots(self):  # #84
         by_id = {s["id"]: s for s in CATALOG["sources"]}
         for sid in ("pollution-fed-epa-envirofacts-tri", "pollution-fed-epa-echo",
-                    "pollution-fed-epa-ejscreen-removed", "pollution-state-enviroscreen"):
+                    "pollution-fed-epa-ejscreen-removed", "pollution-state-enviroscreen",
+                    "water-fed-noaa-ncei"):
             with self.subTest(source=sid):
                 snaps = by_id[sid].get("archive_snapshots", [])
                 self.assertTrue(snaps)
                 self.assertEqual(by_id[sid]["erosion_flag"].get("reviewed"), CATALOG["compiled_date"])
-        self.assertTrue(CATALOG.get("uncatalogued_archive_snapshots"))   # NOAA NCEI
+        # NOAA NCEI's captures moved from the container field to its own record (#159).
+        self.assertEqual(CATALOG.get("uncatalogued_archive_snapshots", []), [])
 
     def test_nrel_and_nlr_both_map_to_one_source(self):  # #75
         wtk = next(s for s in CATALOG["sources"] if s["id"] == WTK)

@@ -13,7 +13,7 @@ Standard-library helpers for the curated source catalog
   `archive_snapshots` (Wayback URL timestamp = `captured`), no bare umbrella
   host such as `epa.gov`, every link resolves to a source).
 - `test_catalog.py`: the known-good and known-bad URLs plus validator checks.
-- `match_cases.json`: the 39 known-good and known-bad URLs that this directory's
+- `match_cases.json`: the 43 known-good and known-bad URLs that this directory's
   tests run.
 
 `catalog_match` is the only implementation of the matching rules (#130). A change to
