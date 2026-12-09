@@ -21,8 +21,8 @@
 
 ---
 
-## ⚠️ Data-integrity caveat for researchers (read first)
-During research, search results for NREL returned content asserting that the National Renewable Energy Laboratory had been "renamed" to "National Laboratory of the Rockies (NLR)" with a new domain `developer.nlr.gov` (and a claimed "developer.nrel.gov retired May 29, 2026"). **This appears to be spurious/unverified content and should NOT be trusted.** The authoritative agency is the **National Renewable Energy Laboratory (NREL)**, a DOE national lab, with its developer API historically at `developer.nrel.gov` and main site `nrel.gov`. Undergraduates should verify the live NREL domain directly and treat the "NLR" rebrand as unconfirmed until checked against an official DOE/NREL source.
+## ⚠️ Data-integrity caveat for researchers (read first) — corrected 2026-12-09
+During research, search results for NREL said the National Renewable Energy Laboratory had been renamed the "National Laboratory of the Rockies (NLR)" with a new domain (`nlr.gov`, `developer.nlr.gov`). The June 2026 version of this memo called that "spurious" and told readers not to trust it. **That was wrong.** The Department of Energy renamed NREL the National Laboratory of the Rockies on **December 1, 2025**, effective immediately in DOE communications (some secondary reports add that the name still needs congressional authorization; DOE's announcement does not say so) ([DOE announcement](https://www.energy.gov/eere/articles/energy-department-renames-nrel-national-lab-rockies)); the lab's site is now `nlr.gov`. NREL and NLR are **one institution under two names**: cite it as NREL for work before 2025-12-01 and NLR after, and treat both `nrel.gov` and `nlr.gov` as valid hosts. The lesson is still to verify, but against the primary source (energy.gov), not against expectation (#75; `docs/reference/decision-log.md`).
 
 ---
 
@@ -173,11 +173,11 @@ During research, search results for NREL returned content asserting that the Nat
 
 ### A. Federal
 **NREL WIND Toolkit (Wind Integration National Dataset)**
-- Agency: National Renewable Energy Laboratory (DOE). Theme: Wind (modeled wind resource, met conditions, turbine power). Granularity: 2-km grid, CONUS (Colorado covered); 120,000+ representative points. Temporal: 2007–2013/2014 (model output).
+- Agency: National Laboratory of the Rockies (NLR; National Renewable Energy Laboratory until 2025-12-01) (DOE). Theme: Wind (modeled wind resource, met conditions, turbine power). Granularity: 2-km grid, CONUS (Colorado covered); 120,000+ representative points. Temporal: 2007–2013/2014 (model output).
 - Access: Developer API, HSDS (cloud/Amazon S3), bulk download via OpenEI/AWS, point/area downloader. Format: CSV, HDF5; API. License: Public domain (DOE/public release). Cadence: Static (fixed model-year dataset; successor products like WTK-LED/HRRR-based added over time).
-- URL (verify domain): https://www.nrel.gov/grid/wind-toolkit ; data https://data.openei.org/submissions/2 ; AWS bucket nrel-pds-wtk
+- URL: https://www.nlr.gov/grid/wind-toolkit (formerly https://www.nrel.gov/grid/wind-toolkit) ; data https://data.openei.org/submissions/2 ; AWS bucket nrel-pds-wtk
 - Enclosure: Partial — API requires a free key (email/affiliation); rate-limited.
-- Erosion: Partial — DOE/NREL funding dependence; **see data-integrity caveat above regarding unverified "NLR/nlr.gov" rebrand claims** — verify the live NREL domain before citing.
+- Erosion: Partial — DOE/NREL funding dependence; the lab was renamed NLR on 2025-12-01 and its URLs moved from `nrel.gov` to `nlr.gov` (see the corrected data-integrity caveat above); old links may break.
 
 **U.S. Energy Information Administration (EIA) — wind generation/capacity**
 - Agency: EIA (DOE). Theme: Wind (electricity generation, capacity by plant/state). Granularity: Plant/state, Colorado. Temporal: Multi-decadal monthly series; ongoing.
@@ -402,10 +402,10 @@ During research, search results for NREL returned content asserting that the Nat
 
 **Stage 3 — Fill the thin cells (months 3–6).** The matrix shows Wind/Local-Regional, Fire/Local-Regional, and Minerals/Local-Regional as thinnest. Assign undergraduates to: enumerate county OEM wildfire/CWPP datasets; locate utility/university met-tower wind data (CU, CSU, NCAR, Xcel); and pull county-level aggregate/O&G surface overlays. **Threshold:** a theme×tier cell is "complete enough to hand off" when it has ≥2 named primary sources with verified URLs and access methods.
 
-**Stage 4 — Standardize records & flag provenance (ongoing).** Enter every source into a structured schema (the 10 default fields + 2 flags). Mark each "verified" vs. "needs follow-up." Specifically re-verify: the NREL domain question (the NLR/nlr.gov claim — almost certainly spurious); the Larimer County download hub; the CoAgMet license; and the Reclamation RISE URL.
+**Stage 4 — Standardize records & flag provenance (ongoing).** Enter every source into a structured schema (the 10 default fields + 2 flags). Mark each "verified" vs. "needs follow-up." Specifically re-verify: the NREL domain question (resolved 2026-12-09: the NLR/nlr.gov rename is real, #75); the Larimer County download hub; the CoAgMet license; and the Reclamation RISE URL.
 
 ## Caveats
-- **Source-poisoning warning (NREL):** Search results contained apparently fabricated claims that NREL was renamed "National Laboratory of the Rockies" with domain nlr.gov and that developer.nrel.gov was "retired May 29, 2026." This is unverified and likely false; cite NREL/nrel.gov and verify before use.
+- **NREL is now NLR (corrected 2026-12-09):** an earlier version of this caveat called the rename of NREL to the "National Laboratory of the Rockies" (`nlr.gov`) a fabrication. DOE announced the rename on 2025-12-01 (energy.gov). Cite the lab under the name in use at the time and keep both hosts. The claimed "developer.nrel.gov retired May 29, 2026" date has not been checked against an official source.
 - **Federal volatility (2025–2026):** Per EDGI's "Climate of Suppression" tracking (reported by NPR, Aug 8, 2025), EDGI recorded "632 changes" to federal environmental websites in the first 100 days of the second Trump term versus "371 important changes" in the comparable 2017 period — a ~70% increase, observed even though EDGI monitored far fewer pages in 2025 (4,429) than in 2017 (>25,000). The National Security Archive Climate Change Transparency Project (Sept 30, 2025) documents that the entire climate.gov team was fired May 31, 2025; that the National Climate Assessment reports and USGCRP/globalchange.gov were taken offline; and that 404 Media found removed data.gov datasets came "disproportionately" from NOAA, NASA, DOI, DOE, and EPA. (A widely cited figure of "18 federal data resources taken down/discontinued as of Dec 1, 2025" appears in secondary reporting but could not be confirmed against an authoritative primary source — re-verify against EDGI's Federal Environmental Web Tracker before citing.) Congressionally mandated data *collection* (much NOAA/USGS data) largely continues, but the public-access *tools* are the vulnerable layer. Treat all federal climate/EJ access paths as at-risk and mirror proactively.
 - **Decommission vs. deletion:** The USGS NWISWeb decommission is a *modernization/migration* (data persists in WDFN), not deletion — but it breaks old URLs and APIs and was accelerated by an appropriations lapse. Distinguish "migrated" from "removed" in the catalog.
 - **Records-only/enclosure sources:** Denver Water (account-gated), SECWCD (no portal), El Paso County premium data (paid), and DRMS/DWR Laserfiche document stores are not fully open; budget time for request workflows.

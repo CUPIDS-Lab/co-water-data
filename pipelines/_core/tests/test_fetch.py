@@ -45,3 +45,42 @@ def test_make_emitter_throttled_uses_render(capsys):
     emit({"phase": "start"})
     out = capsys.readouterr().out
     assert "RENDERED start" in out
+
+
+def _prepared(sess, url):
+    import requests
+    return sess.prepare_request(requests.Request("GET", url))
+
+
+def test_make_session_sends_cdss_key_as_token_header_only_to_cdss(tmp_path):
+    s = core.make_session(tmp_path, "test-agent", cdss_api_key="k-123")
+    cdss = _prepared(s, f"https://{core.CDSS_HOST}/Rest/GET/api/v2/structures?format=json")
+    assert cdss.headers.get("Token") == "k-123"
+    assert "k-123" not in cdss.url and "apiKey" not in cdss.url
+    usgs = _prepared(s, "https://waterservices.usgs.gov/nwis/dv/?format=json")
+    assert "Token" not in usgs.headers
+
+
+def test_make_session_without_key_sends_no_token(tmp_path):
+    s = core.make_session(tmp_path, "test-agent")
+    p = _prepared(s, f"https://{core.CDSS_HOST}/Rest/GET/api/v2/structures")
+    assert "Token" not in p.headers
+
+
+def test_make_session_drops_token_on_off_host_redirect(tmp_path):
+    s = core.make_session(tmp_path, "test-agent", cdss_api_key="k-123")
+    first = _prepared(s, f"https://{core.CDSS_HOST}/Rest/GET/api/v2/structures")
+    nxt = first.copy()                     # resolve_redirects copies the headers...
+    nxt.url = "https://elsewhere.example/landing"   # ...then points at the new host
+
+    class _Redirect:
+        request = first
+
+    s.rebuild_auth(nxt, _Redirect())
+    assert first.headers.get("Token") == "k-123" and "Token" not in nxt.headers
+
+
+def test_make_session_keeps_credentials_out_of_cache_keys(tmp_path):
+    s = core.make_session(tmp_path, "test-agent", cdss_api_key="k-123")
+    ignored = set(s.settings.ignored_parameters)
+    assert {"Token", "ApiKey", "apiKey"} <= ignored
