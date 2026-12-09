@@ -1,0 +1,179 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370110106480200",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "221SKRK",
+    "national_aquifer_code": "N300COPLTS",
+    "aquifer_type_code": null,
+    "well_constructed_depth": 1720.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370110106480200",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370122107522700",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "125ANMS",
+    "national_aquifer_code": "N300COPLTS",
+    "aquifer_type_code": "U",
+    "well_constructed_depth": 138.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370122107522700",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370425107044900",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "211LWIS",
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 50.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370425107044900",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370441107342201",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "124SNJS",
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 199.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370441107342201",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370620107442800",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "124SNJS",
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 194.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370620107442800",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370630107104000",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "211LWIS",
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 72.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370630107104000",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370908106581101",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": null,
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 245.0,
+    "hole_constructed_depth": 245.0
+   },
+   "id": "USGS-370908106581101",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370934107404100",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "124SNJS",
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 502.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-370934107404100",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "370938107185401",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "211FRLD",
+    "national_aquifer_code": null,
+    "aquifer_type_code": "C",
+    "well_constructed_depth": 47.0,
+    "hole_constructed_depth": 47.0
+   },
+   "id": "USGS-370938107185401",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "373235108440400",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "210DKOT",
+    "national_aquifer_code": "N300COPLTS",
+    "aquifer_type_code": null,
+    "well_constructed_depth": 80.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-373235108440400",
+   "geometry": null
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "monitoring_location_number": "380258108544400",
+    "agency_code": "USGS",
+    "site_type_code": "GW",
+    "aquifer_code": "111VLFL",
+    "national_aquifer_code": null,
+    "aquifer_type_code": null,
+    "well_constructed_depth": 125.0,
+    "hole_constructed_depth": null
+   },
+   "id": "USGS-380258108544400",
+   "geometry": null
+  }
+ ],
+ "numberReturned": 11,
+ "links": [
+  {
+   "type": "application/geo+json",
+   "rel": "self",
+   "title": "This document as GeoJSON",
+   "href": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items?f=json&skipGeometry=true&limit=10000&id=USGS-370110106480200,USGS-370122107522700,USGS-370425107044900,USGS-370441107342201,USGS-370620107442800,USGS-370630107104000,USGS-370908106581101,USGS-370934107404100,USGS-370938107185401,USGS-373235108440400,USGS-380258108544400,USGS-371145105523001&properties=monitoring_location_number,agency_code,site_type_code,aquifer_code,national_aquifer_code,aquifer_type_code,well_constructed_depth,hole_constructed_depth"
+  }
+ ]
+}

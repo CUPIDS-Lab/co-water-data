@@ -98,7 +98,7 @@ Cite the project, and the agency each dataset comes from. Each pipeline's README
 | [structures](pipelines/structures/README.md) | Ditches, canals and tunnels, and how much water each diverted | DWR | [#97](https://github.com/CUPIDS-Lab/co-water-data/issues/97) |
 | [well-permits](pipelines/well-permits/README.md) | Snapshot of every well permit, with personal details removed | DWR, data.colorado.gov | [#99](https://github.com/CUPIDS-Lab/co-water-data/issues/99) |
 | [dam-safety](pipelines/dam-safety/README.md) | Dam inventory: hazard class, inspections, storage restrictions | DWR, data.colorado.gov | [#101](https://github.com/CUPIDS-Lab/co-water-data/issues/101) |
-| [irrigated-lands](pipelines/irrigated-lands/README.md) | Irrigated parcels by crop and irrigation method, 1936–2024 | CDSS GIS | [#103](https://github.com/CUPIDS-Lab/co-water-data/issues/103) |
+| [irrigated-lands](pipelines/irrigated-lands/README.md) | Irrigated parcels by crop and irrigation method, 1936–2025, all seven water divisions | CDSS GIS, DWR | [#103](https://github.com/CUPIDS-Lab/co-water-data/issues/103), [#161](https://github.com/CUPIDS-Lab/co-water-data/issues/161) |
 | [dwr-reference](pipelines/dwr-reference/README.md) | Code tables the other DWR datasets join through (divisions, districts, flags) | DWR | [#94](https://github.com/CUPIDS-Lab/co-water-data/issues/94) |
 
 DWR is the Colorado Division of Water Resources; CDSS is its data system. Longer descriptions, caveats and the full source diagram are in [`pipelines/README.md`](pipelines/README.md).
