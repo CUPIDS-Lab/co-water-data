@@ -66,7 +66,8 @@ One row per zip: source URL, retrieval time, the zip's sha256, extraction qualit
 ## Not published
 
 - **Geometry.** Parcel polygons are not read. The zips themselves are not kept or redistributed: some also hold well layers with `WELL_NAME` (see the README).
-- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `COMMENTS`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes and free text, not read.
+- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes, not read.
+- **`COMMENTS`.** Free text, which GOVERNANCE.md rule 2 drops (#142). Not read; the audit lists the layers that carry it.
 
 ## State of Colorado data disclaimer
 

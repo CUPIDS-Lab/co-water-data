@@ -12,7 +12,7 @@ All checks are informational; column and key failures stop a table earlier, in
 - **Consistency:** rows whose ``CAL_YEAR`` attribute disagrees with the layer's year;
   division and water-district codes missing from the DWR reference lookups.
 - **Personal information:** fields the zips hold that rule 2 drops (``WELL_NAME`` on
-  well layers), with the number of layers carrying each. None of them is read. The
+  well layers, the free-text ``COMMENTS``), with the number of layers carrying each. None of them is read. The
   parcel ids ``PARCEL_ID`` and ``MASTER_ID`` are read and published (#103).
 """
 from __future__ import annotations
