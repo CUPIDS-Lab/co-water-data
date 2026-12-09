@@ -22,15 +22,20 @@ that would bring article text or journalist records into the project refuses wit
 `pipelines/*/pyproject.toml` to the monthly **live** refresh. This corpus is not a
 monthly agency-API refresh and must never run live on a schedule, so it sits at the top
 level with its own CI job (`.github/workflows/corpus-ci.yml`). It still builds on the
-shared [`co_pipeline_core`](../pipelines/_core/README.md) (provenance hashing) through a
-uv path dependency, and that CI job reruns when `_core` changes.
+shared [`co_pipeline_core`](../pipelines/_core/README.md) (provenance hashing) and on the
+Stage-A URL matcher in [`tools/catalog/`](../tools/catalog/README.md) (`catalog_match`,
+the single implementation of the catalog's `match_hosts` rules, #130) through uv path
+dependencies, and that CI job reruns when either changes.
 
 ## Quickstart
 
 ```bash
 cd corpus
 uv sync --extra dev                       # pinned environment (uv.lock)
-uv run pytest -q                          # 71 tests, offline, synthetic fixtures only
+<<<<<<< HEAD
+=======
+uv run pytest -q                          # 75 tests, offline, synthetic fixtures only
+>>>>>>> origin/main
 uv run python -m cejcorpus.pipeline       # dry-run: schema, dictionary, gate, stage plan
 uv sync --extra dev --extra notebooks     # add JupyterLab + papermill for the notebooks
 ```

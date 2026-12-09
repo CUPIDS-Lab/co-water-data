@@ -85,10 +85,11 @@ Bump the minor version for additive changes and the major version for any remova
 - Entries are lowercase, with no scheme, no leading `www.`, no query and no trailing `/`.
 - A **bare host** (`waterdata.usgs.gov`) matches that host and any subdomain of it.
 - A **host + path** (`epa.gov/aqs`) matches that exact host (after stripping `www.`) and a path prefix that ends at a `/` boundary. Paths compare lowercase.
-- Hosts shared by many unrelated datasets (`epa.gov`, `usgs.gov`, `colorado.gov`, `state.co.us`, the parent `arcgis.com` hub domains, county government hosts, …) may appear only with a path. The list is `UMBRELLA_HOSTS` in `tools/catalog/catalog_match.py`.
+- Hosts shared by many unrelated datasets (`epa.gov`, `usgs.gov`, `colorado.gov`, `state.co.us`, the parent `arcgis.com` hub domains, `data.gov`, platform hosts such as `apps.usgs.gov` and `registry.opendata.aws`, county government hosts, …) may appear only with a path. The list is `UMBRELLA_HOSTS` in `tools/catalog/catalog_match.py`.
 - The most specific matching rule wins: a path rule beats a host rule; a longer path beats a shorter one; a host with more labels beats one with fewer (so `midcdmz.nlr.gov` → `wind-local-met-towers` beats `nlr.gov` → `wind-fed-nrel-wtk`). When several sources share the winning rule (e.g. `eia.gov` for `wind-fed-eia` and `minerals-fed-eia-coal-og`), the matcher returns all of them and the prose stage decides.
 - Renamed agencies keep both names: COGCC→ECMC (`cogcc.state.co.us`, `ecmc.colorado.gov`), GeoMAC→NIFC, NREL→NLR (`nrel.gov`, `nlr.gov`, #75), and the retiring `waterservices.usgs.gov` (#74).
 - `match_keywords` are candidates only; a keyword hit is never a citation by itself (Stage B confirms it).
+- **One implementation.** These rules are implemented once, in `tools/catalog/catalog_match.py`. The corpus pipeline's `cejcorpus.dictionary` imports it (path dependency `co-catalog-tools`) rather than keeping its own copy (#130). The 39 known-good and known-bad URLs in `tools/catalog/match_cases.json` run in both `catalog-ci` and `corpus-ci`.
 
 ### Controlled vocabularies
 
@@ -110,7 +111,7 @@ Bump the minor version for additive changes and the major version for any remova
 
 ### Derived variables
 
-`match_hosts` and `match_keywords` are curated in the catalog (1.1+). The corpus pipeline's `source_dictionary.json` (nb-04, `context/architecture.md`) will be built from them; until then `tools/catalog/catalog_match.py` is the reference matcher, unit-tested against known-good and known-bad URLs.
+`match_hosts` and `match_keywords` are curated in the catalog (1.1+). The corpus pipeline's `source_dictionary.json` (nb-04, `context/architecture.md`) is built from them with `cejcorpus.dictionary`, which uses the rules in `tools/catalog/catalog_match.py` (see *Matching rules*).
 
 ### Known issues & caveats
 

@@ -4,17 +4,17 @@
 # adds every pipelines/*/pyproject.toml to the monthly LIVE refresh, and the corpus must
 # never retrieve news content on a schedule (its ingest is gated on #32-#36, #83). This
 # job only runs the offline tests and the dry-run. It also reruns when the shared
-# co_pipeline_core changes, since the corpus depends on it.
+# co_pipeline_core or the tools/catalog URL matcher changes, since the corpus depends on both.
 name: corpus-ci
 
 on:
   pull_request:
-    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources*.json",
-            ".github/workflows/corpus-ci.yml"]
+    paths: ["corpus/**", "pipelines/_core/**", "tools/catalog/**",
+            "docs/planning/colorado_environmental_data_sources*.json", ".github/workflows/corpus-ci.yml"]
   push:
     branches: [main]
-    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources*.json",
-            ".github/workflows/corpus-ci.yml"]
+    paths: ["corpus/**", "pipelines/_core/**", "tools/catalog/**",
+            "docs/planning/colorado_environmental_data_sources*.json", ".github/workflows/corpus-ci.yml"]
   workflow_dispatch:
 
 permissions:
