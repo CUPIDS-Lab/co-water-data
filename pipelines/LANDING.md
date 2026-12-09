@@ -47,11 +47,13 @@ README test count — keep `N tests` in the README accurate (or omit the number)
 ## 3. Dataverse kit
 
 Add `pipelines/<name>/dataverse/` (stamp a sibling): `dataset.json` (domain title /
-description / keywords), `DEPOSIT.md`, `deposit-dataverse.sh`, `deposit_dataverse.py`, and
+description / keywords), `deposit-readme.json` (the main table, the live rebuild command, the
+API-key note, the public-domain sources and license notes for the generated `README.md` and
+`LICENSE-data.md`, #79), `DEPOSIT.md`, `deposit-dataverse.sh`, `deposit_dataverse.py`, and
 `persistent-id.txt` with **empty** `persistentId:` / `server:` lines. The two scripts are thin
 wrappers over `co_pipeline_core.dataverse` and `pipelines/_core/scripts/dataverse-deposit.sh`
-(#200): change only their upload folders, if the pipeline deposits more than the defaults
-(`dwr-reference` adds its boundary archive). Never stamp a sibling's filled-in
+(#200), which set the shared layout (data and documentation, no code): change them only to
+exclude a sub-folder or add a folder (`dwr-reference` adds its boundary archive). Never stamp a sibling's filled-in
 `persistent-id.txt`: that would version the sibling's dataset. The first deposit (`--create`) is
 a person's step after landing, tracked in its own issue.
 Validate: `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish` and

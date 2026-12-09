@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/waterdistrict.csv",
+  "commands": [
+    "uv run python -m dwr_reference.pipeline --mode live --fresh"
+  ],
+  "key": "No API key is needed.",
+  "public_domain_sources": [],
+  "license_notes": [],
+  "files": {
+    "data/boundary-shapefiles/": "A boundary shapefile as it was downloaded, byte for byte. Its checksum is in documentation/reference-tables/manifest.csv."
+  }
+}

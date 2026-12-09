@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/irrigated_acres.csv",
+  "commands": [
+    "uv run python -m irrigated_lands.pipeline --mode live --fresh"
+  ],
+  "key": "No API key is needed. The run downloads about 1.2 GB of geodatabases and discards them.",
+  "public_domain_sources": [],
+  "license_notes": [
+    "The State describes the irrigated-lands layers as informational and not a primary source for Water Court."
+  ],
+  "files": {}
+}

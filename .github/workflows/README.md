@@ -68,7 +68,7 @@ generated from the `data-project-skill` (PR #7). Every monthly run:
 The actual deposit is **opt-in and draft-only** — it never mints/publishes a DOI
 unattended (the skill's hard rule: a deposit stops at a draft for human review).
 Set the repo variable `DATAVERSE_DEPOSIT=true` to have the monthly run upload the
-fresh `data/processed` as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes. The deposit uses the curl twin (`deposit-dataverse.sh`), which streams large files instead of holding them in memory (#229).
+fresh build as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes. The deposit uses the curl twin (`deposit-dataverse.sh`), which streams large files instead of holding them in memory (#229). Each dataset holds data and documentation, not code (#79): a generated `README.md` and `LICENSE-data.md`, `data/` (from `data/processed/`), `documentation/` (from `docs/`, with `data/lookups/` as `documentation/reference-tables/`) and `quality/` (the run's small audit files). The README records the run's commit (`GITHUB_SHA`) and the commands that rebuild it.
 
 | Setting | Kind | Purpose |
 |---|---|---|
@@ -77,7 +77,7 @@ fresh `data/processed` as a **draft version** of each pipeline's dataset; a main
 | `DATAVERSE_COLLECTION` | variable | target collection alias — **must exist and be published** |
 | `DATAVERSE_API_TOKEN` | secret | API token for the depositing account (treat like a password) |
 | `CDSS_API_KEY` | secret | raises CO DWR/CDSS rate limits. Optional for reservoir and climate-stations; **needed for streamflow**. The keyed daily limit stopped a full-record DWR pull at 207 of 786 series on 2026-12-09 (#128), so streamflow's monthly run pulls only a recent window (about 800 DWR calls, well under a million rows) and merges it onto the history; a run that still misses series exits 4 (partial), so the job fails visibly |
-| `STREAMFLOW_BASE_URL` | variable | download URL of the deposited streamflow history (`streamflow.csv`) that the monthly window merges onto (#128). For a Dataverse file ingested as tabular data, add `format=original`. Unset: the run publishes the window only and its summary says so. A base that ends before the window makes the run exit 5 |
+| `STREAMFLOW_BASE_URL` | variable | download URL of the deposited streamflow history (`streamflow.csv`) that the monthly window merges onto (#128). Deposits since #79 turn tabular ingest off, so the file downloads byte for byte; only for a file Dataverse ingested as tabular data (an older deposit) add `format=original`. Unset: the run publishes the window only and its summary says so. A base that ends before the window makes the run exit 5 |
 | `STREAMFLOW_BASE_PROVENANCE_URL` | variable | *(optional)* download URL of that history's `provenance.csv`, carried into the run's provenance |
 | `USGS_API_KEY` | secret | *(optional)* raises USGS Water Data API rate limits (streamflow); sent only to USGS, as a header |
 

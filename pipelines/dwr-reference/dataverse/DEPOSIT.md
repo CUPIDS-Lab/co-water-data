@@ -6,13 +6,18 @@ This dataset can be archived in a [Dataverse](https://dataverse.org) repository 
 
 | From the pipeline | Uploaded as category | Folder in the dataset |
 | --- | --- | --- |
-| `data/processed/` (one CSV per table, `manifest.csv`, `provenance.csv`) | **Data** | `data/processed` |
-| `data/original/dwr_gis/` (the four boundary zips, byte-for-byte) | **Data** | `data/original/dwr_gis` |
-| `src/dwr_reference/` · `notebooks/` | **Code** | `code` |
-| `README.md`, `AGENTS.md`, `docs/` (data dictionary, survey notes) | **Documentation** | `documentation` |
-| `data/lookups/` (the committed lookups + `sources.yaml`) | **Documentation** | `data/lookups` |
+| `README.md`, `LICENSE-data.md` (written for each deposit: what the data are, how to cite and load them, checksums and row counts, how to rebuild this version; CC BY 4.0 plus the sources' terms) | **Documentation** | top level |
+| `data/processed/` (one CSV per table, `manifest.csv`, `provenance.csv`) | **Data** | `data` |
+| `data/original/dwr_gis/` (the four boundary zips, byte-for-byte) | **Data** | `data/boundary-shapefiles` |
+| `docs/` (data dictionary, survey notes) | **Documentation** | `documentation` |
+| `data/lookups/` (the committed lookups + `sources.yaml`) | **Documentation** | `documentation/reference-tables` |
+| `data/audit/` (the run's QA evidence: `summary-latest.md` and the small `.md` / `.csv` / `.json` outputs; rule below) | **Documentation** | `quality` |
 
 The boundary zips are the **dated archive** issue #94 asks for: they are too large for git, so the repository commits their URL, size, sha256 and retrieval time (`data/lookups/manifest.csv`) and the deposit keeps the bytes. Each Dataverse version is one dated copy. The REST JSON responses in `data/original/dwr_rest/` are not uploaded; the CSVs carry the same content.
+
+**Not deposited: the code (#79).** `src/` and `notebooks/` stay in the repository. The generated `README.md` names the exact commit that built the version (`GITHUB_SHA` in CI, else `git rev-parse HEAD`), links the pipeline at that commit, and gives the commands that rebuild it (from [`deposit-readme.json`](deposit-readme.json), which also sets the main table, the API-key note and the sources' license terms). A real deposit is refused while the pipeline or `pipelines/_core` has uncommitted changes (`DATAVERSE_ALLOW_DIRTY=1` overrides it, and the README then says so). The pipeline's own `README.md` and `AGENTS.md` are developer guides and are not deposited. `quality/` holds the top level of `data/audit/` only: `.md`, `.csv` and `.json` files, the newest copy of each per-run file (`summary-<timestamp>.md`), nothing over 5 MiB. Every upload turns Dataverse's tabular ingest off (`tabIngest: false`), so each CSV stays byte for byte as published, with no `.tab` copy. See `pipelines/_core/README.md`, "Dataverse deposits".
+
+**Moving from the old layout.** Deposits made before #79 used the folders `data/processed`, `code` and `data/lookups`. A file under a new path is a new file, so the next version of a dataset deposited that way deletes the old paths and adds the new ones. No production dataset existed when the layout changed.
 
 ## Configure the target
 

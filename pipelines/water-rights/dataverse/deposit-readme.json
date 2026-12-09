@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/net-amounts.csv",
+  "commands": [
+    "uv run python -m water_rights.pipeline --mode live --fresh"
+  ],
+  "key": "No API key is needed for one statewide pull a day. For repeated runs, set a free CDSS API key from the Colorado Division of Water Resources as CDSS_API_KEY.",
+  "public_domain_sources": [],
+  "license_notes": [],
+  "files": {
+    "data/transactions.csv": "Each court action that created or changed a water right."
+  }
+}

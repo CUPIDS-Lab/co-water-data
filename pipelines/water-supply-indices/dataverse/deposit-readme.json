@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/swsi_basin.csv",
+  "commands": [
+    "uv run python -m water_supply_indices.pipeline --mode live --fresh"
+  ],
+  "key": "No API key is needed.",
+  "public_domain_sources": [],
+  "license_notes": [
+    "The four source datasets are marked Public Domain on data.colorado.gov."
+  ],
+  "files": {}
+}

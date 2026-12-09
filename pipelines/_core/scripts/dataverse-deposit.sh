@@ -1,10 +1,20 @@
 # shellcheck shell=bash
 # Shared curl twin of co_pipeline_core.dataverse (#200): one Dataverse dataset (one DOI)
 # per pipeline, a new draft version per deposit. Each pipeline's
-# dataverse/deposit-dataverse.sh sets DV_KIT_DIR (its own folder, holding dataset.json and
-# persistent-id.txt) and DV_UPLOADS (and optionally DV_EXCLUDE, sub-folder names never
-# deposited), sources this file, and calls `dv_main "$@"`.
-# Keep the two implementations in step.
+# dataverse/deposit-dataverse.sh sets DV_KIT_DIR (its own folder, holding dataset.json,
+# deposit-readme.json and persistent-id.txt), optionally DV_EXCLUDE (sub-folder names never
+# deposited) and DV_EXTRA_UPLOADS (folders beyond the shared layout), sources this file, and
+# calls `dv_main "$@"`. Keep the two implementations in step.
+#
+# The dataset's layout (#79): data and documentation only; the code stays in the repository
+# at the commit the generated README names.
+#   README.md, LICENSE-data.md   written for each deposit by co_pipeline_core/deposit_readme.py
+#                                (run with python3 -I, standard library only), so both twins
+#                                write the same bytes
+#   data/                        data/processed/
+#   documentation/               docs/, and data/lookups/ as documentation/reference-tables/
+#   quality/                     data/audit/, filtered by dv_quality
+# Every upload sends tabIngest:false, so Dataverse keeps each file exactly as deposited.
 #
 #   (no flag)     add a new draft version to the dataset in dataverse/persistent-id.txt
 #   --create      first deposit only: create the dataset and record its persistent id
@@ -13,7 +23,19 @@
 #
 # env: DATAVERSE_URL, DATAVERSE_COLLECTION, DATAVERSE_API_TOKEN, DATAVERSE_PERSISTENT_ID
 #      (overrides persistent-id.txt), DRY_RUN=1 (no network), RESTRICT_DATA=1
-# Needs bash, curl and jq.
+# Needs bash, curl, jq and python3 (3.9 or later; no packages).
+
+DV_CORE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # pipelines/_core
+# <folder under the pipeline> <category> <folder in the dataset> <data: 1|0> [all|quality]
+if [ -z "${DV_UPLOADS+x}" ]; then
+  DV_UPLOADS=(
+    "data/processed Data data 1"
+    "docs Documentation documentation 0"
+    "data/lookups Documentation documentation/reference-tables 0"
+    "data/audit Documentation quality 0 quality"
+    ${DV_EXTRA_UPLOADS[@]+"${DV_EXTRA_UPLOADS[@]}"}
+  )
+fi
 
 # shellcheck disable=SC2016  # the backticks are literal text
 DV_PID_HEADER='# The Dataverse dataset this pipeline deposits to: one dataset, one DOI (#200).
@@ -75,15 +97,52 @@ dv_skip() {  # build/cache junk, dotfiles and DV_EXCLUDE sub-folders are never d
   return 1
 }
 
+# dv_quality DIR -> the audit files a deposit carries in quality/, one path per line. The
+# same rule as co_pipeline_core.dataverse.quality_files: the top level of the folder only;
+# .md, .csv and .json only; of a per-run file (<stem>-<UTC timestamp or date>.<ext>, e.g.
+# summary-20261209T220918Z.md) only the newest of its kind; nothing over
+# DV_QUALITY_MAX_BYTES (5 MiB), which is named on stderr instead.
+dv_quality() {
+  local f size max="${DV_QUALITY_MAX_BYTES:-5242880}"
+  find "$1" -maxdepth 1 -type f | LC_ALL=C sort | awk '
+    { name = $0; sub(/.*\//, "", name) }
+    name ~ /^\./ { next }
+    tolower(name) !~ /\.(md|csv|json)$/ { next }
+    { kind = name
+      if (match(name, /-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z\.[A-Za-z]+$/) ||
+          match(name, /-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\.[A-Za-z]+$/)) {
+        ext = substr(name, RSTART); sub(/^[^.]*/, "", ext)
+        kind = substr(name, 1, RSTART - 1) "\t" ext
+      }
+      if (!(kind in last)) order[++n] = kind
+      last[kind] = $0 }
+    END { for (i = 1; i <= n; i++) print last[order[i]] }' | LC_ALL=C sort |
+  while IFS= read -r f; do
+    size="$(wc -c < "$f" | tr -d ' ')"
+    if [ "$size" -gt "$max" ]; then
+      echo "NOTE: left out of quality/ (over $((max / 1048576)) MiB, $size bytes): $(basename "$f")" >&2
+      continue
+    fi
+    printf '%s\n' "$f"
+  done
+}
+
 # dv_collect -> TSV on stdout: key, path, category, directoryLabel, restrict
 dv_collect() {
-  local entry rel category label data base f sub dlabel restrict
+  local entry rel category label data select base f sub dlabel restrict
   for entry in "${DV_UPLOADS[@]}"; do
-    read -r rel category label data <<<"$entry"
+    select=all
+    read -r rel category label data select <<<"$entry"
     base="$DV_ROOT/$rel"
     [ -d "$base" ] || continue
     restrict=false
     [ "$data" = "1" ] && [ "${RESTRICT_DATA:-0}" = "1" ] && restrict=true
+    if [ "${select:-all}" = quality ]; then
+      while IFS= read -r f; do
+        printf '%s\t%s\t%s\t%s\t%s\n' "$label/$(basename "$f")" "$f" "$category" "$label" "$restrict"
+      done < <(dv_quality "$base")
+      continue
+    fi
     while IFS= read -r -d '' f; do
       sub="${f#"$base"/}"
       dv_skip "$sub" && continue
@@ -92,17 +151,16 @@ dv_collect() {
       printf '%s\t%s\t%s\t%s\t%s\n' "$dlabel/$(basename "$f")" "$f" "$category" "$dlabel" "$restrict"
     done < <(find "$base" -type f -print0 | LC_ALL=C sort -z)
   done
-  for f in README.md AGENTS.md; do
-    [ -f "$DV_ROOT/$f" ] && printf '%s\t%s\t%s\t%s\t%s\n' "documentation/$f" "$DV_ROOT/$f" \
-      Documentation documentation false
-  done
   return 0
 }
 
-dv_upload() {  # dv_upload add|replace <pid-or-file-id> <path> <category> <dlabel> <restrict>
+# dv_upload add|replace <pid-or-file-id> <path> <category> <dlabel> <restrict>
+# (dlabel "." is the dataset's top level). tabIngest:false keeps the file exactly as deposited.
+dv_upload() {
   local json path
   json="$(jq -cn --arg c "$4" --arg d "$5" --argjson r "$6" --argjson force "$([ "$1" = replace ] && echo true || echo false)" \
-    '{description: ($c + " file"), categories: [$c], directoryLabel: $d, restrict: $r}
+    '{description: ($c + " file"), categories: [$c], restrict: $r, tabIngest: false}
+     + (if $d != "." and $d != "" then {directoryLabel: $d} else {} end)
      + (if $force then {forceReplace: true} else {} end)')"
   if [ "$1" = add ]; then path="/api/datasets/:persistentId/add?persistentId=$2"
   else path="/api/files/$2/replace"; fi
@@ -126,6 +184,8 @@ dv_main() {
   DV_ROOT="$(cd "$DV_KIT_DIR/.." && pwd)"
   command -v jq >/dev/null || dv_die "jq is required"
   command -v curl >/dev/null || dv_die "curl is required"
+  command -v "${DV_PYTHON:-python3}" >/dev/null \
+    || dv_die "python3 is required (it writes README.md and LICENSE-data.md; no packages needed)"
   [ -f "$manifest" ] || dv_die "missing $manifest"
   jq -e '.datasetVersion.metadataBlocks.citation.fields
          | map(select(.value != null and .value != "" and .value != [])) | map(.typeName)
@@ -152,6 +212,19 @@ dv_main() {
     [ "$dry" = 1 ] || dv_refuse "no Data files under $DV_ROOT (run the pipeline first); refusing to deposit a version without its data."
     echo "WARNING: no Data files under $DV_ROOT (run the pipeline first)"
   fi
+  # README.md and LICENSE-data.md for this deposit: the same Python code as the other twin,
+  # so the bytes are identical. It refuses (exit 2) a real deposit from uncommitted code.
+  local dry_flag=()
+  [ "$dry" = 1 ] && dry_flag=(--dry-run)
+  "${DV_PYTHON:-python3}" -I "$DV_CORE_DIR/src/co_pipeline_core/deposit_readme.py" \
+    --kit-dir "$DV_KIT_DIR" --out "$tmp/generated" ${dry_flag[@]+"${dry_flag[@]}"} \
+    < "$tmp/local.tsv" || exit $?
+  {
+    printf 'README.md\t%s\tDocumentation\t.\tfalse\n' "$tmp/generated/README.md"
+    printf 'LICENSE-data.md\t%s\tDocumentation\t.\tfalse\n' "$tmp/generated/LICENSE-data.md"
+    cat "$tmp/local.tsv"
+  } > "$tmp/all.tsv"
+  mv "$tmp/all.tsv" "$tmp/local.tsv"
 
   pid="${DATAVERSE_PERSISTENT_ID:-}"
   if [ -z "$pid" ] && [ -f "$pid_file" ]; then
