@@ -55,15 +55,16 @@ def test_storage_on_screened_elevation_day_is_screened_without_capacities(fixtur
 
 
 def test_gage_height_days_keep_their_storage(fixtures_dir):
-    """An elevation below the range is a gage height, not a bad reading: the
-    elevation is screened but the same day's storage is published."""
+    """A stage reported under ELEV is a gage height (#133), not a bad reading:
+    it is published as gage_height_ft and the same day's storage is published."""
     df = pd.concat([
         _dwr(fixtures_dir / "dwr_cdss_gage_height_elev_sample.json", "BKIRESCO", "ELEV"),
         _dwr(fixtures_dir / "dwr_cdss_gage_height_storage_sample.json", "BKIRESCO", "STORAGE"),
     ], ignore_index=True)
     kept, out = screen.screen(df, SEED_CAPS)
-    assert set(out["variable"]) == {"elevation_ft"}
+    assert out.empty
     assert (kept["variable"] == "storage_af").sum() == 5
+    assert (kept["variable"] == "gage_height_ft").sum() == 39
 
 
 def test_horsetooth_placeholder_zero_storage_is_screened(fixtures_dir):

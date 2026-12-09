@@ -1,4 +1,5 @@
-"""Plausibility screen: quarantine physically impossible values before publishing (#40).
+"""Plausibility screen: quarantine physically impossible values before publishing (#40),
+and reclassify CDSS gage heights reported under ``ELEV`` (#133).
 
 The sources publish a few values no reservoir can have: an elevation of 70,235 ft
 at Dillon, "elevations" of -107 ft, negative storage or releases. ``screen`` runs on
@@ -13,12 +14,21 @@ Rules (each is a pure function of the data, so a re-run is reproducible):
 - ``negative_storage``  — ``storage_af < 0``. Contents cannot be negative.
 - ``negative_release``  — ``release_cfs < 0``. A release is an outflow.
 - ``elevation_out_of_range`` — ``elevation_ft`` outside
-  :data:`ELEVATION_RANGE_FT`. Every reservoir in the seed sits between Lake
-  Powell (dead pool 3,370 ft) and the highest Colorado reservoirs (under
-  12,000 ft); Colorado's lowest point is 3,317 ft. Values outside the range are
-  either garbage (70,235 ft) or a **gage height** on a local datum that CDSS
-  reports under ``ELEV`` (values of -107 to ~200 ft). A gage height is not a
-  pool elevation, so it is not published as ``elevation_ft``.
+  :data:`ELEVATION_RANGE_FT` that is not reclassified as a gage height (below).
+  Every reservoir in the seed sits between Lake Powell (dead pool 3,370 ft) and
+  the highest Colorado reservoirs (under 12,000 ft); Colorado's lowest point is
+  3,317 ft. Values above the range are garbage (70,235 ft); values below it that
+  do not pass the gage-height tests are isolated zeros, placeholder runs, or
+  daily means of a day that mixes stage and elevation readings (1,000-3,000 ft).
+- ``gage_height_spike`` (#133) — a reclassified gage height more than
+  :data:`GAGE_HEIGHT_SPIKE_FT` from the centered rolling median of the other
+  gage heights of its series (:data:`SPIKE_WINDOW_DAYS` days).
+- ``gage_height_off_series`` (#133) — a reclassified gage height more than
+  :data:`GAGE_HEIGHT_SERIES_FT` from the median of all the gage heights of its
+  series. A stage cannot move further than the reservoir is deep, and a
+  station's median stage lies inside its own pool's range. This catches sustained offsets the rolling median follows
+  (Upper Blue reads 356-998 ft for weeks at a time in 1990-2002 against a
+  median stage of about 50 ft; Lake Minnequa reads -385 ft for 37 days in 2024).
 - ``elevation_spike`` — an in-range ``elevation_ft`` more than
   :data:`ELEVATION_SPIKE_FT` from the centered rolling median of the same
   series (:data:`SPIKE_WINDOW_DAYS` days). Pools rise and fall slowly; a
@@ -49,6 +59,20 @@ Rules (each is a pure function of the data, so a re-run is reproducible):
 
 Missing values (NA) are never screened: absence is already recorded as NA.
 
+**Gage heights are reclassified, not removed** (#133). Many CDSS stations report
+the reservoir's **stage** (water level on a local gage datum, about -100 to
++350 ft) under the same ``ELEV`` parameter as true pool elevations, some for
+their whole record and some for part of it (Cheesman until 2012). A DWR
+``elevation_ft`` value below :data:`ELEVATION_RANGE_FT` is published as
+``gage_height_ft`` (concept ``reservoir.gage_height_ft``) when it lies in
+:data:`GAGE_HEIGHT_RANGE_FT` and belongs to a run of at least
+:data:`GAGE_HEIGHT_MIN_RUN` consecutive below-range values of its series that
+are not all identical. The run test classifies each **period** of a mixed series
+(Upper Blue, Cheesman) and leaves isolated zeros inside an elevation series
+screened; the not-all-identical test leaves stuck placeholder runs (DWR
+Horsetooth reads exactly 0 for 44 days in 1997) screened. Gage heights are on
+each station's own datum and are not comparable across reservoirs.
+
 **Flat-lined storage is reported, not removed** (#134). A gauge that stops
 updating repeats one value for days (DWR Bear Creek reads exactly 41,932 acre-ft
 from 2005-04-15 to 2005-05-12, against a normal pool of 2,000), but real
@@ -73,6 +97,11 @@ ELEVATION_SERIES_FT = 1_000.0
 SPIKE_WINDOW_DAYS = 31
 CAPACITY_TOLERANCE = 0.10
 FLAT_RUN_DAYS = 7
+GAGE_HEIGHT_RANGE_FT = (-500.0, 1_000.0)
+GAGE_HEIGHT_MIN_RUN = 30
+GAGE_HEIGHT_SPIKE_FT = 100.0
+GAGE_HEIGHT_SERIES_FT = 300.0
+GAGE_HEIGHT = {"variable": "gage_height_ft", "unit": "ft", "concept": "reservoir.gage_height_ft"}
 # Elevation rules whose rows mark a bad reading (not a gage height); storage on
 # the same day is screened too.
 _BAD_ELEVATION_RULES = ("elevation_spike", "elevation_off_series")
@@ -81,7 +110,11 @@ RULES = {
     "negative_storage": "storage_af < 0",
     "negative_release": "release_cfs < 0",
     "elevation_out_of_range": (f"elevation_ft outside {ELEVATION_RANGE_FT[0]:,.0f}"
-                               f"-{ELEVATION_RANGE_FT[1]:,.0f} ft"),
+                               f"-{ELEVATION_RANGE_FT[1]:,.0f} ft and not a gage height"),
+    "gage_height_spike": (f"gage height more than {GAGE_HEIGHT_SPIKE_FT:,.0f} ft from its "
+                          f"{SPIKE_WINDOW_DAYS}-day centered rolling median"),
+    "gage_height_off_series": (f"gage height more than {GAGE_HEIGHT_SERIES_FT:,.0f} ft from "
+                               "the median of its series' gage heights"),
     "elevation_spike": (f"elevation_ft more than {ELEVATION_SPIKE_FT:,.0f} ft from its "
                         f"{SPIKE_WINDOW_DAYS}-day centered rolling median"),
     "elevation_off_series": (f"elevation_ft more than {ELEVATION_SERIES_FT:,.0f} ft from "
@@ -141,6 +174,32 @@ def _elevation_rules(elev: pd.DataFrame) -> pd.Series:
     return out
 
 
+def _gage_heights(low: pd.DataFrame) -> pd.Series:
+    """Per row of ``low`` (DWR elevation rows below the range, with every other
+    non-null elevation row of the same series marked ``below=False``): ``"gage"``
+    (publish as gage height), ``"gage_height_spike"``, or NA (stays out of range)."""
+    out = pd.Series(pd.NA, index=low.index, dtype="object")
+    glo, ghi = GAGE_HEIGHT_RANGE_FT
+    for _, sub in low.groupby(["source", "reservoir_id"], sort=False):
+        sub = sub.sort_values("datetime")
+        run = (sub["below"] != sub["below"].shift()).cumsum()
+        size = sub.groupby(run)["value"].transform("size")
+        varied = sub.groupby(run)["value"].transform("nunique") > 1
+        cand = sub["below"] & (size >= GAGE_HEIGHT_MIN_RUN) & varied \
+            & sub["value"].between(glo, ghi)
+        if not cand.any():
+            continue
+        s = sub.loc[cand].set_index("datetime")["value"]
+        med = s.rolling(f"{SPIKE_WINDOW_DAYS}D", center=True, min_periods=1).median()
+        spike = ((s - med).abs() > GAGE_HEIGHT_SPIKE_FT).to_numpy()
+        off = ((s - s.median()).abs() > GAGE_HEIGHT_SERIES_FT).to_numpy()
+        idx = sub.index[cand.to_numpy()]
+        out.loc[idx] = "gage"
+        out.loc[idx[spike]] = "gage_height_spike"
+        out.loc[idx[off]] = "gage_height_off_series"
+    return out
+
+
 def screen(df: pd.DataFrame, capacities: Capacities | None = None
            ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Split ``df`` into ``(kept, screened_out)``. ``screened_out`` carries the
@@ -158,7 +217,19 @@ def screen(df: pd.DataFrame, capacities: Capacities | None = None
     is_elev = (var == "elevation_ft") & value.notna()
     rule[is_elev & ((value < lo) | (value > hi))] = "elevation_out_of_range"
 
-    in_range = is_elev & rule.isna()
+    gage = pd.Series(False, index=df.index)
+    dwr_elev = is_elev & (df["source"] == "dwr_cdss")
+    if (dwr_elev & (value < lo)).any():
+        low = df.loc[dwr_elev, ["source", "reservoir_id"]].assign(
+            datetime=pd.to_datetime(df.loc[dwr_elev, "datetime"]),
+            value=value[dwr_elev], below=(value[dwr_elev] < lo))
+        found = _gage_heights(low).dropna()
+        gage[found.index[found == "gage"]] = True
+        rule[gage] = pd.NA
+        for name in ("gage_height_spike", "gage_height_off_series"):
+            rule[found.index[found == name]] = name
+
+    in_range = is_elev & rule.isna() & ~gage
     if in_range.any():
         elev = df.loc[in_range, ["source", "reservoir_id", "datetime"]].assign(
             value=value[in_range], datetime=pd.to_datetime(df.loc[in_range, "datetime"]))
@@ -182,7 +253,12 @@ def screen(df: pd.DataFrame, capacities: Capacities | None = None
         rule[is_storage & rule.isna() & same_day] = "storage_from_screened_elevation"
 
     bad = rule.notna()
-    return df[~bad], df[bad].assign(rule=rule[bad])
+    kept = df[~bad]
+    if gage.any():
+        kept = kept.copy()
+        for col, val in GAGE_HEIGHT.items():
+            kept.loc[gage[~bad], col] = val
+    return kept, df[bad].assign(rule=rule[bad])
 
 
 FLAT_RUN_COLUMNS = ["source", "reservoir_id", "reservoir_name", "start", "end", "days",
@@ -226,9 +302,11 @@ def write_flat_runs(runs: pd.DataFrame, audit_dir: Path) -> None:
         path.write_text(json.dumps(summary, indent=2))
 
 
-def write_report(screened: pd.DataFrame, audit_dir: Path) -> dict:
+def write_report(screened: pd.DataFrame, audit_dir: Path,
+                 kept: pd.DataFrame | None = None) -> dict:
     """Write ``screened_out.csv`` + ``screen_summary.json``; return the summary
-    (per-rule and per-reservoir counts)."""
+    (per-rule and per-reservoir counts, and, given ``kept``, the gage heights
+    reclassified from ``ELEV`` per reservoir)."""
     audit_dir = Path(audit_dir)
     audit_dir.mkdir(parents=True, exist_ok=True)
     screened.to_csv(audit_dir / SCREENED_CSV, index=False)
@@ -238,6 +316,11 @@ def write_report(screened: pd.DataFrame, audit_dir: Path) -> dict:
     summary = {"rules": RULES, "screened_rows": len(screened),
                "by_rule": {k: int(v) for k, v in by_rule.items()},
                "by_reservoir": [{**r, "rows": int(r["rows"])} for r in by_res]}
+    if kept is not None:
+        gh = kept[kept["variable"] == GAGE_HEIGHT["variable"]]
+        summary["gage_height_rows"] = len(gh)
+        summary["gage_height_by_reservoir"] = {
+            str(k): int(v) for k, v in gh.groupby("reservoir_id").size().items()}
     (audit_dir / SUMMARY_JSON).write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -255,6 +338,10 @@ def summary_markdown(audit_dir: Path) -> str:
              "| rule | test | rows |", "|---|---|--:|"]
     for rule, test in s["rules"].items():
         lines.append(f"| `{rule}` | {test} | {s['by_rule'].get(rule, 0):,} |")
+    if "gage_height_rows" in s:
+        lines += ["", (f"Gage heights reported under CDSS `ELEV`, published as `gage_height_ft` "
+                       f"(#133): **{s['gage_height_rows']:,}** rows at "
+                       f"{len(s['gage_height_by_reservoir'])} reservoirs.")]
     if "flat_storage_runs" in s:
         lines += ["", (f"Flat-lined storage runs ({FLAT_RUN_DAYS}+ identical days above the "
                        f"normal pool), kept but listed for review in "
