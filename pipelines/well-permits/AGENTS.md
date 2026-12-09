@@ -35,7 +35,7 @@ CDSS_API_KEY=... uv run python -m well_permits.pipeline --mode snapshot   # the 
 | `src/well_permits/sources.py` | The person-free column lists; URL builders (REST by receipt prefix or division; Socrata); `discover` |
 | `src/well_permits/fetch.py` | The only writer to `data/original/`: page walking, 404 = no records, 403 retried, errors logged to `data/audit/fetch_errors.json`; `fetch_counts` |
 | `src/well_permits/parsers/dwr_rest.py`, `parsers/socrata.py` | Saved page → typed frame with exactly the fetch columns |
-| `src/well_permits/clean.py` | Concatenate, collapse duplicate rows, round coordinates, stamp `source` / `snapshot_date` / `run_id`, validate, write the CSVs and `provenance.csv` |
+| `src/well_permits/clean.py` | Concatenate, collapse duplicate rows, round coordinates, stamp `source` / `snapshot_date` / `run_id`, add the DWR division / district names (`with_reference_names`, from `co_pipeline_core.reference`, #122), validate, write the CSVs and `provenance.csv` |
 | `src/well_permits/schema.py` | Published column lists and pandera contracts |
 | `src/well_permits/audit.py` | Count reconciliation (REST vs Socrata `wumm-7awb`), snapshot summary with the personal-information checks |
 | `src/well_permits/pipeline.py` | CLI: `demo` / `live` / `snapshot` |
