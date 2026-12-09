@@ -13,9 +13,9 @@ author: "Claude (Opus 4.8 · claude-opus-4-8)"
 generated_by: "Claude Code session"
 basis: "Derived from audits/qa/2026-06-23-project-audit.md and audits/after-action/2026-06-23-pipeline-deployments-aar.md."
 related:
-  - audits/qa/2026-06-23-project-audit.md
-  - audits/after-action/2026-06-23-pipeline-deployments-aar.md
-  - audits/revision-plans/2026-06-23-data-project-skill-revision-plan.md
+  - docs/audits/qa/2026-06-23-project-audit.md
+  - docs/audits/after-action/2026-06-23-pipeline-deployments-aar.md
+  - docs/audits/revision-plans/2026-06-23-data-project-skill-revision-plan.md
 tags: [plan, revision, project, refactor, ci, cupids]
 ---
 

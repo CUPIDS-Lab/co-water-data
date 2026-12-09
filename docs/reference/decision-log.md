@@ -2,6 +2,35 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Streamflow: publish DWR's `stationNum` on the seed; keep `abbrev` as `site_id` (#181)
+
+- **Context:** the #103 ID audit found that the streamflow seed keys DWR rows on `abbrev` and drops DWR's numeric `stationNum`, although the seed builder already requests it.
+- **Decision:** add `dwr_station_num` (whole number, DWR rows only) next to `usgs_site_no`. `site_id` stays `abbrev`, because DWR's daily endpoint is keyed on it. `sites.csv` was regenerated with `scripts/build_sites_seed.py` from live catalogs (2 CDSS calls and the USGS catalogs).
+- **Why:** authoritative IDs are published as-is (GOVERNANCE.md). On the 2026-12-09 catalog `stationNum` is present on all 2,728 CDSS stations and matches `abbrev` one to one on the 2,403 the seed lists.
+- **Consequences:** a new seed column; the regeneration also moved two `end_date`s forward. No change to the observations or the scope rule.
+
+## 2026-12-09 — Water rights: decode plan types `A` and `R` from the HydroBase library's `aug_role` legend; leave `E`, `P`, `0` undecoded (#143)
+
+- **Context:** DWR's Transactions data dictionary defines `planType` only as "Type of association plan". The CWCB *Water Rights Data Directory* (WebLink doc 123932) could not be reached, and no other DWR or CDSS page found lists the codes.
+- **Decision:** decode `A` as *Augmenting* and `R` as *Replacing*, the legend the State's CDSS HydroBase Java library (OpenCDSS `cdss-lib-dmi-hydrobase-java`, `HydroBase_TableModel_Transact.java`, pinned to commit `58f4336`) gives for HydroBase's `transact.aug_role` column. Leave `E`, `P` and `0` undecoded, with `plan_type_decoded` null. The seed `plan-types.csv` was regenerated with `scripts/build_code_lookups.py`, which now fetches that file as well as DWR's page.
+- **Why:**
+  - The source is the State's own software for HydroBase, the database behind the REST API, and the wording is quoted verbatim.
+  - `aug_role` is the only plan code in HydroBase's transaction table, and HydroBase shows it beside `plan_wd` and `plan_id`, which REST serves as `planWdid`. The data agree: `A` and `R` point at the same Augmentation/Replacement Plan WDIDs.
+  - Matching `planType` to `aug_role` is still a field match DWR has not stated, so the seed note says so. Codes the legend does not list are left null rather than guessed from the letters.
+- **Consequences:** 68,877 of 69,735 plan rows decode. #143 stays open for `E`, `P` and `0` and for DWR to confirm the match; a draft question to DWR is on the issue.
+
+## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
+
+- **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.
+- **Decision (maintainer, 2026-12-09):** the vintages move to `catalog/vintages/` and the code to `catalog/`, so the catalog and its checks live in one top-level folder. `context/` moves to `docs/context/`. Each move is a separate PR, made with `git mv` so history follows. No stub files are left at the old paths.
+- **Why:** one folder per thing a reader looks for: the data pipelines in `pipelines/`, the catalog in `catalog/`, and documents in `docs/`. A vintage moved is not a vintage edited: its bytes are unchanged (sha256 checked), so the never-edit rule holds.
+- **Consequences:**
+  - Code finds the newest vintage in `catalog/vintages/` (`catalog_match.latest_catalog_path()`); `catalog-ci` triggers on `catalog/**`.
+  - The source-inventory audit is `docs/context/source-inventory.md`; the top-level `context/` is gone.
+  - Links to the old paths from issues and outside documents break; git history keeps them (`git log --follow`).
+  - Dated records keep the old paths: audits, earlier changelog and decision-log entries, and each vintage's `previous_vintage.file`, which records where the previous file was when it was written.
+  - `audits/` moved to `docs/audits/` in a third PR, after the agents writing into it had finished. Relative links in the audit files, and their front-matter `related:` paths, were updated so they still resolve; their prose keeps the paths they were written with.
+
 ## 2026-12-09 — Reservoir: publish CDSS stage reported under ELEV as `gage_height_ft` (#133)
 
 - **Context:** 34 of 77 DWR stations with an `ELEV` series report a gage height (stage on a local datum, about -100 to +350 ft) for their whole record, and 17 more for part of it (Cheesman until 2012-09-11). The #40 screen removed every `ELEV` value below 3,000 ft: about 311,000 rows on the complete keyed build, and all the data of two reservoirs (Pomona, Spring Creek). CDSS metadata (`telemetrystationdatatypes`) gives no datum, and some stations also carry a separate `GAGE_HT` parameter.

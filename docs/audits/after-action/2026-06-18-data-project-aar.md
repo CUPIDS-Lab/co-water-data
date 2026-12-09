@@ -14,8 +14,8 @@ author: "Claude (Opus 4.8 · claude-opus-4-8)"
 generated_by: "Claude Code session"
 basis: "First real-world build of the skill — ~24 merged PRs: L1 scaffold -> GitHub Track mode -> handoff to data-liberation for the reservoir-storage pipeline."
 related:
-  - audits/after-action/2026-06-18-data-liberation-aar.md
-  - audits/revision-plans/2026-06-18-data-project-skill-revision-plan.md
+  - docs/audits/after-action/2026-06-18-data-liberation-aar.md
+  - docs/audits/revision-plans/2026-06-18-data-project-skill-revision-plan.md
 tags: [retrospective, aar, data-project, cupids]
 ---
 

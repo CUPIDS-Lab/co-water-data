@@ -183,7 +183,7 @@ that. (Open data ≠ information justice.)
 
 ## References
 
-- `context/source-inventory.md` (Hub) — Theme 1 Water source catalogue.
+- `docs/context/source-inventory.md` (Hub) — Theme 1 Water source catalogue.
 - CO DWR/CDSS REST API: https://dwr.state.co.us/rest/get/help
 - USBR RISE API: https://data.usbr.gov/rise/api
 - Northern Water open data: https://data-nw.opendata.arcgis.com

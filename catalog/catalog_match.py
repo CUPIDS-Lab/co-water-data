@@ -22,8 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-PLANNING = REPO_ROOT / "docs" / "planning"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+VINTAGES = REPO_ROOT / "catalog" / "vintages"
 # colorado_environmental_data_sources.<YYYY-MM-DD>.json, or <YYYY-MM-DD>.<n>.json (n >= 2)
 # for the n-th vintage compiled on the same day (#84). Compare (date, n), never names.
 VINTAGE_RE = re.compile(r"^colorado_environmental_data_sources\.(\d{4}-\d{2}-\d{2})(?:\.([2-9]|[1-9]\d+))?\.json$")
@@ -58,15 +58,15 @@ def _vintage_key(label: str) -> tuple[str, int]:
     return date, int(n or 1)
 
 
-def latest_catalog_path(planning_dir: Path = PLANNING) -> Path:
-    """Return the newest dated catalog vintage in ``docs/planning/``."""
+def latest_catalog_path(vintages_dir: Path = VINTAGES) -> Path:
+    """Return the newest dated catalog vintage in ``catalog/vintages/``."""
     dated = sorted(
         (_vintage_key(label), p)
-        for p in planning_dir.iterdir()
+        for p in vintages_dir.iterdir()
         if (label := vintage_of(p))
     )
     if not dated:
-        raise FileNotFoundError(f"no dated catalog vintage in {planning_dir}")
+        raise FileNotFoundError(f"no dated catalog vintage in {vintages_dir}")
     return dated[-1][1]
 
 

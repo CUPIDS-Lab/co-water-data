@@ -96,12 +96,16 @@ def audit_processed() -> str:
         unknown = codes.unknown_codes(tx["adjudication_type"])
         plans = codes.load(codes.PLAN_TYPES_CSV)
         new_plans = sorted(set(tx["plan_type"].dropna().astype(str)) - set(plans["code"]))
+        decoded = set(plans.loc[plans["status"] == "decoded", "code"])
+        counts = tx["plan_type"].dropna().astype(str).value_counts()
         L += [(f"- `adjudication_type` codes not in DWR's legend "
                f"(`data/lookups/adjudication-types.csv`): **{len(unknown)}**"
                + (f" ({', '.join(f'`{k}` x{v:,}' for k, v in unknown.items())})" if unknown else "")),
-              ("- `plan_type` (undecoded, no published legend): "
-               + ", ".join(f"`{k}` x{v:,}" for k, v in
-                           tx["plan_type"].dropna().astype(str).value_counts().items())),
+              ("- `plan_type` decoded (HydroBase `aug_role` legend): "
+               + (", ".join(f"`{k}` x{v:,}" for k, v in counts.items() if k in decoded) or "none")),
+              ("- `plan_type` undecoded (no published meaning; `plan_type_decoded` is null): "
+               + (", ".join(f"`{k}` x{v:,}" for k, v in counts.items() if k not in decoded)
+                  or "none")),
               (f"- `plan_type` codes not yet listed in `data/lookups/plan-types.csv`: "
                f"**{len(new_plans)}**" + (f" ({', '.join(new_plans)})" if new_plans else ""))]
 
