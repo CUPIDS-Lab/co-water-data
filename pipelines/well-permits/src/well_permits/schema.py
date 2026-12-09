@@ -13,7 +13,7 @@ from __future__ import annotations
 import pandas as pd
 import pandera.pandas as pa
 
-from well_permits.sources import FINAL_PERMIT_SELECT, WELLPERMIT_FIELDS
+from well_permits.sources import ACTION_FIELDS, FINAL_PERMIT_SELECT, WELLPERMIT_FIELDS
 
 STAMPS = ["source", "snapshot_date", "run_id"]
 
@@ -33,8 +33,10 @@ PERMIT_COLUMNS = STAMPS + _after(WELLPERMIT_FIELDS, "waterDistrict",
                                  NAME_COLUMNS["permits"][2]) + ["coord_precision_deg"]
 FINAL_PERMIT_COLUMNS = STAMPS + _after(FINAL_PERMIT_SELECT, "wd",
                                        NAME_COLUMNS["final_permits"][2])
+#: The action history (#140): the fetch list plus the partition's division.
+ACTION_COLUMNS = STAMPS + _after(ACTION_FIELDS, "permit", ["division"])
 #: Every published column, for the rule-6 test.
-COLUMNS = sorted(set(PERMIT_COLUMNS + FINAL_PERMIT_COLUMNS))
+COLUMNS = sorted(set(PERMIT_COLUMNS + FINAL_PERMIT_COLUMNS + ACTION_COLUMNS))
 
 DIVISIONS = list(range(1, 8))
 
@@ -61,9 +63,19 @@ FINAL_PERMITS = pa.DataFrameSchema(
     strict=False)
 
 
+ACTIONS = pa.DataFrameSchema(
+    {**_stamps,
+     "receipt": pa.Column(str, nullable=False),
+     "division": pa.Column("Int64", pa.Check.isin(DIVISIONS), nullable=False),
+     "actionName": pa.Column(str, nullable=False),
+     "actionDate": pa.Column(str, pa.Check.str_matches(r"^\d{4}-\d{2}-\d{2}$"), nullable=True)},
+    strict=False, coerce=False)
+
+
 def validate(df: pd.DataFrame, which: str) -> pd.DataFrame:
-    schema = {"permits": PERMITS, "final_permits": FINAL_PERMITS}[which]
-    cols = {"permits": PERMIT_COLUMNS, "final_permits": FINAL_PERMIT_COLUMNS}[which]
+    schema = {"permits": PERMITS, "final_permits": FINAL_PERMITS, "actions": ACTIONS}[which]
+    cols = {"permits": PERMIT_COLUMNS, "final_permits": FINAL_PERMIT_COLUMNS,
+            "actions": ACTION_COLUMNS}[which]
     if list(df.columns) != cols:
         raise ValueError(f"{which}: columns {list(df.columns)} != published list {cols}")
     return schema.validate(df)

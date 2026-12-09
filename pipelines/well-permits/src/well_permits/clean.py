@@ -20,7 +20,7 @@ import pandas as pd
 from co_pipeline_core import personal_info, reference
 
 from well_permits import config, schema, sources
-from well_permits.parsers import dwr_rest, socrata
+from well_permits.parsers import dwr_action, dwr_rest, socrata
 from well_permits.provenance import ProvenanceRecord, sha256_file, write
 
 _PAGE = re.compile(r"receipt-(.)_p(\d+)\.json$")
@@ -38,6 +38,9 @@ def _files(source: str, vintage: str) -> list[Path]:
 
 
 def _url_for(source: str, path: Path) -> str:
+    if source == "dwr_permitaction":
+        window, page = sources.parse_action_path(path)
+        return sources.action_url(window, page_index=page)
     m = _PAGE.search(path.name)
     if m:
         return sources.rest_url(source, prefix=m.group(1), page_index=int(m.group(2)))
@@ -116,9 +119,23 @@ def build_permits(raw: pd.DataFrame, vintage: str, run_id: str) -> pd.DataFrame:
     return df[schema.PERMIT_COLUMNS]
 
 
+def build_actions(raw: pd.DataFrame, vintage: str, run_id: str) -> pd.DataFrame:
+    """DWR repeats an action once per contact; without the contact columns those rows
+    are identical and collapse. Sorted by receipt, date and action name."""
+    df = raw.drop_duplicates().sort_values(["receipt", "actionDate", "actionName"],
+                                           na_position="last", kind="stable")
+    df = _stamp(df.reset_index(drop=True), "dwr_permitaction", vintage, run_id)
+    df["receipt"] = df["receipt"].astype(str)
+    df["division"] = pd.to_numeric(df["division"]).astype("Int64")
+    for col in ("permit", "actionName", "actionDate"):
+        df[col] = df[col].astype(object).where(df[col].notna(), None)
+    return df[schema.ACTION_COLUMNS]
+
+
 def run(vintage: str | None = None, *, run_id: str | None = None,
         write_files: bool = True, fail_on_empty: bool = False) -> dict[str, pd.DataFrame]:
-    """Build the two tables from the saved snapshot ``vintage`` (default: newest)."""
+    """Build the three tables from the saved snapshot ``vintage`` (default: newest).
+    The action history is empty when the snapshot didn't fetch it."""
     vintage = vintage or latest_vintage()
     if vintage is None:
         raise RuntimeError("no snapshot under data/original/dwr_wellpermit/ — retrieve first")
@@ -131,6 +148,8 @@ def run(vintage: str | None = None, *, run_id: str | None = None,
                           "well_permits.parsers.dwr_rest", prov)
     finals_raw = _ingest("gwc_final_permits", vintage, socrata.parse,
                          sources.FINAL_PERMIT_SELECT, "well_permits.parsers.socrata", prov)
+    actions_raw = _ingest("dwr_permitaction", vintage, dwr_action.parse, sources.ACTION_FIELDS,
+                          "well_permits.parsers.dwr_action", prov)
 
     permits = schema.validate(build_permits(permits_raw, vintage, run_id), "permits")
     finals = schema.validate(
@@ -138,6 +157,9 @@ def run(vintage: str | None = None, *, run_id: str | None = None,
             _stamp(finals_raw.drop_duplicates().reset_index(drop=True), "gwc_final_permits",
                    vintage, run_id), "final_permits")[schema.FINAL_PERMIT_COLUMNS],
         "final_permits")
+    actions = schema.validate(
+        build_actions(actions_raw.reindex(columns=schema.ACTION_COLUMNS[3:]), vintage, run_id),
+        "actions")
 
     if fail_on_empty and permits.empty:
         raise RuntimeError("clean.run produced zero permits — likely a layout/endpoint regression.")
@@ -145,7 +167,8 @@ def run(vintage: str | None = None, *, run_id: str | None = None,
         config.PROCESSED.mkdir(parents=True, exist_ok=True)
         permits.to_csv(config.PERMITS_CSV, index=False)
         finals.to_csv(config.FINAL_PERMITS_CSV, index=False)
+        actions.to_csv(config.ACTIONS_CSV, index=False)
         write(prov, config.PROVENANCE_CSV)
-    return {"permits": permits, "final_permits": finals,
+    return {"permits": permits, "final_permits": finals, "actions": actions,
             "provenance": pd.DataFrame([p.__dict__ for p in prov]),
             "raw_permit_rows": pd.DataFrame({"n": [len(permits_raw)]})}

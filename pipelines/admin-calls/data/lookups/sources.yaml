@@ -8,8 +8,10 @@
 base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
 
 # The columns requested with `fields=` (#93: request named columns only, so a
-# column DWR adds later is never cached without review). These are all 25 columns
-# the help page documents for both endpoints; none is a personal field.
+# column DWR adds later is never cached without review). These are 23 of the 25 columns
+# the help page documents for both endpoints; none is a personal field. The other two,
+# the free-text `setComments` and `releaseComment`, are dropped under GOVERNANCE.md
+# rule 2 (maintainer decision 2026-12-09, #142).
 fields:
   - callNumber
   - callType
@@ -27,8 +29,6 @@ fields:
   - priorityNumber
   - boundingWdid
   - boundingStructureName
-  - setComments
-  - releaseComment
   - division
   - locationStructureLatitude
   - locationStructureLongitude

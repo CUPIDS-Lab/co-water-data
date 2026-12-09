@@ -19,6 +19,7 @@
 *.key
 *.pem
 credentials.json
+dwr_api.json
 secrets.yaml
 
 # Notebook cruft — clear outputs before committing

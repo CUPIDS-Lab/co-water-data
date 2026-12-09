@@ -32,7 +32,7 @@ Each creates a **draft**, uploads the files above, writes `.dataverse-deposit.js
 
 ## Draft → review → publish
 
-Review the draft in the web UI first: publishing mints the DOI and is effectively permanent. Before publishing, confirm the run's audit (`data/audit/summary-latest.md`) shows every table, the snapshot files are all present, no `PARCEL_ID`, `MASTER_ID` or name column appears in any CSV header, and the State of Colorado disclaimer is in the description. Record the DOI in this pipeline's `README.md` and the repo `CHANGELOG.md`.
+Review the draft in the web UI first: publishing mints the DOI and is effectively permanent. Before publishing, confirm the run's audit (`data/audit/summary-latest.md`) shows every table, the snapshot files are all present, no name column (for example `WELL_NAME`) and no geometry appears in any CSV (`parcel_id` and `master_id` are expected: #103), and the State of Colorado disclaimer is in the description. Record the DOI in this pipeline's `README.md` and the repo `CHANGELOG.md`.
 
 ## Monthly refresh & versioning
 

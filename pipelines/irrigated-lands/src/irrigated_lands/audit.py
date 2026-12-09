@@ -15,8 +15,8 @@ All checks are informational; column and key failures stop a table earlier, in
   fetch errors, and the cross-check of REST prorated acres against the geodatabase
   parcels of the ``crosscheck_districts`` (see ``parcel_uses.crosscheck``).
 - **Personal information:** fields the zips hold that rule 2 drops (``WELL_NAME`` on
-  well layers, ``PARCEL_ID``, ``MASTER_ID``), with the number of layers carrying
-  each. None of them is read.
+  well layers, the free-text ``COMMENTS``), with the number of layers carrying each. None of them is read. The
+  parcel ids ``PARCEL_ID`` and ``MASTER_ID`` are read and published (#103).
 """
 from __future__ import annotations
 

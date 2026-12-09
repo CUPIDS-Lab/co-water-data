@@ -10,8 +10,8 @@ parcel's acres and the acres prorated over its ditches.
 The endpoint requires ``wdid`` but accepts a wildcard, so ``wdid=38*`` returns every
 structure of water district 38 in one call: about 41 calls for the four divisions
 (244,241 rows on 2026-12-09). ``fields`` leaves out ``structureName`` (refused
-here: a structure's name can be a person's) and, for now, ``parcelId`` (#178 adds the
-parcel IDs to both sources together); the list goes through
+here: a structure's name can be a person's) and, for now, ``parcelId`` (#193; the
+geodatabase IDs are published since #178); the list goes through
 ``personal_info.check_fields``. A key (``CDSS_API_KEY``) raises the daily limits but
 is not needed for this volume.
 

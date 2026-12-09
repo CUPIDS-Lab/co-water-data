@@ -17,5 +17,6 @@ def test_partial_years_are_flagged():
 def test_summary_reports_unread_personal_fields(demo_frames):
     from irrigated_lands import config
     text = (config.AUDIT / "summary-latest.md").read_text()
-    assert "`PARCEL_ID`" in text and "`MASTER_ID`" in text
+    # the fixtures hold no well layer; the parcel ids are read, so not listed (#103)
+    assert "## Personal information" in text and "`PARCEL_ID`" not in text
     assert "## Coverage" in text

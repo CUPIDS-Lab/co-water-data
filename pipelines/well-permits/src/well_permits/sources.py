@@ -13,16 +13,22 @@ dropped column.
   division would miss the 2,700-odd records that have no division.
 - ``gwc_final_permits`` — Colorado Ground Water Commission final permits for
   designated-basin wells (Socrata ``4rcf-bncv``, about 7,050 rows; not on REST).
+- ``dwr_permitaction`` — DWR REST ``wellpermits/wellpermitactionhistory``: one row
+  per action on a permit (#140). DWR requires an area, one ``actionName`` and a
+  date range per request, so the pull is partitioned into :class:`ActionWindow`
+  (division x action name x date range); ``fetch`` halves a window DWR can't answer.
 
 Rows are not stamped with coordinates here; :mod:`well_permits.clean` rounds them.
 """
 from __future__ import annotations
 
+import datetime as _dt
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
-from co_pipeline_core import personal_info
+from co_pipeline_core import personal_info, reference
 
 from well_permits import config
 
@@ -60,9 +66,17 @@ FINAL_PERMIT_SELECT: list[str] = personal_info.check_fields([
     "expacres_priority", "expacres_acres", "expacres_approp", "more_information",
 ], socrata=True)
 
+#: DWR REST ``wellpermits/wellpermitactionhistory`` columns we fetch (#140). The
+#: endpoint repeats every permit column, including the contact, physical-address
+#: and parcel columns; ``actionComment`` is free text not reviewed for names. The
+#: division comes from the partition, not the response.
+ACTION_FIELDS: list[str] = personal_info.check_fields(
+    ["receipt", "permit", "actionName", "actionDate"])
+
 #: Licenses recorded in ``provenance.csv``.
 LICENSES = {
     "dwr_wellpermit": "Public / 'as-is' (Colorado DWR; State of Colorado Terms of Service)",
+    "dwr_permitaction": "Public / 'as-is' (Colorado DWR; State of Colorado Terms of Service)",
     "gwc_final_permits": "Public Domain (data.colorado.gov; State of Colorado Terms of Service)",
 }
 
@@ -137,3 +151,89 @@ def discover(vintage: str, *, sources: list[str] | None = None,
                              config.ORIGINAL / "gwc_final_permits" / vintage / "p001.json",
                              {"page_index": 1}))
     return arts
+
+
+# ── permit action history (#140) ─────────────────────────────────────────────
+
+def action_slug(name: str) -> str:
+    """``"Well Inspected, Key Phase"`` → ``"well-inspected-key-phase"`` (file names)."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def all_action_names() -> list[str]:
+    """Every DWR permit action name (shared reference table ``permitactionname``)."""
+    return list(reference.load("permitactionname")["actionName"])
+
+
+def action_names() -> list[str]:
+    """The action names the snapshot fetches: all of them minus ``exclude_actions``."""
+    excluded = set(config.load_sources_config()["dwr_permitaction"].get("exclude_actions", []))
+    return [n for n in all_action_names() if n not in excluded]
+
+
+@dataclass(frozen=True)
+class ActionWindow:
+    """One action-history partition: a division, an action name and an inclusive
+    date range. DWR takes the dates as ``MM/DD/YYYY``."""
+
+    division: int
+    action: str
+    start: _dt.date
+    end: _dt.date
+
+    @property
+    def days(self) -> int:
+        return (self.end - self.start).days + 1
+
+    def halves(self) -> tuple[ActionWindow, ActionWindow]:
+        mid = self.start + _dt.timedelta(days=self.days // 2 - 1)
+        return (ActionWindow(self.division, self.action, self.start, mid),
+                ActionWindow(self.division, self.action, mid + _dt.timedelta(days=1), self.end))
+
+    def stem(self) -> str:
+        return (f"div{self.division}_{action_slug(self.action)}_"
+                f"{self.start:%Y%m%d}-{self.end:%Y%m%d}")
+
+
+_ACTION_PAGE = re.compile(r"^div(\d)_([a-z0-9-]+)_(\d{8})-(\d{8})_p(\d{3})\.json$")
+
+
+def action_url(window: ActionWindow, *, page_index: int = 1, page_size: int | None = None) -> str:
+    """One page of one action window. Only :data:`ACTION_FIELDS` are requested; no key
+    in the URL (the shared session sends it in the ``Token`` header)."""
+    cfg = config.load_sources_config()["dwr_permitaction"]
+    q = {"format": "json", "division": window.division, "actionName": window.action,
+         "min-actionDate": f"{window.start:%m/%d/%Y}", "max-actionDate": f"{window.end:%m/%d/%Y}",
+         "pageSize": page_size or cfg["page_size"], "pageIndex": page_index,
+         "fields": ",".join(personal_info.check_fields(ACTION_FIELDS))}
+    # %20 for spaces, literal "/" and ",": the form checked live on 2026-12-09.
+    return (f"{cfg['base_url'].rstrip('/')}/{cfg['endpoint']}?"
+            f"{urlencode(q, quote_via=quote, safe='/,')}")
+
+
+def action_page_path(window: ActionWindow, vintage: str, page_index: int) -> Path:
+    return config.ORIGINAL / "dwr_permitaction" / vintage / f"{window.stem()}_p{page_index:03d}.json"
+
+
+def parse_action_path(path: Path) -> tuple[ActionWindow, int]:
+    """The window and page number a saved action page was fetched for."""
+    m = _ACTION_PAGE.match(Path(path).name)
+    if not m:
+        raise ValueError(f"not an action-history page name: {Path(path).name}")
+    names = {action_slug(n): n for n in all_action_names()}
+    def day(s: str) -> _dt.date:
+        return _dt.date(int(s[:4]), int(s[4:6]), int(s[6:]))
+
+    return (ActionWindow(int(m.group(1)), names[m.group(2)], day(m.group(3)), day(m.group(4))),
+            int(m.group(5)))
+
+
+def action_windows(vintage: str, *, divisions: list[int] | None = None) -> list[ActionWindow]:
+    """The starting windows of a snapshot: every division x action name, each one
+    window from ``min_action_date`` to the day after ``vintage`` (DWR stamps recent
+    actions with a time of day, so the snapshot day itself is included)."""
+    cfg = config.load_sources_config()["dwr_permitaction"]
+    start = _dt.date.fromisoformat(cfg["min_action_date"])
+    end = _dt.date.fromisoformat(vintage) + _dt.timedelta(days=1)
+    return [ActionWindow(d, name, start, end)
+            for d in (divisions or cfg["divisions"]) for name in action_names()]

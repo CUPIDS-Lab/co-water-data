@@ -30,6 +30,16 @@ def test_parcels_take_the_layer_year_and_join_ids(demo_frames):
     assert p["sw_wdids"].str.fullmatch(r"(\d{7}(;\d{7})*)?").all()
 
 
+def test_parcel_ids_are_published_as_integers(demo_frames):
+    # #103: DWR's PARCEL_ID / MASTER_ID published as-is; Div2 1954 stores MASTER_ID
+    # as a float upstream, written here as a whole number.
+    p = demo_frames["irrigated_parcels"]  # read back as text
+    assert p["parcel_id"].str.fullmatch(r"\d+").all() and p["master_id"].str.fullmatch(r"\d+").all()
+    d2 = p[p["layer"] == "Div2_Irrig_1954"]
+    assert d2["parcel_id"].tolist()[0] == "21400001" and d2["master_id"].tolist()[0] == "7362"
+    assert "0" in set(p["parcel_id"])  # DWR leaves some parcels without a PARCEL_ID
+
+
 def test_acres_summary_adds_up_and_carries_names(demo_frames):
     p, a = demo_frames["irrigated_parcels"], demo_frames["irrigated_acres"]
     assert a["parcels"].astype(int).sum() == len(p)

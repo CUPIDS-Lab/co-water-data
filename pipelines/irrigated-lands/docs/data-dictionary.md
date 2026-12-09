@@ -6,9 +6,9 @@ The source is the set of CDSS irrigated-lands geodatabases on the DNR file serve
 
 Divisions 4–7 (District 47 included) are not on the file server. `parcel_uses.csv` and `parcel_use_acres.csv` hold them, from DWR's REST endpoint `structures/parcelusets` (`https://dwr.state.co.us/Rest/GET/api/v2/structures/parcelusets/`), which serves the same parcels from the same database, one call per water district (#161).
 
-## `irrigated_parcels.csv` (no key: parcels carry no published identifier)
+## `irrigated_parcels.csv` (no key: `parcel_id` is 0 or repeated on 8 rows)
 
-One row per irrigated parcel per mapped year. Attributes only: no geometry, no parcel id.
+One row per irrigated parcel per mapped year. Attributes and DWR's parcel ID numbers; no geometry.
 
 | Column | Type | Meaning |
 | --- | --- | --- |
@@ -18,6 +18,8 @@ One row per irrigated parcel per mapped year. Attributes only: no geometry, no p
 | `source_cal_year` | integer | The layer's own `CAL_YEAR` attribute; disagrees with `cal_year` on a handful of rows (two Republican rows say 0) |
 | `division` | integer | DWR water division (`DIV`) |
 | `water_district` | integer | DWR water district (`DISTRICT`) |
+| `parcel_id` | integer | DWR's parcel ID number for that year's layer (`PARCEL_ID`), e.g. `10800001`: division, district, then a sequence within the layer. A GIS sequence number, not a county assessor parcel number. Unique within a layer except 6 rows with `0` and 2 repeats, all in the Republican layers (checked against the live zips on 2026-12-09) |
+| `master_id` | integer | DWR's `MASTER_ID`: the same field across mapped years, and the key of the geodatabases' ditch-to-parcel and well-to-parcel tables. Use it to follow one field from year to year. Repeats within a year when DWR maps one field as several parcels (21,929 rows); `0` on 1,413 rows and blank on 9, mostly in the Arkansas layers before 2000. Stored as a float in some Arkansas layers; written as a whole number |
 | `crop_type` | text | Crop (`CROP_TYPE`), e.g. `ALFALFA`, `GRASS_PASTURE`, `CORN`, `NO_CROP` (mapped as irrigated land with no crop that year) |
 | `crop_source` | text | How the crop was identified (`CROP_SRC`), e.g. `NASS`, `SAT` (satellite), `INTERP` (interpolated between mapped years), `FIELD` |
 | `irrig_type` | text | Irrigation method (`IRRIG_TYPE`): `FLOOD`, `SPRINKLER`, `FURROW`, `DRIP`, `GATED_PIPE`, `DRY`, `NON_IRRIGATED` |
@@ -40,7 +42,7 @@ The parcels summed. A blank key value is its own group.
 
 ## `parcel_uses.csv` (no key: parcels carry no published identifier)
 
-Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry, no parcel id, no structure name.
+Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry, no structure name, and no parcel ID yet (#193).
 
 | Column | Type | Meaning |
 | --- | --- | --- |
@@ -99,8 +101,9 @@ One row per zip: source URL, retrieval time, the zip's sha256, extraction qualit
 
 - **Geometry.** Parcel polygons are not read. The zips themselves are not kept or redistributed: some also hold well layers with `WELL_NAME` (see the README).
 - **`structureName` (REST).** Not requested; a structure's name can be a person's name.
-- **`PARCEL_ID`, `MASTER_ID`, REST `parcelId`.** DWR's parcel ID numbers. Not read yet; GOVERNANCE.md publishes parcel IDs since #169, and #178 adds them.
-- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `COMMENTS`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes and free text, not read.
+- **`parcelId` (REST).** DWR's parcel ID number. Not requested yet in the Divisions 4–7 pull (#193); the geodatabase `PARCEL_ID` and `MASTER_ID` are published above.
+- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes, not read.
+- **`COMMENTS`.** Free text, which GOVERNANCE.md rule 2 drops (#142). Not read; the audit lists the layers that carry it.
 
 ## State of Colorado data disclaimer
 

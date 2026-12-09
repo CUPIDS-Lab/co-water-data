@@ -1,7 +1,8 @@
 """The output contract: five processed tables, two of them also kept as snapshots.
 
 - ``irrigated_parcels``: one row per irrigated parcel per mapped year, attributes
-  only. No geometry, no parcel id (GOVERNANCE.md rule 2, #93).
+  only, with DWR's ``parcel_id`` and ``master_id`` (``MASTER_ID`` follows one field
+  across years). No geometry (GOVERNANCE.md, #93; parcel ids published per #103).
 - ``irrigated_acres``: acres and parcel counts by archive, year, division, water
   district, crop and irrigation method, with DWR division and district names (#94).
 - ``gis_archive``: one row per upstream zip: URL, size, sha256, ``Last-Modified``,
@@ -21,7 +22,7 @@ from __future__ import annotations
 import pandas as pd
 
 _PARCELS = ["region", "layer", "cal_year", "source_cal_year", "division", "water_district",
-            "crop_type", "crop_source", "irrig_type", "acres", "sw_wdids", "gw_ids", "run_id"]
+            "parcel_id", "master_id", "crop_type", "crop_source", "irrig_type", "acres", "sw_wdids", "gw_ids", "run_id"]
 _ACRES = ["region", "cal_year", "division", "division_name", "water_district",
           "water_district_name", "crop_type", "irrig_type", "parcels", "acres", "run_id"]
 _ARCHIVE = ["archive", "file", "url", "description", "bytes", "sha256", "last_modified",
@@ -40,7 +41,7 @@ COLUMNS: dict[str, list[str]] = {
     "parcel_uses": _USES,
     "parcel_use_acres": _USE_ACRES,
 }
-#: Unique keys (``None``: parcels have no published id, so no key).
+#: Unique keys (``None`` for parcels: ``PARCEL_ID`` is 0 or repeated on 8 rows upstream).
 KEYS: dict[str, list[str] | None] = {
     "irrigated_parcels": None,
     "irrigated_acres": ["region", "cal_year", "division", "water_district", "crop_type",
@@ -60,7 +61,8 @@ REQUIRED: dict[str, list[str]] = {
 TABLES = list(COLUMNS)
 
 PARCEL_RENAME = {"CAL_YEAR": "source_cal_year", "DIV": "division",
-                 "DISTRICT": "water_district", "CROP_TYPE": "crop_type",
+                 "DISTRICT": "water_district", "PARCEL_ID": "parcel_id",
+                 "MASTER_ID": "master_id", "CROP_TYPE": "crop_type",
                  "CROP_SRC": "crop_source", "IRRIG_TYPE": "irrig_type", "ACRES": "acres"}
 SW_COLUMNS = [f"SW_WDID{i}" for i in range(1, 10)]
 GW_COLUMNS = [f"GW_ID{i}" for i in range(1, 21)]
@@ -72,7 +74,8 @@ PARCEL_USES_SORT = ["division", "water_district", "wdid", "cal_year", "crop_type
                     "irrig_type", "acres_total"]
 #: Joins the up-to-9 ditch WDIDs and up-to-20 well ids of one parcel.
 LIST_SEP = ";"
-INT_COLUMNS = {"cal_year", "source_cal_year", "division", "water_district", "parcels",
+INT_COLUMNS = {"cal_year", "source_cal_year", "division", "water_district", "parcel_id",
+               "master_id", "parcels",
                "bytes", "first_year", "last_year", "parcel_rows", "rows", "sw_wdid_count",
                "gw_wdid_count"}
 FLOAT_COLUMNS = {"acres", "acres_prorated", "acres_total"}

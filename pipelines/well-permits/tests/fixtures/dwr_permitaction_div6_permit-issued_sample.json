@@ -1,0 +1,56 @@
+{
+ "PageNumber": 1,
+ "PageCount": 1,
+ "ResultCount": 8,
+ "ResultDateTime": "2026-12-09T11:44:54.9912192-07:00",
+ "ResultList": [
+  {
+   "receipt": "00000001",
+   "permit": "328101--A",
+   "actionName": "Permit Issued",
+   "actionDate": "2022-08-10T00:00:00-06:00"
+  },
+  {
+   "receipt": "00000001",
+   "permit": "328101--A",
+   "actionName": "Permit Issued",
+   "actionDate": "2022-08-10T00:00:00-06:00"
+  },
+  {
+   "receipt": "00000002",
+   "permit": "327608--A",
+   "actionName": "Permit Issued",
+   "actionDate": "2022-07-12T00:00:00-06:00"
+  },
+  {
+   "receipt": "00000002",
+   "permit": "327608--A",
+   "actionName": "Permit Issued",
+   "actionDate": "2022-07-12T00:00:00-06:00"
+  },
+  {
+   "receipt": "00000003",
+   "permit": "328809-",
+   "actionName": "Permit Issued",
+   "actionDate": "2022-10-14T00:00:00-06:00"
+  },
+  {
+   "receipt": "00000009",
+   "permit": "87648-",
+   "actionName": "Permit Issued",
+   "actionDate": "1976-12-06T00:00:00-07:00"
+  },
+  {
+   "receipt": "04002469",
+   "permit": "4002469-MH",
+   "actionName": "Permit Issued",
+   "actionDate": "2025-02-12T05:55:12.687-07:00"
+  },
+  {
+   "receipt": "04007902",
+   "permit": "4007902-MH",
+   "actionName": "Permit Issued",
+   "actionDate": "2026-12-09T04:55:32.737-07:00"
+  }
+ ]
+}

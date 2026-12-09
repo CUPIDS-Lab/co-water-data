@@ -82,13 +82,29 @@ Source: Socrata `4rcf-bncv` on data.colorado.gov (<https://data.colorado.gov/d/4
 
 Not published from this dataset: `claimant` (the owner), `section`, `q160`/`q40`/`q10`, `coordsew`/`coordsns` and directions, `utm_x`/`utm_y`, the `location` point, and the free-text `comment`, which has not been reviewed for names.
 
+## `permit-actions.csv` — permit action history (#140)
+
+Source: DWR REST `wellpermits/wellpermitactionhistory` (<https://dwr.state.co.us/Rest/GET/Help/Api/GET-api-v2-wellpermits-wellpermitactionhistory>). One row per action on a permit, collapsed from DWR's one-row-per-contact response. Joins `well-permits.csv` on `receipt`.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `source` | text | `dwr_permitaction` |
+| `snapshot_date`, `run_id` | | As above |
+| `receipt` | text | Receipt number of the permit (padding removed); joins `well-permits.csv` |
+| `permit` | text | Permit number as DWR lists it on the action |
+| `division` | integer | Water division the action was queried under (the partition; DWR requires an area filter) |
+| `actionName` | text | DWR's action name (reference table `permitactionname`): Application Received, Permit Issued, Well Constructed, Pump Installed, Well Plugged and Abandoned, Hydrogeology Review Completed, Well Inspected (Key Phase / Routine), Dry Hole Constructed, Amended Final Permit Issued |
+| `actionDate` | date | Date of the action, `YYYY-MM-DD`, the local calendar date DWR recorded. Recent actions carry a time of day in DWR's data; it is not published. |
+
+Not published: `actionComment` (free text, not reviewed for names), every permit column the endpoint repeats (contact, physical address, parcel, PLSS and UTM included), and the **"Change in Owner Name / Mailing Address"** action. That action dates a change of owner, not anything about the well (225,876 rows statewide on 2026-12-09). Actions on permits with no water division can't be queried, because the endpoint requires an area. Statewide row counts by action name (raw, before de-duplication, 2026-12-09) are in `survey-notes.md`.
+
 ## `provenance.csv`
 
 One row per saved response page: `source`, `vintage` (= `snapshot_date`), `source_url` (the exact request, including its column list), `retrieved_at`, `sha256` of the raw page, `extraction_quality`, `extraction_notes`, `parser_module`, `source_license`.
 
 ## Audit outputs (`data/audit/`, not published)
 
-`summary-latest.md` (row counts, status/category/decade tables, the personal-information checks: rows over 0.01° precision, which must be 0, and **cells holding exactly one well**), `count-reconciliation.md` (REST vs Socrata counts per division, and rows fetched per division in a snapshot), `fetch_errors.json`, `extraction_errors.json`, `raw-profile-*.md`.
+`summary-latest.md` (row counts, status/category/decade tables, the personal-information checks: rows over 0.01° precision, which must be 0, and **cells holding exactly one well**), `count-reconciliation.md` (REST vs Socrata counts per division, and rows fetched per division in a snapshot), the action-history section of `summary-latest.md` (rows by action name × division, and actions whose `receipt` is not in `well-permits.csv`), `fetch_errors.json`, `extraction_errors.json`, `raw-profile-*.md`.
 
 ## State of Colorado data disclaimer
 

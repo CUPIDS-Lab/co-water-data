@@ -60,7 +60,7 @@ def test_page_url_uses_the_district_wildcard_and_person_free_fields():
     cols = q["fields"][0].split(",")
     assert cols == parcel_uses.fields()
     assert "structureName" not in cols
-    assert "parcelId" not in cols          # not yet: #178 adds parcel IDs to both sources
+    assert "parcelId" not in cols          # not yet: #193
 
 
 def test_name_fields_cannot_be_configured():
