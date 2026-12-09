@@ -30,7 +30,7 @@ uv path dependency, and that CI job reruns when `_core` changes.
 ```bash
 cd corpus
 uv sync --extra dev                       # pinned environment (uv.lock)
-uv run pytest -q                          # 44 tests, offline, synthetic fixtures only
+uv run pytest -q                          # 59 tests, offline, synthetic fixtures only
 uv run python -m cejcorpus.pipeline       # dry-run: schema, dictionary, gate, stage plan
 uv sync --extra dev --extra notebooks     # add JupyterLab + papermill for the notebooks
 ```
@@ -45,6 +45,7 @@ runs only offline, write-free cells; the tests execute every notebook that way.
 | `notebooks/nb-00` ... `nb-09` | Thin orchestration, one notebook per stage, each with its manual-touchpoint banners (architecture section 13). Committed with outputs cleared. |
 | `src/cejcorpus/` | The package: `config`, `schema`, `storage`, `frame`, `retrieve`, `extract`, `dictionary`, `detect`, `archive`, `reliability`, `provenance`, `pipeline`. |
 | `schema.sql` | SQLite DDL generated from `schema.py` (a test keeps it in sync). |
+| `docs/detector-validation.md` | Stage-B guardrails, the gold-standard file format, scoring, and the promotion rule (#35). |
 | `docs/data-dictionary.md` | Tables, columns, enums, and access tiers, generated from `schema.py`. |
 | `config.example.yaml`, `.env.example` | Templates. Copy to `config.yaml` / `.env` (both git-ignored). |
 | `data/{original,processed,audit,lookups}/` | Empty. Raw HTML and licensed exports are restricted tier and never committed; journalist seeds are sensitive tier and git-ignored. |
@@ -61,7 +62,9 @@ runs only offline, write-free cells; the tests execute every notebook that way.
 | `retrieve.canonical_url`, `extract.dedupe_hash` | Keyword alias curation (M6) |
 | `dictionary.from_catalog` / `match` (Stage-A rules from the catalog) | Stage-B LLM classification (M7) |
 | `detect.url_match` (Stage A) | Save Page Now, CDX lookups |
-| `archive.raw_memento_url` | Krippendorff's alpha (#34), precision/recall (#35) |
+| Stage-B guardrails: quote-span verification, closed set (`detect.apply_llm_guardrails`, #35) | Krippendorff's alpha (#34) |
+| Detector validation harness + promotion rule (`reliability`, #35; see `docs/detector-validation.md`) | |
+| `archive.raw_memento_url` | |
 | `provenance.record` / `manifest` | Analysis (M10), publish (M11) |
 
 Register rows M1-M11 are the manual touchpoints in

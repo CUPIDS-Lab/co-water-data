@@ -42,7 +42,11 @@ GENRES: tuple[str, ...] = (
 )
 DATA_ORIGINS: tuple[str, ...] = ("published_portal", "primary_records", "unclear")
 DETECTION_METHODS: tuple[str, ...] = ("url_match", "llm", "human")
-VERIFICATION_STATUSES: tuple[str, ...] = ("auto", "human_confirmed", "adjudicated")
+# auto = candidate awaiting review; auto_promoted = stored unreviewed because the method's
+# measured precision cleared the pre-registered threshold (reliability.promote, #35).
+VERIFICATION_STATUSES: tuple[str, ...] = (
+    "auto", "auto_promoted", "human_confirmed", "adjudicated",
+)
 DISAMBIGUATION_STATUSES: tuple[str, ...] = ("confirmed", "probable", "unresolved")
 BYLINE_TYPES: tuple[str, ...] = ("person", "staff", "wire")
 
@@ -212,7 +216,8 @@ TABLES: dict[str, Table] = {t.name: t for t in (
            enum="detection_method", nullable=False),
         _c("confidence", "REAL", "Detector confidence, 0-1.",
            check="confidence BETWEEN 0 AND 1"),
-        _c("verification_status", "TEXT", "auto = candidate until validated.",
+        _c("verification_status", "TEXT", "auto = candidate; auto_promoted = detector "
+           "validated above threshold (#35); human_confirmed; adjudicated.",
            enum="verification_status", nullable=False),
         _c("coder_id", "TEXT", "Human coder, if any."),
         _c("cited_url", "TEXT", "The cited URL, if linked."),
