@@ -1,0 +1,7 @@
+# The Dataverse dataset this pipeline deposits to: one dataset, one DOI (#200).
+# Empty until the first deposit (`deposit_dataverse.py --create`), which fills both
+# lines; commit this file right after that run. Every later deposit adds a new draft
+# version to this dataset. `server` must match DATAVERSE_URL, or the kit refuses to run.
+# See pipelines/_core/README.md, "Dataverse deposits".
+persistentId:
+server:

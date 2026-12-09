@@ -38,6 +38,35 @@ Publishing mints a DOI and is effectively permanent. In `data/audit/summary-late
 
 1. **Get an API token** on `https://dataverse.harvard.edu` (account menu → API Token); pass it via `DATAVERSE_API_TOKEN`, never commit it.
 2. **Set the collection.** `DATAVERSE_COLLECTION` must be an existing, published collection alias your account can create datasets in (the scripts default to `cupids-lab` as a placeholder — confirm the real alias).
-3. **Test on the demo server first:** `DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh`.
+3. **Test on the demo server first:** `DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh --create`, then run it again without `--create` to see a new version. The trial records a demo id in `persistent-id.txt`: restore the file afterwards (`git checkout -- persistent-id.txt`) and never commit a demo id.
 
-Each run creates a **draft**, uploads the files above, writes `.dataverse-deposit.json`, then **asks before publishing**. Add `DRY_RUN=1` to validate the manifest without writing anything (CI runs this). A later snapshot updates the **existing** dataset as a new version, not a new DOI; record each published version's `snapshot_date` in the pipeline `README.md` and the repo `CHANGELOG.md`.
+## Deposit it
+
+**One dataset, one DOI (#200).** The first deposit creates the dataset; every later deposit adds a
+**new draft version** of it. The dataset's persistent id is committed in
+[`persistent-id.txt`](persistent-id.txt), empty until the first deposit (`DATAVERSE_PERSISTENT_ID`
+overrides it). Run from the pipeline folder:
+
+```bash
+DRY_RUN=1 uv run python dataverse/deposit_dataverse.py      # no network: validate, show create vs. new version
+DATAVERSE_API_TOKEN=xxxx uv run python dataverse/deposit_dataverse.py --create   # FIRST deposit only
+DATAVERSE_API_TOKEN=xxxx uv run python dataverse/deposit_dataverse.py            # every later deposit
+DATAVERSE_API_TOKEN=xxxx ./dataverse/deposit-dataverse.sh   # the same with curl + jq (streams large files)
+```
+
+- **First deposit (a person, once):** `--create` makes a draft dataset in the collection, uploads the
+  files above, and writes the new persistent id and the server to `persistent-id.txt`. **Commit that file
+  in a PR straight away**; until it is on `main`, the monthly refresh skips this pipeline's deposit with a
+  warning. A run with no recorded dataset and no `--create` refuses instead of creating one.
+- **Every later deposit (the monthly refresh, or a person):** updates the metadata from `dataset.json`
+  and makes the draft's files match this deposit exactly: unchanged files (same checksum) are kept,
+  changed ones are replaced in place, new ones are added, and files no longer deposited are removed from
+  the draft (published versions keep them). Each file keeps its sub-folder under the folders above.
+  `--create` is refused once an id is recorded.
+- **Publishing (a person, after review):** only `--publish` publishes (a major version), and it is
+  refused in CI. Without it every run stops at a draft.
+
+The logic is shared by all pipelines: `co_pipeline_core.dataverse` and its curl twin
+`pipelines/_core/scripts/dataverse-deposit.sh` (see `pipelines/_core/README.md`, "Dataverse deposits").
+
+Record each published version's `snapshot_date` in the pipeline `README.md` and the repo `CHANGELOG.md`.

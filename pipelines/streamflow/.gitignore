@@ -6,7 +6,8 @@ data/audit/*
 
 # Hand-curated lookups ARE committed (data/lookups/ is not ignored).
 
-# Dataverse deposit record (per-environment pid/URL of the draft; not committed).
+# Old Dataverse deposit record (before #200). The dataset id is now the committed
+# dataverse/persistent-id.txt.
 dataverse/.dataverse-deposit.json
 
 # Secrets — CDSS/DWR API key, never committed (see config.py / scripts/build_sites_seed.py).

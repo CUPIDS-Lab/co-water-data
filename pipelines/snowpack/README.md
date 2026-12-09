@@ -150,9 +150,8 @@ snapshots.read_snapshot("2027-02-01", level="station")
 
 The processed dataset (including the dated snapshots), the pipeline code, and the docs can be deposited to
 **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md)
-(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it creates a
-**draft** and only publishes on explicit confirmation. Validate it offline with
-`DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`. Validate it offline with
+`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
 ## License
 
