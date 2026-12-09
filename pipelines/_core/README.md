@@ -33,10 +33,11 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `reference` — the one shared copy of the DWR reference lookups (water divisions and districts, counties, basins, flags, the stream network …) that `pipelines/dwr-reference/` commits; `reference.load(name)` reads them with stable types for any pipeline's joins, and `water_district_of_wdid` maps a WDID to its district (#94)
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [x] `personal_info` — the DWR personal-information rule (#93, helper #115): `check_fields` (raises if a `fields=` / `$select=` list or a processed schema names a column `GOVERNANCE.md` §Personal information in public agency records drops, in any spelling; `socrata=True` adds the `SOCRATA_ALIASES` of data.colorado.gov mirrors), `drop_personal` / `blank_well_rows` (sources that can't select columns; mixed structure datasets), `generalize_coords` (0.01° + `coord_precision_deg`, with an `exempt=` mask for public monitoring-network wells), `over_precise_rows` and `single_well_cells` (the audit count). Its test parses the GOVERNANCE.md table, so the code and the policy can't drift; [`templates/test_personal_info.py`](templates/test_personal_info.py) is the rule-6 test each DWR pipeline copies
+- [x] `socrata` — data.colorado.gov SODA reads (#101): `resource_url` (explicit `$select` checked by `personal_info.check_fields(socrata=True)`, stable `$order`, `$limit`/`$offset`), `fetch_rows` (pages to a short page; rejects unselected columns), `dataset_metadata` (name, `rowsUpdatedAt`, license only, never the attribution link: GOVERNANCE.md rule 5). No app token
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
-All eight pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
-`water_rights`, `well_permits`, `dwr_structures`) depend on it via the uv path dependency above and run green against it; a
+All nine pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
+`water_rights`, `well_permits`, `dwr_structures`, `dam_safety`) depend on it via the uv path dependency above and run green against it; a
 change here is exercised against every pipeline by the CI matrix. (`water_rights` is not a
 time series, so it uses config, provenance, retries, progress, `profile_raw`,
 `personal_info` and `disclaimer` but keeps its own schema, clean and processed audit.)
