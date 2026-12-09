@@ -28,4 +28,5 @@ def test_parcel_ids_are_read_as_published(fixtures_dir):
     df = parsers.read_archive(z, COLS, PATTERN).set_index("layer")
     assert df.loc["Div1_Irrig_1956", "PARCEL_ID"].tolist()[:2] == [10800001, 10800002]
     assert df.loc["Div1_Irrig_2020", "MASTER_ID"].tolist()[-1] == 100
-    assert parsers.personal_fields(z) == {}
+    # free text is a rule-2 column (#142): reported as unread, never read
+    assert parsers.personal_fields(z) == {"COMMENTS": ["Div1_Irrig_1956", "Div1_Irrig_2020"]}
