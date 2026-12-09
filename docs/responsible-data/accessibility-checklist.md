@@ -1,6 +1,6 @@
 # Accessibility checklist — Colorado Water Data Hub
 
-> **Applied per dataset in the dated QA audits** in [`audits/`](../../audits/): [reservoir (2026-06-22)](../../audits/qa/2026-06-22-qa-audit.md), [reservoir reconciliation (2026-12-09)](../../audits/qa/2026-12-09-reservoir-reconciliation.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
+> **Applied per dataset in the dated QA audits** in [`docs/audits/`](../audits/): [reservoir (2026-06-22)](../audits/qa/2026-06-22-qa-audit.md), [reservoir reconciliation (2026-12-09)](../audits/qa/2026-12-09-reservoir-reconciliation.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
 
 Make this project usable by the widest possible range of people — including those using screen readers, those who cannot perceive color differences, and those who are not specialists in the subject. Accessibility is part of being legible to someone with none of the project's context, not a final polish, so apply these as you write and build rather than at the end. The guidance follows the Turing Way's communication recommendations.
 

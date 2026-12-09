@@ -94,8 +94,7 @@ DWR is the Colorado Division of Water Resources; CDSS is its data system. Longer
 | --- | --- |
 | [`pipelines/`](pipelines/README.md) | The fourteen data pipelines and their shared library (`_core/`) |
 | [`catalog/`](catalog/README.md) | The source catalog: dated vintages in `vintages/`, plus the code that checks it and matches cited web addresses to it |
-| [`docs/`](docs/) | Planning, reference, governance and responsible-data documents, and the source-inventory audit behind the catalog (table below) |
-| [`audits/`](audits/README.md) | Dated QA audits, after-action reviews and revision plans |
+| [`docs/`](docs/) | Planning, reference, governance and responsible-data documents, the source-inventory audit behind the catalog, and dated QA records (table below) |
 | `.github/` | Automated checks, the monthly refresh, the daily calls archive and the board sync ([guide](.github/workflows/README.md)) |
 | `.skills/` | Task guidance for agents: data intake, documentation, release |
 
@@ -112,8 +111,9 @@ Repository documentation lives in a **[`docs/`](docs/) tree** — the root keeps
 | **[`docs/reference/`](docs/reference/)** | [DATA-DICTIONARY](docs/reference/DATA-DICTIONARY.md) — catalog schema, grain, provenance, known issues · [GLOSSARY](docs/reference/GLOSSARY.md) — acronyms & terms · [decision-log](docs/reference/decision-log.md) — why key choices were made |
 | **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what |
 | **[`docs/responsible-data/`](docs/responsible-data/)** — L4 | [INSTALLED-BASE](docs/responsible-data/INSTALLED-BASE.md) — values spine as repo requirements · [data-management-plan](docs/responsible-data/data-management-plan.md) · [data-card](docs/responsible-data/data-card.md) — dataset transparency summary · checklists: [responsible-data](docs/responsible-data/responsible-data-checklist.md) · [data-bulletproofing](docs/responsible-data/data-bulletproofing-checklist.md) · [data-quality](docs/responsible-data/data-quality-checklist.md) · [accessibility](docs/responsible-data/accessibility-checklist.md) |
+| **[`docs/audits/`](docs/audits/README.md)** | Dated records: QA audits (`qa/`, for example the [reservoir reconciliation](docs/audits/qa/2026-12-09-reservoir-reconciliation.md)), after-action reviews (`after-action/`) and revision plans (`revision-plans/`) |
 
-Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when) · [`audits/`](audits/README.md) (dated QA records, for example [`audits/qa/2026-12-09-reservoir-reconciliation.md`](audits/qa/2026-12-09-reservoir-reconciliation.md)).
+Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when).
 
 ## Citation
 
