@@ -8,7 +8,7 @@ so it can be tested with pytest.
 ingest article text or journalist records raise ``NotImplementedError`` (or
 ``config.IngestBlockedError``) with a pointer to the manual-touchpoints register
 (architecture section 13). Nothing in this package retrieves news content until the
-blocking governance items (#32-#36, #83) are cleared.
+blocking governance items (#32-#36) are cleared.
 """
 
 __version__ = "0.1.0"

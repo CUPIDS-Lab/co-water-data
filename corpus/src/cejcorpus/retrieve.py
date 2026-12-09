@@ -1,7 +1,7 @@
 """Retrieval clients: Media Cloud, GDELT, sitemaps, Wayback CDX, library exports (nb-02).
 
 Every client is a stub behind the ingest gate: retrieval is how article text enters
-the project, and that waits on the blocking governance items (#32-#36, #83). Library
+the project, and that waits on the blocking governance items (#32-#36). Library
 databases (Nexis Uni, NewsBank, ProQuest, Factiva) are manual-export only and never
 scraped (``docs/governance/contributed-data-intake.md``).
 
