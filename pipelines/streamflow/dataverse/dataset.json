@@ -74,6 +74,14 @@
                   "multiple": false,
                   "value": "A tidy, documented, reproducible dataset of Colorado stream/river flow (daily mean discharge, cubic feet per second) at major-river gages, liberated from two public sources (USGS NWIS and Colorado DWR/CDSS surface water) into a single long-format CSV: one row per (source, site_id, datetime, variable). Each gage carries its full period of record (many to the early 1900s). Part of the Colorado Environmental Data Hub (CUPIDS Lab); implements issue #10. Note that the two sources OVERLAP — DWR re-serves many USGS gages (joinable via usgs_site_no) — and must be de-duplicated to one series per gage for analysis; the overlap doubles as a built-in cross-source accuracy check. Each extract carries per-source provenance (source URL, retrieval time, SHA-256, license). Regenerated and re-audited monthly from the source APIs; see the repository for the re-runnable pipeline."
                 }
+              },
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "State of Colorado data disclaimer, required verbatim by the State's Terms of Service (https://dwr.state.co.us/Tools/TermsOfUse.htm): The data presented here may have been modified, processed, or incorporated into other data, products, or analyses, and may differ from the original source data obtained from the State of Colorado. The State of Colorado has not verified the appropriateness or accuracy of the data's use for this purpose.\n\nTHE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.\n\nThe source data is subject to change as corrections, modifications, and updates are made. Use of the data is at one's own risk."
+                }
               }
             ]
           },

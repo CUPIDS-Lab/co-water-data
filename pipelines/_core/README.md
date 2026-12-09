@@ -30,6 +30,7 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `fetch` — session + retry/backoff + throttled progress + per-artifact manifest
 - [x] `clean` — cleanup orchestration
 - [x] `audit` — shared profiling (base + per-pipeline hooks)
+- [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
 All four pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`) now

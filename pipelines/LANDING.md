@@ -50,6 +50,13 @@ Add `pipelines/<name>/dataverse/` (stamp a sibling): `dataset.json` (domain titl
 description / keywords), `DEPOSIT.md`, `deposit-dataverse.sh`, `deposit_dataverse.py`.
 Validate: `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
+**Republishing State of Colorado data (DWR / CDSS / data.colorado.gov)?** The State's
+[Terms of Service](https://dwr.state.co.us/Tools/TermsOfUse.htm) require its disclaimer
+**verbatim** (#92). Paste `co_pipeline_core.disclaimer.as_markdown()` into a
+`## State of Colorado data disclaimer` section of the README **and** the data dictionary,
+add `disclaimer.TEXT` as a second `dsDescription` value in `dataset.json`, and copy
+`tests/test_disclaimer.py` from `streamflow` so CI fails if the text is dropped or reworded.
+
 ## 4. Register the pipeline across the repo docs
 
 Registration is a **projection** — the repo's prose must agree with the built state.
