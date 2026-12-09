@@ -5,7 +5,7 @@ description = "Colorado reservoir-storage liberation pipeline (DWR/CDSS, Reclama
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Brian Keegan", email = "accounts@brianckeegan.com" }]
+authors = [{ name = "Brian Keegan", email = "brian.keegan@colorado.edu" }]
 dependencies = [
     "co-pipeline-core",          # shared plumbing — path dep (see tool.uv.sources)
     "pandas>=2.2",

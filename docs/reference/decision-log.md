@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Groundwater: wells alone in their 0.01° cell keep the 0.01° rounding (#98)
+
+- **Context:** GOVERNANCE.md rule 3 rounds well coordinates to 0.01° (a cell of about 230 acres) and asks each pipeline's audit to count the cells that still hold a single well, so a reviewer sees that exposure before a release. The groundwater pipeline (#98, PR #156) reported 9,530 water-level wells and 3,944 geophysical-log wells alone in their cell on 2026-12-09. Most of the water-level wells are USGS sites, whose exact coordinates USGS publishes anyway. The groundwater deposit kit asked a human to read those counts and judge them acceptable before publishing.
+- **Decision (maintainer, 2026-12-09):** accept the 0.01° rounding as-is for those wells. No coarser rounding, suppression or cell merging.
+- **Why:** the published well rows carry no names, contacts or addresses, so a lone well's rounded point does not name anyone. The finer location that would be needed to reach a household is already dropped (PLSS section and quarters, footage, `locationNumber`). A coarser grid would cost the county, basin and aquifer analysis that 0.01° supports.
+- **Consequences:** the audit still reports the lone-well counts, as a record, but they no longer block a groundwater deposit (`pipelines/groundwater/dataverse/DEPOSIT.md`, `AGENTS.md`). Revisit only if the rounding rule changes or the well tables gain a column that could identify an owner.
+
 ## 2026-12-09 — DWR free-text comment and remark columns are dropped (#142)
 
 - **Context:** several DWR endpoints carry free-text comment or remark columns: water rights `comments` (`netamount`, `transaction`), meter readings `comments`, diversion-record comments (`structures/divrec/comments`) and geophysical-log picks `comment`, the Socrata final permits' `comment`, the well-permit action history's `actionComment`, discharge measurements' `measRemarks`, and the administrative calls' `setComments` / `releaseComment`. Water-rights transfer notes can name people ("TFR TO ... FOR <NAME>"). Most pipelines already left these columns out of their fetch lists, but the GOVERNANCE.md table did not list them, so nothing enforced it. The admin-calls pipeline fetched and published both call comments.
