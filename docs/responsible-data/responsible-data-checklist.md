@@ -21,7 +21,7 @@ Work through the rights and risks of the people this data is about, at each stag
 
 ## Understanding
 
-- [ ] **Harms assessment by stage:** enumerated foreseeable harms — mislabeling someone as an "environmental journalist" on one story, re-identifying a vulnerable *source quoted within* an article, misreading a citation pattern as a quality judgment — rated likelihood/severity, and recorded mitigations (`coverage_tier`; professional-info-only; collaborative interpretation with CEJ).
+- [ ] **Harms assessment by stage:** enumerated foreseeable harms — mislabeling someone as an "environmental journalist" on one story, re-identifying a vulnerable *source quoted within* an article, misreading a citation pattern as a quality judgment — rated likelihood/severity, and recorded mitigations (`coverage_tier` (a journalist's level of environmental reporting: dedicated beat, frequent, or occasional); professional-info-only; collaborative interpretation with CEJ).
 - [ ] Checked re-identification risk specifically: the journalists are public, but assessed whether any *source* named inside an archived article could be singled out or endangered by aggregation.
 - [ ] Brought in the subject-matter knowledge (CEJ) needed to interpret coding categories so patterns are not misread in ways that harm the people behind them.
 - [ ] Documented known limitations and biases (`DATA-DICTIONARY.md`, `data-quality-checklist.md`): library records with `links_unavailable=true`, syndication double-counting, LLM-label precision floor.
