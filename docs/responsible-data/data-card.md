@@ -4,7 +4,7 @@ A people-centered transparency summary of this project's datasets, in the spirit
 
 ## Overview
 
-- **Datasets:** (1) **Colorado Environmental Data Source Catalog** — the shipped catalog, v1 · last updated 2026-06-23; (2) **Reservoir Storage**, (3) **Stream/River Flow**, (4) **Snowpack (SWE)**, (5) **Daily Climate Stations** — liberated, day-resolution, tidy-long datasets in `pipelines/`; (6) **DWR Reference Tables and Boundaries** — the DWR code lists, stream network and boundary attributes other DWR datasets join through, committed lookups in `pipelines/dwr-reference/`; (7) **Water Rights** — the DWR net-amount and decree-transaction tabulation as three relational tables in `pipelines/water-rights/`; (8) **Colorado Well Permits** — a dated, person-free snapshot of DWR well permits and Ground Water Commission final permits in `pipelines/well-permits/`; (9) **Journalist→Citation Corpus** — *planned*, specified in `context/architecture.md`.
+- **Datasets:** (1) **Colorado Environmental Data Source Catalog** — the shipped catalog, v1 · last updated 2026-06-23; (2) **Reservoir Storage**, (3) **Stream/River Flow**, (4) **Snowpack (SWE)**, (5) **Daily Climate Stations** — liberated, day-resolution, tidy-long datasets in `pipelines/`; (6) **DWR Reference Tables and Boundaries** — the DWR code lists, stream network and boundary attributes other DWR datasets join through, committed lookups in `pipelines/dwr-reference/`; (7) **Water Rights** — the DWR net-amount and decree-transaction tabulation as three relational tables in `pipelines/water-rights/`; (8) **Colorado Well Permits** — a dated, person-free snapshot of DWR well permits and Ground Water Commission final permits in `pipelines/well-permits/`; (9) **Colorado Dam Safety** — DWR dam inventories (jurisdictional, non-jurisdictional, livestock and erosion-control) and dated snapshots of the Active Design Review in `pipelines/dam-safety/`, without owner or staff names; (10) **Journalist→Citation Corpus** — *planned*, specified in `context/architecture.md`.
 - **Summary:** a curated, independently verifiable catalog of ~56 authoritative Colorado environmental data sources, plus tidy liberated datasets built from it — the foundation for measuring how Colorado environmental journalism depends on public data.
 - **Sensitivity:** public today (open government/agency metadata); conditionally sensitive-human once the corpus ingests article text + journalist records. **Openness:** open. **License:** MIT.
 - **Maintainer:** Brian Keegan · accounts@brianckeegan.com · CUPIDS Lab.
@@ -25,6 +25,8 @@ The catalog: ~56 sources across **six themes** (water, fire, wind, minerals, pol
 The water-rights dataset (`pipelines/water-rights/`): one row per net-amount right (~173,000 statewide), one row per decree transaction (~311,000), and one row per structure (WDID); amounts in cfs or acre-feet as stated per row; one dated snapshot per monthly refresh. See its `docs/data-dictionary.md`.
 
 The well-permits dataset (`pipelines/well-permits/`): one row per permit location record (about 650,000) plus one per Ground Water Commission final permit (about 7,050), as of its `snapshot_date`.
+
+The dam-safety dataset (`pipelines/dam-safety/`): one row per dam (4,630 jurisdictional and non-jurisdictional dams), one per livestock water tank or erosion-control dam filing (19,016), and one per Active Design Review project per dated snapshot (120 on 2026-12-09).
 
 ## Recommended & out-of-scope uses
 
