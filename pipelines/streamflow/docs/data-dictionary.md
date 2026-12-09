@@ -12,7 +12,7 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 
 ## `vintage`
 - **Type:** `string`
-- **Description:** Extract identifier. `"current"` for these live pulls; the actual retrieval timestamp is in `provenance.csv:retrieved_at`.
+- **Description:** Extract identifier, which also selects the parser. `usgs_nwis`: `"ogcapi"` (USGS Water Data OGC API, from 2026-12; #74) or `"current"` (legacy WaterServices dv JSON, decommissioned 2027-02-22). `dwr_cdss`: `"current"`. The actual retrieval timestamp is in `provenance.csv:retrieved_at`, and the parser used in `provenance.csv:parser_module`.
 
 ## `site_id`
 - **Type:** `string`
@@ -44,7 +44,7 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 ## `qa_flag`
 - **Type:** `string` (nullable)
 - **Description:** Source quality/approval code, preserved not dropped.
-  - **USGS:** WaterML qualifiers — `A` approved, `P` provisional, `e` estimated (space-joined, e.g. `A e`).
+  - **USGS:** approval status `A` approved / `P` provisional, then any qualifiers, space-joined (e.g. `A e`, `P e Ice`). Qualifiers the legacy service reported keep their NWIS codes: `e` estimated, `Ice` ice-affected, `Ssn` seasonal, `R` revised, `ZFL` zero flow. The OGC API (vintage `ogcapi`) reports more qualifiers than the legacy service did; those are kept verbatim: `OTHERAGENCY` (computed by another agency), `EQUIP` (equipment malfunction), `BACKWATER`, `DRY`, `FORCEINTERPOLATION`, `RATINGDEV`, `DAYUNKNOWN`. So a flag can be longer for the same day across vintages (e.g. `A` → `A OTHERAGENCY`) while the value is identical.
   - **DWR:** `flagA`..`flagD` space-joined (e.g. `U Ice` for ice-affected).
 - **Why it matters:** recent values are provisional and may be revised; a USGS↔DWR disagreement on recent dates is usually a provisional/approved lag.
 

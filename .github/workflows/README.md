@@ -71,6 +71,7 @@ fresh `data/processed` to a **draft** dataset; a maintainer reviews and publishe
 | `DATAVERSE_COLLECTION` | variable | target collection alias — **must exist and be published** |
 | `DATAVERSE_API_TOKEN` | secret | API token for the depositing account (treat like a password) |
 | `CDSS_API_KEY` | secret | *(optional)* raises CO DWR/CDSS rate limits; the run works without it |
+| `USGS_API_KEY` | secret | *(optional)* raises USGS Water Data API rate limits (streamflow); sent only to USGS, as a header |
 
 **First deposit vs. monthly versioning.** The kit's scripts *create* a draft dataset;
 the first deposit mints v1.0 after a human publishes. Recurring monthly updates should

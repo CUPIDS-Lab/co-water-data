@@ -48,6 +48,15 @@ def test_writes_data_and_provenance(tmp_path):
     assert (tmp_path / "proc" / "out.csv").exists()
 
 
+def test_source_can_name_its_parser_per_artifact(tmp_path):
+    """A source with one parser per API vintage records the one actually used."""
+    f = tmp_path / "a.json"; f.write_text("{}")
+    src = _Src([_Art(f)])
+    src.parser_module_for = lambda art: f"pkg.parsers.s_{art.vintage}"
+    _, prov = core.run({"s": src}, **_kw(tmp_path))
+    assert prov.iloc[0]["parser_module"] == "pkg.parsers.s_current"
+
+
 def test_parse_failure_is_durable(tmp_path):
     f = tmp_path / "a.json"; f.write_text("{}")
     data, prov = core.run({"s": _Src([_Art(f)], fail=True)}, **_kw(tmp_path))
