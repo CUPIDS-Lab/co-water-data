@@ -100,6 +100,66 @@ def variables_report(csv: Path | None = None) -> pd.DataFrame:
 
 
 # ── the signature snowpack product ────────────────────────────────────────────
+STATION_COLUMNS = ["site_id", "site_name", "basin", "current_date", "current_swe_in",
+                   "normal_swe_in", "pct_of_normal"]
+
+
+def station_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
+                           target_date: str | None = None, window_days: int = 7,
+                           baseline: tuple[int, int] = NORMAL_BASELINE
+                           ) -> tuple[pd.DataFrame, pd.Timestamp | None, str]:
+    """Per-SNOTEL-station current SWE and day-of-year median — the inputs to
+    ``basin_percent_normal``.
+
+    Returns ``(stations, target, normal_basis)``. ``stations`` has one row per
+    station with a current value (``STATION_COLUMNS``); ``normal_swe_in`` is the
+    station's **median** SWE for the target month-day over the ``baseline`` years and
+    is NA when the station has no record for that day. ``target`` is the as-of date
+    (``None`` if there is no SNOTEL SWE at all). ``normal_basis`` is ``"baseline"``
+    when the medians come from the ``baseline`` years, or ``"full_record"`` when no
+    station has data for that day in the baseline window and the full record is used.
+    Writes nothing.
+    """
+    csv = csv or config.CANONICAL_CSV
+    sites_csv = sites_csv or config.SITES_CSV
+    df = pd.read_csv(csv, parse_dates=["datetime"])
+    df = df[(df["variable"] == "swe_in") & (df["source"] == "nrcs_snotel")].copy()
+    seed = pd.read_csv(sites_csv, dtype=str)[["site_id", "basin"]]
+    if df.empty:
+        return pd.DataFrame(columns=STATION_COLUMNS), None, "baseline"
+
+    target = pd.to_datetime(target_date) if target_date else df["datetime"].max()
+    lo, hi = baseline
+    df["md"] = df["datetime"].dt.strftime("%m-%d")
+    df["yr"] = df["datetime"].dt.year
+
+    # per-station current value: latest non-null SWE in (target - window, target]
+    win = df[(df["datetime"] <= target)
+             & (df["datetime"] > target - pd.Timedelta(days=window_days))
+             & df["value"].notna()]
+    current = (win.sort_values("datetime").groupby("site_id").tail(1)
+               [["site_id", "site_name", "datetime", "value"]]
+               .rename(columns={"datetime": "current_date", "value": "current_swe_in"}))
+
+    # per-station normal: median SWE for the target month-day over the baseline years
+    md = target.strftime("%m-%d")
+    base = df[(df["md"] == md) & (df["yr"].between(lo, hi)) & df["value"].notna()]
+    basis = "baseline"
+    if base.empty:  # baseline window not covered — fall back to full record for that day
+        base = df[(df["md"] == md) & df["value"].notna()]
+        basis = "full_record"
+    normal = (base.groupby("site_id")["value"].median()
+              .reset_index().rename(columns={"value": "normal_swe_in"}))
+
+    j = (current.merge(normal, on="site_id", how="left")
+         .merge(seed, on="site_id", how="left"))
+    pos = j["normal_swe_in"] > 0  # can't take % of a zero/absent normal
+    j["pct_of_normal"] = (100 * j["current_swe_in"] / j["normal_swe_in"]).where(pos).round(0)
+    j["current_date"] = j["current_date"].dt.strftime("%Y-%m-%d")
+    j = j.sort_values(["basin", "site_id"], na_position="last").reset_index(drop=True)
+    return j[STATION_COLUMNS], target, basis
+
+
 def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
                          target_date: str | None = None, window_days: int = 7,
                          baseline: tuple[int, int] = NORMAL_BASELINE) -> pd.DataFrame:
@@ -113,42 +173,22 @@ def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
     is ``100 × Σ current / Σ normal`` over stations reporting both — the same
     sum-of-stations construction NRCS uses. Writes ``data/audit/basin-percent-normal-
     <ts>.md`` + ``.json``. Returns the per-basin frame.
-    """
-    csv = csv or config.CANONICAL_CSV
-    sites_csv = sites_csv or config.SITES_CSV
-    df = pd.read_csv(csv, parse_dates=["datetime"])
-    df = df[(df["variable"] == "swe_in") & (df["source"] == "nrcs_snotel")].copy()
-    seed = pd.read_csv(sites_csv, dtype=str)[["site_id", "basin"]]
 
+    The audit files are overwritten each run; the dated, append-only record of what
+    a refresh saw is ``snapshots.write_snapshot`` (issue #78).
+    """
+    stn, target, _basis = station_percent_normal(csv=csv, sites_csv=sites_csv,
+                                                 target_date=target_date,
+                                                 window_days=window_days, baseline=baseline)
     res_cols = ["basin", "stations", "current_swe_in", "normal_swe_in", "pct_of_normal"]
-    if df.empty:
+    if target is None:
         empty = pd.DataFrame(columns=res_cols)
+        config.AUDIT.mkdir(parents=True, exist_ok=True)
         (config.AUDIT / "basin-percent-normal.json").write_text(empty.to_json(orient="records", indent=2))
         return empty
 
-    target = pd.to_datetime(target_date) if target_date else df["datetime"].max()
     lo, hi = baseline
-    df["md"] = df["datetime"].dt.strftime("%m-%d")
-    df["yr"] = df["datetime"].dt.year
-
-    # per-station current value: latest non-null SWE in (target - window, target]
-    win = df[(df["datetime"] <= target)
-             & (df["datetime"] > target - pd.Timedelta(days=window_days))
-             & df["value"].notna()]
-    current = (win.sort_values("datetime").groupby("site_id").tail(1)
-               [["site_id", "value"]].rename(columns={"value": "current_swe_in"}))
-
-    # per-station normal: median SWE for the target month-day over the baseline years
-    md = target.strftime("%m-%d")
-    base = df[(df["md"] == md) & (df["yr"].between(lo, hi)) & df["value"].notna()]
-    if base.empty:  # baseline window not covered — fall back to full record for that day
-        base = df[(df["md"] == md) & df["value"].notna()]
-    normal = (base.groupby("site_id")["value"].median()
-              .reset_index().rename(columns={"value": "normal_swe_in"}))
-
-    j = (current.merge(normal, on="site_id", how="inner")
-         .merge(seed, on="site_id", how="left"))
-    j = j[j["normal_swe_in"] > 0]  # can't take % of a zero/absent normal
+    j = stn[stn["normal_swe_in"] > 0]  # can't take % of a zero/absent normal
     out = (j.groupby("basin")
            .agg(stations=("site_id", "nunique"),
                 current_swe_in=("current_swe_in", "sum"),
@@ -178,6 +218,7 @@ def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
     L += ["", "> Computed from the liberated SNOTEL record, not the official NRCS basin "
           "report — see `reconcile_basin_pct_normal` for the accuracy check and "
           "`concepts.yaml` for the methodology caveat (sum-of-stations; missing ≠ zero)."]
+    config.AUDIT.mkdir(parents=True, exist_ok=True)
     (config.AUDIT / f"basin-percent-normal-{_ts()}.md").write_text("\n".join(L) + "\n")
     (config.AUDIT / "basin-percent-normal.json").write_text(out_full.to_json(orient="records", indent=2))
     return out_full
