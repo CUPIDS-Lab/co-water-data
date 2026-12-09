@@ -17,7 +17,7 @@ governance items (#32-#36, #83) clear. Access tiers are those in
 | `genre` | `news`, `investigation`, `column-opinion`, `explainer`, `newsletter`, `multimedia`, `data-viz` |
 | `data_origin` | `published_portal`, `primary_records`, `unclear` |
 | `detection_method` | `url_match`, `llm`, `human` |
-| `verification_status` | `auto`, `human_confirmed`, `adjudicated` |
+| `verification_status` | `auto`, `auto_promoted`, `human_confirmed`, `adjudicated` |
 | `disambiguation_status` | `confirmed`, `probable`, `unresolved` |
 | `byline_type` | `person`, `staff`, `wire` |
 
@@ -149,7 +149,7 @@ Article x data-source citations: the heart of the database. Access tier: **restr
 | `evidence_quote` | TEXT | no |  | Verbatim supporting span (short excerpt) or the matched URL. |
 | `detection_method` | TEXT | yes | enum `detection_method` | How the citation was found. |
 | `confidence` | REAL | no |  | Detector confidence, 0-1. |
-| `verification_status` | TEXT | yes | enum `verification_status` | auto = candidate until validated. |
+| `verification_status` | TEXT | yes | enum `verification_status` | auto = candidate; auto_promoted = detector validated above threshold (#35); human_confirmed; adjudicated. |
 | `coder_id` | TEXT | no |  | Human coder, if any. |
 | `cited_url` | TEXT | no |  | The cited URL, if linked. |
 | `cited_url_archive` | TEXT | no |  | Wayback snapshot of the cited URL. |

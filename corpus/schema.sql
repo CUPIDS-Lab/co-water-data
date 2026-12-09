@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS citations (
     evidence_quote TEXT,
     detection_method TEXT NOT NULL CHECK (detection_method IN ('url_match', 'llm', 'human')),
     confidence REAL CHECK (confidence BETWEEN 0 AND 1),
-    verification_status TEXT NOT NULL CHECK (verification_status IN ('auto', 'human_confirmed', 'adjudicated')),
+    verification_status TEXT NOT NULL CHECK (verification_status IN ('auto', 'auto_promoted', 'human_confirmed', 'adjudicated')),
     coder_id TEXT,
     cited_url TEXT,
     cited_url_archive TEXT,
