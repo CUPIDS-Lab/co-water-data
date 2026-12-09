@@ -1,6 +1,6 @@
 # Data management plan — Colorado Environmental Data Hub
 
-How this project handles its data across its life: what we hold, where it lives, how it is documented and shared, who can reach it, how long we keep it, and the rules we are bound by. Maintained by Brian Keegan (accounts@brianckeegan.com, CUPIDS Lab). The hard gates are privacy law and the CARE Principles; everything else is advisory. Keep this consistent with `GOVERNANCE.md`, `DATA-DICTIONARY.md`, and `decision-log.md`.
+How this project handles its data across its life: what we hold, where it lives, how it is documented and shared, who can reach it, how long we keep it, and the rules we are bound by. Maintained by Brian Keegan (brian.keegan@colorado.edu, CUPIDS Lab). The hard gates are privacy law and the CARE Principles; everything else is advisory. Keep this consistent with `GOVERNANCE.md`, `DATA-DICTIONARY.md`, and `decision-log.md`.
 
 ## Data types & sources
 

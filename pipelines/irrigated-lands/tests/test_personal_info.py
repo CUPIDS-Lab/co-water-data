@@ -10,16 +10,18 @@ from pathlib import Path
 import pandas as pd
 from co_pipeline_core import personal_info
 
-from irrigated_lands import fetch, schema, sources
+from irrigated_lands import fetch, parcel_uses, schema, sources
 
-FETCH_FIELDS = [sources.columns()]
+FETCH_FIELDS = [sources.columns(), parcel_uses.fields()]
 MIXED = False
 
 
 def test_fetch_column_lists_are_person_free():
     for fields in FETCH_FIELDS:
         personal_info.check_fields(fields, mixed=MIXED)
-        assert {"PARCEL_ID", "MASTER_ID"} <= set(fields)
+    # authoritative IDs are read as published (#178); a structure's name is not
+    assert {"PARCEL_ID", "MASTER_ID"} <= set(sources.columns())
+    assert "structureName" not in parcel_uses.fields()
 
 
 def test_processed_schema_is_person_free(demo_frames):
@@ -32,7 +34,7 @@ def test_no_zip_is_written_under_data(demo_frames, sandbox):
     assert not list(sandbox["DATA"].rglob("*.zip"))
     assert {p.name for p in sandbox["PARCELS_DIR"].iterdir()} == {
         "div1.csv", "div2.csv", "republican.csv"}
-    assert fetch.read_manifest()["div1"]["fields_not_read"] == {}
+    assert set(fetch.read_manifest()["div1"]["fields_not_read"]) == {"COMMENTS"}  # #142
 
 
 def test_committed_snapshots_are_person_free():

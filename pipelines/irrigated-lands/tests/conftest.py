@@ -21,7 +21,9 @@ def sandbox(tmp_path, monkeypatch):
              "AUDIT": data / "audit", "PARCELS_DIR": data / "original" / "parcels",
              "MANIFEST": data / "original" / "manifest.json",
              "PROVENANCE_CSV": data / "processed" / "provenance.csv",
-             "SNAPSHOTS": data / "processed" / "snapshots"}
+             "SNAPSHOTS": data / "processed" / "snapshots",
+             "PARCEL_USES_DIR": data / "original" / "parcel_uses",
+             "PARCEL_USES_MANIFEST": data / "original" / "parcel_uses" / "manifest.json"}
     for name, path in paths.items():
         monkeypatch.setattr(config, name, path)
     return paths

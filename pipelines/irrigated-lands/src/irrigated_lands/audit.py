@@ -11,8 +11,11 @@ All checks are informational; column and key failures stop a table earlier, in
   total (Division 2 maps all of its districts only in its anchor years).
 - **Consistency:** rows whose ``CAL_YEAR`` attribute disagrees with the layer's year;
   division and water-district codes missing from the DWR reference lookups.
+- **Divisions 4-7 (DWR REST, #161):** districts pulled, rows and years per division,
+  fetch errors, and the cross-check of REST prorated acres against the geodatabase
+  parcels of the ``crosscheck_districts`` (see ``parcel_uses.crosscheck``).
 - **Personal information:** fields the zips hold that rule 2 drops (``WELL_NAME`` on
-  well layers), with the number of layers carrying each. None of them is read. The
+  well layers, the free-text ``COMMENTS``), with the number of layers carrying each. None of them is read. The
   parcel ids ``PARCEL_ID`` and ``MASTER_ID`` are read and published (#103).
 """
 from __future__ import annotations
@@ -24,7 +27,7 @@ import pandas as pd
 from co_pipeline_core import audit as _coreaudit
 from co_pipeline_core import reference
 
-from irrigated_lands import config, fetch
+from irrigated_lands import config, fetch, parcel_uses
 
 
 def _ts() -> str:
@@ -73,6 +76,56 @@ def consistency(parcels: pd.DataFrame) -> dict:
     }
 
 
+def rest_section(frames: dict[str, pd.DataFrame], report: dict) -> list[str]:
+    """The Divisions 4-7 section: pull coverage, errors and the cross-check."""
+    L = ["", "## Divisions 4-7 (DWR REST `structures/parcelusets`)", ""]
+    manifest = parcel_uses.read_manifest()
+    errs_path = config.AUDIT / "fetch_errors_rest.json"
+    errors = json.loads(errs_path.read_text()) if errs_path.exists() else []
+    report["rest_fetch_errors"] = errors
+    uses = frames.get("parcel_uses")
+    if uses is None:
+        L.append("`parcel_uses` was not built (see `extraction_errors.json`)"
+                 + (f"; fetch errors: {', '.join(e['name'] for e in errors)}" if errors else "."))
+        return L
+    pulled = [m for m in manifest.values() if m["purpose"] == "publish"]
+    empty = sorted({m["water_district"] for m in pulled if not m["file"]})
+    L += ["| division | districts with rows | rows | years | acres prorated, latest year |",
+          "|--:|--:|--:|---|--:|"]
+    rows = []
+    for div, g in uses.groupby("division"):
+        years = sorted(g["cal_year"].dropna().astype(int).unique())
+        last = g[g["cal_year"] == years[-1]]["acres_prorated"].sum() if years else 0
+        rows.append({"division": int(div), "districts": int(g["water_district"].nunique()),
+                     "rows": len(g), "years": years, "latest_acres": round(float(last))})
+        L.append(f"| {int(div)} | {g['water_district'].nunique()} | {len(g):,} | "
+                 f"{', '.join(map(str, years))} | {last:,.0f} ({years[-1] if years else ''}) |")
+    report["rest_divisions"] = rows
+    undated = uses[uses["cal_year"] == 0]
+    report["rest_cal_year_0"] = {"rows": len(undated),
+                                 "acres_prorated": round(float(undated["acres_prorated"].sum()), 1)}
+    L += ["", f"Districts with zero records (HTTP 404): {', '.join(map(str, empty)) or 'none'}.",
+          "", (f"`cal_year` 0 (DWR's value for an undated parcel set, not a year): "
+               f"{len(undated):,} rows, {undated['acres_prorated'].sum():,.0f} acres prorated "
+               "(counted in the table above).")]
+    if "irrigated_parcels" in frames:
+        try:
+            x = parcel_uses.crosscheck(frames["irrigated_parcels"], parcel_uses.load("crosscheck"))
+        except parcel_uses.MissingDistricts as err:
+            x = {"compared": 0, "error": str(err)}
+        report["rest_crosscheck"] = x
+        if x.get("compared"):
+            L += ["", (f"Cross-check (districts {', '.join(x['districts'])}): "
+                       f"{x['agree']} of {x['compared']} ditch-years agree within "
+                       f"{parcel_uses.CROSSCHECK_TOLERANCE:.1%}; parcel counts equal in "
+                       f"{x['parcel_counts_equal']}; {x['only_in_gis']} only in the "
+                       f"geodatabase, {x['only_in_rest']} only in REST.")]
+        else:
+            L += ["", "Cross-check: nothing to compare" + (f" ({x['error']})" if "error" in x
+                                                          else ".")]
+    return L
+
+
 def summary(frames: dict[str, pd.DataFrame], *, changed: list[str] | None = None,
             snapshot_note: str = "") -> str:
     report: dict = {}
@@ -113,6 +166,7 @@ def summary(frames: dict[str, pd.DataFrame], *, changed: list[str] | None = None
               f"- Division missing or not in the DWR reference: {c['division_unknown']}",
               (f"- Water district missing or not in the DWR reference: "
                f"{c['water_district_unknown']}")]
+    L += rest_section(frames, report)
     not_read: dict[str, int] = {}
     for m in fetch.read_manifest().values():
         for field, layers in m.get("fields_not_read", {}).items():

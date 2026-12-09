@@ -98,10 +98,23 @@ def test_archive_report_lists_missing_days(tmp_path, active_payload):
     assert rep["snapshots"] == 3 and rep["missing_days"] == ["2026-12-10", "2026-12-11"]
 
 
+def test_load_archive_leaves_out_pre_142_comment_columns(active_payload, tmp_path):
+    new = archive.build_snapshot(active_payload, raw=b"x", date="2026-12-10", run="r",
+                                 retrieved_at="t")
+    archive.write_snapshot(new, archive.snapshot_path("2026-12-10", tmp_path))
+    old = new.assign(snapshot_date="2026-12-08", set_comments="AFFECTS DISTRICT 7",
+                     release_comment=None)[schema.ARCHIVE_COLUMNS_BEFORE_142]
+    old.to_csv(archive.snapshot_path("2026-12-08", tmp_path), index=False)
+    df = archive.load_archive(tmp_path)
+    assert list(df.columns) == schema.ARCHIVE_COLUMNS and len(df) == 2 * len(new)
+
+
 def test_committed_snapshots_follow_the_contract():
-    """Every snapshot in the repository is named for its own date and has the columns."""
+    """Every snapshot in the repository is named for its own date and has the columns
+    (the current contract, or the one before the free-text comments were dropped, #142:
+    committed snapshots are never rewritten)."""
     for p in sorted((ROOT / "data" / "processed" / "snapshots").glob("active_calls_*.csv")):
         df = pd.read_csv(p, dtype=str)
         date = p.stem.rsplit("_", 1)[1]
-        assert list(df.columns) == schema.ARCHIVE_COLUMNS, p
+        assert list(df.columns) in (schema.ARCHIVE_COLUMNS, schema.ARCHIVE_COLUMNS_BEFORE_142), p
         assert df.empty or set(df["snapshot_date"]) == {date}, p

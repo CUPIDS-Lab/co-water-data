@@ -4,6 +4,8 @@ Every table is in `data/processed/`. Column names are snake_case renamings of th
 
 The source is the set of CDSS irrigated-lands geodatabases on the DNR file server (`https://dnrftp.state.co.us/CDSS/GIS/`), one zip per decision support system: South Platte (SPDSS, Division 1), Arkansas (ArkDSS, Division 2), Rio Grande (RGDSS, Division 3) and the Republican River basin (RRDSS, part of Division 1). Each holds one polygon layer per mapped year, `<prefix>_Irrig_<year>`. The State describes these layers as informational, not a primary source for Water Court.
 
+Divisions 4–7 (District 47 included) are not on the file server. `parcel_uses.csv` and `parcel_use_acres.csv` hold them, from DWR's REST endpoint `structures/parcelusets` (`https://dwr.state.co.us/Rest/GET/api/v2/structures/parcelusets/`), which serves the same parcels from the same database, one call per water district (#161).
+
 ## `irrigated_parcels.csv` (no key: `parcel_id` is 0 or repeated on 8 rows)
 
 One row per irrigated parcel per mapped year. Attributes and DWR's parcel ID numbers; no geometry.
@@ -38,6 +40,38 @@ The parcels summed. A blank key value is its own group.
 
 **Not every year is a basin total.** Some years map only part of a division (in Division 2, 2003 and 2013–2024 outside 2015 and 2020 cover fewer districts). The audit's coverage table lists them. Compare a district with itself across years, or use the years the audit marks as full coverage.
 
+## `parcel_uses.csv` (no key: parcels carry no published identifier)
+
+Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry, no structure name, and no parcel ID yet (#193).
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `division`, `water_district` | integer | DWR water division and district of the ditch (the district is the one queried, `wdid=<district>*`) |
+| `wdid` | text | The ditch's seven-digit WDID (`wdid`). Joins to `pipelines/structures/` and to `sw_wdids` in `irrigated_parcels` |
+| `cal_year` | integer | The mapped year (`calYear`). **0** is DWR's value for an undated parcel set, not a year (2,915 rows on 2026-12-09) |
+| `crop_type` | text | Crop (`landUse`), the same vocabulary as `irrigated_parcels`, plus REST-only values such as `CORN_GRAIN`, `ORCHARD_WO_COVER`, `BLUEGRASS` |
+| `irrig_type` | text | Irrigation method (`irrigType`): `FLOOD`, `SPRINKLER`, `FURROW`, `GATED_PIPE`, `DRIP`, `UNKNOWN` |
+| `acres_prorated` | number | The parcel's acres divided by `sw_wdid_count` (`acresProrated`), four decimals. **Sum this column**: each parcel's acres then count once |
+| `acres_total` | number | The whole parcel's acres (`acresTotal`), four decimals. Repeated on each of the parcel's rows; do not sum |
+| `sw_wdid_count` | integer | How many ditches serve the parcel (`assocSwWdid`, a count, not a list) |
+| `gw_wdid_count` | integer | How many wells also serve it (`assocGwWdid`, a count). Parcels served only by wells are not in this table |
+| `modified` | text | When DWR last changed the row (`modified`), local time as published |
+
+Checked against the geodatabase on District 3 (2026-12-09): for every ditch and year, the summed `acres_prorated` equals the geodatabase parcels' acres split evenly over their `sw_wdids`, within 0.1% (501 of 501 ditch-years), with the same parcel count. The audit repeats this each run (`rest_crosscheck` in `audit.json`).
+
+## `parcel_use_acres.csv` (key: `division`, `water_district`, `cal_year`, `crop_type`, `irrig_type`)
+
+`parcel_uses` summed: surface-water irrigated acres by division, district, year, crop and method.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `division`, `water_district`, `cal_year`, `crop_type`, `irrig_type` | | As above |
+| `division_name`, `water_district_name` | text | From the shared DWR reference lookups (`co_pipeline_core.reference`) |
+| `rows` | integer | `parcel_uses` rows in the group (parcel × ditch, not parcels) |
+| `acres_prorated` | number | Their summed prorated acres, two decimals |
+
+**Not every year is a division total.** In Division 6, only District 47 is mapped in 1952–2001 and in the years between the five-year maps. 2023 and 2025 sum lower than 2020 in every division, and we have not checked why.
+
 ## `gis_archive.csv` (key: `archive`)
 
 One row per upstream zip: the record of exactly which bytes this run read.
@@ -61,12 +95,15 @@ One row per upstream zip: the record of exactly which bytes this run read.
 
 ## `provenance.csv`
 
-One row per zip: source URL, retrieval time, the zip's sha256, extraction quality, and notes with its size, `Last-Modified` and layer count.
+One row per zip: source URL, retrieval time, the zip's sha256, extraction quality, and notes with its size, `Last-Modified` and layer count. One row per REST page (`rest_wd<NN>`): the request URL, retrieval time, the saved page's sha256 and its row count; a district with zero records (HTTP 404) has a row with a blank sha256.
 
 ## Not published
 
 - **Geometry.** Parcel polygons are not read. The zips themselves are not kept or redistributed: some also hold well layers with `WELL_NAME` (see the README).
-- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `COMMENTS`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes and free text, not read.
+- **`structureName` (REST).** Not requested; a structure's name can be a person's name.
+- **`parcelId` (REST).** DWR's parcel ID number. Not requested yet in the Divisions 4–7 pull (#193); the geodatabase `PARCEL_ID` and `MASTER_ID` are published above.
+- **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes, not read.
+- **`COMMENTS`.** Free text, which GOVERNANCE.md rule 2 drops (#142). Not read; the audit lists the layers that carry it.
 
 ## State of Colorado data disclaimer
 
