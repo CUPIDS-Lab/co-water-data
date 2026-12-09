@@ -170,8 +170,8 @@ class DwrCdss(Source):
                     "max-measDate": end,
                     "pageSize": page_size,
                 }
-                if config.CDSS_API_KEY:
-                    q["apiKey"] = config.CDSS_API_KEY
+                # The CDSS key goes in the session's Token header, never in the URL
+                # (the URL is recorded as source_url in provenance.csv).
                 url = f"{base}/{endpoint}?{urlencode(q)}"
                 local = config.ORIGINAL / self.name / "current" / f"{row['site_id']}_{meas_type}.json"
                 yield Artifact(self.name, "current", url, local,
