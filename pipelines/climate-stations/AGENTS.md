@@ -14,14 +14,14 @@ A data-liberation pipeline that pulls **Colorado daily climate-station observati
 
 ```bash
 uv sync
-uv run pytest                 # 23 tests, offline
+uv run pytest                 # 30 tests, offline
 # then run notebooks/climate-stations-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m climate_stations.pipeline --mode demo --fresh    # offline smoke test
 uv run python -m climate_stations.pipeline --mode live --fresh \
     --sites 1886,10417 --meas-types Precip,SnowSWE,MaxTemp        # live sample
 ```
 
-A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): put `{"CDSS_API_KEY": "..."}` in a git-ignored `dwr_api.json` at the pipeline root, or set `$CDSS_API_KEY`. **Notebooks are committed output-free** via the repo-root `nbstripout` filter.
+A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): put `{"CDSS_API_KEY": "..."}` in a git-ignored `dwr_api.json` at the pipeline root, or set `$CDSS_API_KEY`. The shared session sends it in the CDSS `Token` header, only to `dwr.state.co.us`; never put `apiKey=` in a URL, because each URL is recorded as `source_url` in `provenance.csv`. **Notebooks are committed output-free** via the repo-root `nbstripout` filter.
 
 ## Layout
 
@@ -38,12 +38,15 @@ A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): 
 | `src/climate_stations/stations.py` | Station enumeration: catalog URL + parser; `select_active` / `curate_seed`. |
 | `src/climate_stations/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
 | `scripts/build_stations_seed.py` | Regenerate `stations.csv` (stdlib-only; `--all` for every active station). |
+| `src/climate_stations/crosswalk.py` | Stdlib-only matching rules: CDSS NRCS stations ↔ AWDB SNOTEL / snow-course triplets (#80). |
+| `scripts/build_snotel_crosswalk.py` | Regenerate `data/lookups/snotel_crosswalk.csv` (CDSS catalog + AWDB station lists; `--cdss-catalog`/`--awdb` rebuild from saved responses). |
 | `data/{original,processed,audit,lookups}/` | Immutable raw · deliverable CSV · reports · seed/config. |
 | `docs/` | Survey notes (the confirmed contract), data dictionary, filter-pivot recipes. |
 
 ## Design decisions
 
 - **`site_id` = CDSS `stationNum`**, a stable integer id. The network-native id (GHCN `siteId`) is `stations.csv:site_id_network` — the join key for the SNOTEL/GHCN crosswalk to snowpack #11. The catalog returns **12,704 records → 4,962 distinct stations** (multiple POR segments per station); `build_stations_seed.py` **dedupes on `stationNum`** (widest POR).
+- **NRCS stations are crosswalked, not independent (#80).** `data/lookups/snotel_crosswalk.csv` maps all 250 CDSS `network = NRCS` stations to AWDB triplets: snow-course codes (`05L05`) by exact id, legacy SNOTEL codes (`05M07S`) by normalized name within 2 km, and GHCN-Daily ids (`USS0005M08S`) to the snow course whose record they carry. CDSS SNOTEL SWE is the AWDB value shifted one day later (CDSS *d* = AWDB *d − 1*); prefer the snowpack series. Regenerate with `scripts/build_snotel_crosswalk.py`; never hand-edit.
 - **Station identifier is REQUIRED.** The daily endpoint rejects a measType-only query (`Error: (stationNum or siteId) required`), so enumeration is inherently per-station. One measType per request; full POR fits one page.
 - **Per-variable sentinel cleaning (the central correctness rule).** A value `<= -999` is the missing sentinel → NA for any measure. For non-negative-domain measures (precip, snow, SWE, depth, evap, solar, wind, VP) any negative → NA. **Temperatures are exempt** — sub-zero degF is real (the live sample carries a `-39.98°F` daily max). See `schema.NON_NEGATIVE_VARS`.
 - **Local-date day grain.** CDSS `measDate` is midnight LOCAL with a tz offset (-06:00/-07:00); `normalize_long` floors to the **local** calendar date (converting to UTC first would roll an evening reading to the next day) and keeps the latest reading per `(source, site_id, day, variable)`. (A deliberate refinement over streamflow's UTC floor.)
@@ -54,7 +57,7 @@ A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): 
 
 ## Test coverage
 
-The parser is fixture-tested against **real** (trimmed) API responses (`tests/test_cdss_climate.py`): a Precip series (zero-preservation), a Solar series (the non-degF `mJ/m^2` unit + a known value), and inline guards for the sub-zero-temp-preserved / `-999`-sentinel→NA / impossible-negative→NA / flag-join behaviors. `test_pipeline_integration.py` asserts heterogeneous-unit measures coexist under the schema + composite-key uniqueness; `test_sources.py` pins the URL contract + sites/meas_types filters; `test_schema.py` guards the contract (12 measTypes, confirmed units, temps exempt from cleaning); `test_stations.py` covers catalog parsing + the active filter; `test_fetch.py` covers progress rendering. **23 tests; the suite runs offline with no network.**
+The parser is fixture-tested against **real** (trimmed) API responses (`tests/test_cdss_climate.py`): a Precip series (zero-preservation), a Solar series (the non-degF `mJ/m^2` unit + a known value), and inline guards for the sub-zero-temp-preserved / `-999`-sentinel→NA / impossible-negative→NA / flag-join behaviors. `test_pipeline_integration.py` asserts heterogeneous-unit measures coexist under the schema + composite-key uniqueness; `test_sources.py` pins the URL contract + sites/meas_types filters; `test_schema.py` guards the contract (12 measTypes, confirmed units, temps exempt from cleaning); `test_stations.py` covers catalog parsing + the active filter; `test_fetch.py` covers progress rendering; `test_crosswalk.py` runs the crosswalk rules on trimmed real CDSS and AWDB station records (id, name + distance, no-coordinate, GHCN-id and unmatched cases) and checks that the committed lookup resolves every NRCS station in both seeds. **30 tests; the suite runs offline with no network.**
 
 ## Known limitations
 

@@ -42,10 +42,14 @@ mesonet = enriched[enriched.network == "CoAgMet"]   # has Solar/VP/Wind
 ## SWE only — the SNOTEL crosswalk to snowpack #11
 
 ```python
+xw = pd.read_csv("data/lookups/snotel_crosswalk.csv", dtype={"cdss_site_id": str})
 swe = df[df.variable == "swe_in"].merge(
-    stations[["site_id", "site_id_network", "network"]], on="site_id", how="left")
-# site_id_network (GHCN/NRCS id) crosswalks to the snowpack pipeline's SNOTEL series;
-# de-duplicate — CDSS SWE re-serves NRCS, it is not an independent measurement.
+    xw[["cdss_site_id", "awdb_triplet", "awdb_network"]],
+    left_on="site_id", right_on="cdss_site_id", how="left")
+# CDSS SWE re-serves NRCS; it is not an independent measurement. To line up with the
+# snowpack pipeline (site_id = awdb_triplet), shift CDSS SNOTEL dates back one day:
+swe["awdb_date"] = swe["datetime"].where(swe.awdb_network != "SNTL",
+                                         swe["datetime"] - pd.Timedelta(days=1))
 ```
 
 ## Derived quantities (mind the units)

@@ -10,7 +10,7 @@ A data-liberation pipeline that pulls **Colorado snowpack** — snow water equiv
 
 ```bash
 uv sync
-uv run pytest                 # 28 tests, offline
+uv run pytest                 # 33 tests, offline
 # then run notebooks/snowpack-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m snowpack.pipeline --mode demo --fresh                  # offline smoke test
 uv run python -m snowpack.pipeline --mode live --fresh \
@@ -32,9 +32,11 @@ uv run python -m snowpack.pipeline --mode live --fresh \
 | `src/snowpack/clean.py` | Orchestrator: ingest all → concat → validate → write CSV + provenance. |
 | `src/snowpack/audit.py` | `profile_raw`, `audit_processed`, `coverage_report`, `variables_report`, **`basin_percent_normal`**, `reconcile_basin_pct_normal`, `colocated_pairs`, `reconcile_cross_source`. |
 | `src/snowpack/stations.py` | Station enumeration: AWDB catalog URL + `huc_to_basin` + the seed builder helpers. |
+| `src/snowpack/snapshots.py` | Dated, append-only basin/station % of normal snapshots (#78): `write_snapshot`, `read_snapshot`, `list_snapshots`, `new_run_id`. |
 | `src/snowpack/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
 | `scripts/build_sites_seed.py` | Regenerate `data/lookups/sites.csv` live (stdlib-only; `--all` for discontinued stations). |
 | `data/{original,processed,audit,lookups}/` | Immutable raw · deliverable CSV · reports · crosswalks/config. |
+| `data/processed/snapshots/` | **Committed**, append-only dated snapshots of basin % of normal (#78). Never edit or delete one. |
 | `docs/` | Survey notes, data dictionary, filter-pivot recipes (incl. a basin %-of-normal recipe). |
 
 ## Design decisions
@@ -43,6 +45,7 @@ uv run python -m snowpack.pipeline --mode live --fresh \
 - **One AWDB API, two sources.** Both clients hit the same `data` endpoint; they differ only in `network` (SNTL/SNOW), `duration` (DAILY/SEMIMONTHLY), and the per-value date field (`date` vs `collectionDate`). The real parsing is in `parsers/_awdb.py`; the two modules are thin adapters. Adding SNOLITE (`SNTLT`) or SCAN is a `sources.yaml` block + a one-line source subclass.
 - **One request per station, all elements.** AWDB serves multiple elements and a station's **full POR in one response** (not paginated) — so `discover()` yields one Artifact per station requesting `WTEQ,SNWD,PREC` at once. Raw file: `data/original/<source>/current/<triplet>.json` (colons → underscores in the filename).
 - **The signature product is basin % of normal.** `audit.basin_percent_normal` = `100 × Σ current SWE / Σ day-of-year-median SWE` (NRCS 1991–2020 baseline), per basin — the headline Colorado snow number. `reconcile_basin_pct_normal` checks it against the NRCS basin report. It is the snowpack analog of streamflow's free cross-source check; meaningful in-season only.
+- **Snapshots freeze what a refresh saw (#78).** `data/processed/snowpack.csv` is rebuilt each month and so is *as revised*. A full live run also writes `data/processed/snapshots/{basin_pct_normal,station_swe}_<date>.csv` (*as published*) with `run_id`, `as_of_date` and `normals_period` on every row. Files are opened in exclusive-create mode and never rewritten; the monthly workflow's `persist-snapshots` job commits new ones and refuses to change committed ones. Demo and partial (`--sites`/`--sources`) runs skip the snapshot unless `--snapshot` is passed.
 - **HUC → basin.** `stations.huc_to_basin` derives each station's major river basin from its HUC (HUC4 + a White/Yampa split on HUC8). A documented approximation; NRCS basin definitions are the authority.
 - **Day resolution is the grain.** `normalize_long` floors timestamps to the date and keeps the latest reading per `(source, site, day, variable)`.
 - **Tidy long, not wide.** One row per `(source, site_id, datetime, variable)`. Wide/seasonal/%-of-normal views are recipes (`docs/filter-pivot-recipes.md`).
@@ -54,7 +57,7 @@ uv run python -m snowpack.pipeline --mode live --fresh \
 
 ## Test coverage
 
-Both parsers are fixture-tested against **real** (trimmed) AWDB responses (`tests/test_nrcs_{snotel,snowcourse}.py`), including the SNOTEL multi-element split, the negative-sentinel→NA regression, the unknown-element skip, and the snow-course `collectionDate` gotcha; a **multi-source integration test** asserts the combined frame satisfies the schema + composite-key uniqueness and that snow courses extend history before SNOTEL; `test_sources.py` pins the AWDB URL contract (elements/duration/returnFlags, no key) + the sites filter; `test_audit.py` checks `huc_to_basin`, `basin_percent_normal`, `colocated_pairs`, and `reconcile_cross_source` on constructed data; `test_schema.py` guards the contract; `test_fetch.py` covers progress rendering + the no-data path. **28 tests; the suite runs offline with no network.**
+Both parsers are fixture-tested against **real** (trimmed) AWDB responses (`tests/test_nrcs_{snotel,snowcourse}.py`), including the SNOTEL multi-element split, the negative-sentinel→NA regression, the unknown-element skip, and the snow-course `collectionDate` gotcha; a **multi-source integration test** asserts the combined frame satisfies the schema + composite-key uniqueness and that snow courses extend history before SNOTEL; `test_sources.py` pins the AWDB URL contract (elements/duration/returnFlags, no key) + the sites filter; `test_audit.py` checks `huc_to_basin`, `basin_percent_normal`, `colocated_pairs`, and `reconcile_cross_source` on constructed data; `test_schema.py` guards the contract; `test_fetch.py` covers progress rendering + the no-data path; `test_snapshots.py` asserts that a second refresh adds a snapshot without changing the first (byte-identical) even after NRCS revises a value, that an existing date is never overwritten, and that every row is stamped. **33 tests; the suite runs offline with no network.**
 
 ## Known limitations
 
@@ -76,7 +79,7 @@ Both parsers are fixture-tested against **real** (trimmed) AWDB responses (`test
 
 ## Relationship to #44 (CO DWR/CDSS climate stations)
 
-Issue #11 lists "CO DWR/CDSS climate stations" as a snowpack source; **#44 owns that domain** (it serves `SnowSWE`/`SnowDepth` across 12k+ CDSS climate stations) and asks #11 to focus on **NRCS SNOTEL** with a SNOTEL↔CDSS crosswalk. This pipeline does exactly that. When both are used together, build the explicit site crosswalk (by name/proximity, as `colocated_pairs` does) and do **not** treat CDSS `SnowSWE` and NRCS `WTEQ` for the same physical site as independent — same discipline as the streamflow USGS↔DWR overlap. See `concepts.yaml:crosswalks`.
+Issue #11 lists "CO DWR/CDSS climate stations" as a snowpack source; **#44 owns that domain** (it serves `SnowSWE`/`SnowDepth` across 12k+ CDSS climate stations) and asks #11 to focus on **NRCS SNOTEL** with a SNOTEL↔CDSS crosswalk. This pipeline does exactly that. The explicit site crosswalk now exists (#80): `../climate-stations/data/lookups/snotel_crosswalk.csv` maps every CDSS NRCS station to its AWDB triplet (194 of this seed's 199 stations appear in CDSS). Do **not** treat CDSS `SnowSWE` and NRCS `WTEQ` for the same physical site as independent — same discipline as the streamflow USGS↔DWR overlap. CDSS SNOTEL SWE on date *d* is this pipeline's value for *d − 1*. Prefer this pipeline's series for SWE/depth. See `concepts.yaml:crosswalks` and the climate-stations README (*Which SWE series to use*).
 
 ## Out-of-scope uses
 
