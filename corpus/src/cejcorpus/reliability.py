@@ -1,6 +1,8 @@
 """Agreement and detector metrics (nb-07; methodology 4.2 and 4.5).
 
-* ``krippendorff_alpha`` - inter-coder reliability. Stub here; issue #34.
+* ``krippendorff_alpha`` / ``alpha_from_coding`` / ``coder_clearance`` /
+  ``double_coding_sample`` - inter-coder reliability and the double-coding plan
+  (issue #34; ``docs/codebook.md`` Part C).
 * ``precision_recall`` / ``promotion_decision`` / ``promote`` - validation of the
   citation detector against a hand-coded gold standard, and the pre-registered rule
   for when its labels may be stored without human review (issue #35).
@@ -16,12 +18,15 @@ Command line::
 from __future__ import annotations
 
 import argparse
+import math
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from . import schema, stub
+from . import schema
 
 # Pre-registered precision thresholds (methodology 4.5; architecture section 14 pilot
 # exit thresholds). Labels below threshold stay human-review candidates.
@@ -35,11 +40,152 @@ NEVER_PROMOTE: frozenset[str] = frozenset({"agency_mention_ambiguous"})
 GOLD_COLUMNS = ("article_id", "source_id", "citation_type")
 
 
-# === STUB:MANUAL-ANALYSIS ===  register M8/M9: human double-coding and adjudication.
+ALPHA_THRESHOLD = 0.80          # methodology 4.2; 0.667-0.80 only for exploratory fields
+DOUBLE_CODE_FRACTION = 0.10     # communication-research convention (methodology 4.2)
+NO_CITATION = "none"            # the value for "this source is not cited" when scoring
+LEVELS = ("nominal", "ordinal", "interval")
 
-def krippendorff_alpha(coding, *, level: str = "nominal") -> float:
-    """Krippendorff's alpha over a units x coders table. Stub (#34)."""
-    raise stub("M8", "Krippendorff's alpha is tracked in issue #34")
+
+# === STUB:MANUAL-ANALYSIS ===  register M8/M9: the coding and adjudication are human.
+# Everything below only measures what coders produced.
+
+def _units(data) -> list[list]:
+    """Normalize reliability data to a list of units, each a list of non-missing values.
+
+    Accepts a units x coders ``DataFrame`` (NaN = not coded) or a sequence of
+    per-unit sequences (``None``/NaN = not coded).
+    """
+    rows = data.itertuples(index=False) if isinstance(data, pd.DataFrame) else data
+    out = []
+    for row in rows:
+        vals = [v for v in row if v is not None and not (isinstance(v, float) and math.isnan(v))]
+        out.append(vals)
+    return out
+
+
+def krippendorff_alpha(data, *, level: str = "nominal",
+                       categories: Sequence | None = None) -> float:
+    """Krippendorff's alpha (coincidence-matrix form; Krippendorff 2011).
+
+    ``data`` is units x coders (see ``_units``); any number of coders, missing values
+    allowed. Units with fewer than two values are not pairable and are ignored.
+    ``level`` is ``nominal`` (``citation_type``), ``ordinal`` (``attribution_strength``)
+    or ``interval``. For ``ordinal``, ``categories`` gives the rank order (default:
+    sorted values). Returns ``nan`` when alpha is undefined: no pairable units, or every
+    pairable value identical (no expected disagreement).
+    """
+    if level not in LEVELS:
+        raise ValueError(f"level must be one of {LEVELS}")
+    units = [u for u in _units(data) if len(u) >= 2]
+    if not units:
+        return math.nan
+    values = list(categories) if categories is not None else sorted({v for u in units for v in u})
+    index = {v: i for i, v in enumerate(values)}
+    missing = {v for u in units for v in u} - set(index)
+    if missing:
+        raise ValueError(f"values not in categories: {sorted(missing, key=str)}")
+    k = len(values)
+    o = np.zeros((k, k))
+    for u in units:
+        m = len(u)
+        counts = np.zeros(k)
+        for v in u:
+            counts[index[v]] += 1
+        # pairs (c, k) from different coders within the unit, weighted 1/(m-1)
+        o += (np.outer(counts, counts) - np.diag(counts)) / (m - 1)
+    n_c = o.sum(axis=1)
+    n = n_c.sum()
+    if level == "nominal":
+        delta = 1.0 - np.eye(k)
+    elif level == "interval":
+        x = np.array(values, dtype=float)
+        delta = (x[:, None] - x[None, :]) ** 2
+    else:  # ordinal: squared sum of marginals between the ranks
+        cum = np.concatenate([[0.0], np.cumsum(n_c)])
+        delta = np.zeros((k, k))
+        for c in range(k):
+            for g in range(k):
+                lo, hi = min(c, g), max(c, g)
+                delta[c, g] = (cum[hi + 1] - cum[lo] - (n_c[c] + n_c[g]) / 2) ** 2
+    expected = (np.outer(n_c, n_c) * delta).sum()
+    if expected == 0:
+        return math.nan
+    return float(1.0 - (n - 1) * (o * delta).sum() / expected)
+
+
+def reliability_table(coding: pd.DataFrame, *, field: str = "citation_type",
+                      rounds: Sequence[str] | None = None) -> pd.DataFrame:
+    """Pivot ``coding`` rows to units x coders for ``krippendorff_alpha``.
+
+    A unit is an (article, catalog source) pair. Coders record only the sources they
+    judge cited (an article with none gets one row with a null ``source_id``), so
+    absence is implicit: for every article a coder coded, any pair that
+    another coder flagged and this coder did not gets ``NO_CITATION``. A coder who did
+    not code the article is missing (NaN), not ``NO_CITATION``. A null ``citation_type``
+    row is an explicit ``NO_CITATION``.
+    """
+    df = coding if rounds is None else coding[coding["round"].isin(rounds)]
+    df = df[["article_id", "source_id", "coder_id", field]].copy()
+    df[field] = df[field].where(df[field].notna() & (df[field] != ""), NO_CITATION)
+    # every row marks its article as coded by that coder, including a row with a null
+    # source_id ("coded; no catalog source cited")
+    coded = df.groupby("article_id")["coder_id"].apply(set).to_dict()
+    df = df[df["source_id"].notna() & (df["source_id"] != "")]
+    pairs = df[["article_id", "source_id"]].drop_duplicates()
+    coders = sorted(df["coder_id"].unique())
+    given = {(r.article_id, r.source_id, r.coder_id): getattr(r, field)
+             for r in df.itertuples(index=False)}
+    rows = []
+    for a, s_ in pairs.itertuples(index=False):
+        rows.append([given.get((a, s_, c), NO_CITATION) if c in coded[a] else np.nan
+                     for c in coders])
+    index = pd.MultiIndex.from_frame(pairs, names=["article_id", "source_id"])
+    return pd.DataFrame(rows, index=index, columns=coders, dtype=object)
+
+
+def alpha_from_coding(coding: pd.DataFrame, *, field: str = "citation_type",
+                      rounds: Sequence[str] | None = None) -> float:
+    """Nominal alpha on ``citation_type`` (with ``NO_CITATION``) over ``coding`` rows."""
+    return krippendorff_alpha(reliability_table(coding, field=field, rounds=rounds))
+
+
+def coder_clearance(coding: pd.DataFrame, reference: pd.DataFrame, *,
+                    threshold: float = ALPHA_THRESHOLD, field: str = "citation_type"
+                    ) -> pd.DataFrame:
+    """Per coder: alpha against the adjudicated reference on a calibration batch.
+
+    ``coding`` holds the coders' calibration rows; ``reference`` holds the adjudicated
+    labels for the same articles (same columns, any ``coder_id``). Each coder is paired
+    with the reference as a two-coder reliability table. A coder is cleared for solo
+    coding only if alpha >= ``threshold``; an undefined alpha does not clear.
+    """
+    ref = reference.assign(coder_id="__reference__")
+    out = []
+    for coder, rows in coding.groupby("coder_id"):
+        arts = set(rows["article_id"])
+        table = reliability_table(pd.concat([rows, ref[ref["article_id"].isin(arts)]]),
+                                  field=field)
+        a = krippendorff_alpha(table)
+        out.append({"coder_id": coder, "n_articles": len(arts), "n_units": len(table),
+                    "alpha": a, "cleared": bool(not math.isnan(a) and a >= threshold)})
+    return pd.DataFrame(out, columns=["coder_id", "n_articles", "n_units", "alpha", "cleared"])
+
+
+def double_coding_sample(articles: pd.DataFrame, *, fraction: float = DOUBLE_CODE_FRACTION,
+                         strata: Sequence[str] = ("outlet_id", "theme", "year"),
+                         seed: int = 0) -> pd.DataFrame:
+    """Draw the double-coding subsample: ``fraction`` of each stratum, at least one each.
+
+    Deterministic for a given ``seed`` (record the seed in the run manifest). Strata
+    default to outlet x theme x year (methodology 4.5).
+    """
+    if not 0 < fraction <= 1:
+        raise ValueError("fraction must be in (0, 1]")
+    parts = []
+    for _, group in articles.groupby(list(strata), sort=True, dropna=False):
+        n = max(1, math.ceil(len(group) * fraction))
+        parts.append(group.sample(n=n, random_state=seed))
+    return pd.concat(parts).sort_index() if parts else articles.iloc[0:0]
 
 
 # --- Gold standard -----------------------------------------------------------------
