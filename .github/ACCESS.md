@@ -1,14 +1,14 @@
 # Access & scopes for tracking `CUPIDS-Lab/co-water-data` on GitHub
 
-This is the checklist for giving people and automation enough access to track this project's work on GitHub. Plans live in issues, and the org Project board mirrors them (`docs/planning/PROJECT-MANAGEMENT.md`). Read it before scripting against the board, because the most common failure — Projects living at org scope, not repo scope — is invisible until a step silently can't run. Nothing here is destructive; granting more access only unlocks more of the chain (issues -> issues+Project -> wiki).
+This is the checklist for giving people and automation enough access to track this project's work on GitHub. Plans live in issues, and the org Project board mirrors them (`docs/planning/PROJECT-MANAGEMENT.md`). Read it before scripting against the board, because the most common failure — Projects living at org scope, not repo scope — is invisible until a step silently can't run. Nothing here is destructive; granting more access only unlocks more of the chain (issues -> issues + Project board).
 
 > The `seed-github.sh` script and its `engagement-sync.json` manifest, which projected a `ROADMAP.md` checklist onto issues, were retired on 2026-12-09 (#90): issues are now the source of truth, so there is nothing to project. The board is kept current by the `project-board-sync` workflow (`.github/workflows/README.md`).
 
-> **Status for this repo (2026-06-18):** Issues, Projects, and Wiki are all **enabled**. The `gh` token in use has `repo` (issues, labels, milestones, wiki push) but **not** `project`/`read:project`, so the Project board step needs the one-time refresh below. The wiki is enabled but **empty** — create its first page in the browser before the first push.
+> **Status for this repo (2026-12-09):** Issues and Projects are **enabled**. The wiki is **retired** (#88): docs live in the repository, and a maintainer turns the wiki off under Settings -> Features. The `gh` token in use has `repo` (issues, labels, milestones) but **not** `project`/`read:project`, so Project board steps need the one-time refresh below.
 
 ## Repo settings (do these in the `CUPIDS-Lab/co-water-data` UI)
 
-Enable **Issues** under Settings -> Features, because issues are where this project's plans live. Enable the **Wiki** under Settings -> Features **and create its first page in the browser** before any `git push`, because `<repo>.wiki.git` does not exist as a pushable repo until that first page initializes it. For CI automation, set Settings -> Actions -> General -> Workflow permissions to **Read and write** and tick **Allow GitHub Actions to create and approve pull requests**, so a workflow-driven sync can open issues and PRs.
+Enable **Issues** under Settings -> Features, because issues are where this project's plans live. Leave **Wikis** off: the wiki is retired (#88) and the docs live in the repository. For CI automation, set Settings -> Actions -> General -> Workflow permissions to **Read and write** and tick **Allow GitHub Actions to create and approve pull requests**, so a workflow-driven sync can open issues and PRs.
 
 ## `gh` CLI scopes (the simplest path)
 
@@ -20,7 +20,7 @@ gh auth refresh -s project,read:project,repo
 gh auth status   # verify: the line "Token scopes:" should list project, read:project, repo
 ```
 
-A `repo`-scoped classic token created through `gh` can also push the wiki, which matters because not every token type can (see below).
+A `repo`-scoped classic token created through `gh` covers issues, labels and milestones; the Project board needs the `project` scope on top.
 
 ## The Projects-v2 gotcha (most common failure)
 
@@ -50,9 +50,9 @@ gh project list --owner CUPIDS-Lab                                # can you see/
 
 If any line fails, the sections above give the exact grant to add.
 
-## Wiki-specific notes
+## Wiki (retired)
 
-The wiki is a **separate git repo** at `https://github.com/CUPIDS-Lab/co-water-data.wiki.git`, editable by repo collaborators only. It must be enabled **and** have its first page created in the UI before a push works, and the pushing credential must be a classic PAT or `gh` (fine-grained PATs cannot push wikis).
+The wiki was retired on 2026-12-09 (#88); nothing in this repository pushes to it. It is a **separate git repo** (`https://github.com/CUPIDS-Lab/co-water-data.wiki.git`) that only a classic PAT or `gh` credential can push (fine-grained PATs cannot), which is part of why it kept drifting from the repo. If it is ever revived, generate its pages from repo docs rather than maintaining them by hand.
 
 ## Project-specific notes
 

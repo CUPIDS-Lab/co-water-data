@@ -69,7 +69,7 @@ def test_subzero_temperature_is_preserved(tmp_path):
     assert jan9["value"] == -6.736                          # negative temp preserved
     jan10 = df[df["datetime"] == "2024-01-10"].iloc[0]
     assert pd.isna(jan10["value"])                          # -999 sentinel → NA
-    assert "M" in str(jan10["qa_flag"])                     # reason preserved
+    assert jan10["qa_flag"] == "A:M"                        # reason preserved
 
 
 def test_impossible_negative_for_nonnegative_measure_becomes_na(tmp_path):
@@ -82,11 +82,12 @@ def test_impossible_negative_for_nonnegative_measure_becomes_na(tmp_path):
     ]}))
     df = cdss_climate.parse(fx, _artifact(fx, "Precip", site_id="3"))
     assert pd.isna(df.iloc[0]["value"])
-    assert "B" in str(df.iloc[0]["qa_flag"])                # flag still preserved
+    assert df.iloc[0]["qa_flag"] == "A:B"                   # flag still preserved
 
 
 def test_qa_flags_joined(tmp_path):
-    """flagA..flagD collapse into a single space-joined qa_flag; empty/None dropped."""
+    """flagA..flagD collapse into one qa_flag of position-tagged tokens; empty/None
+    dropped, so a code's position (and meaning) survives (#81)."""
     fx = tmp_path / "flags.json"
     fx.write_text(json.dumps({"ResultList": [
         {"stationNum": 3, "measType": "Precip", "measDate": "2024-06-01T00:00:00-06:00",
@@ -94,4 +95,4 @@ def test_qa_flags_joined(tmp_path):
          "dataSource": "NOAA", "measUnit": "in"},
     ]}))
     df = cdss_climate.parse(fx, _artifact(fx, "Precip", site_id="3"))
-    assert df.iloc[0]["qa_flag"] == "A 0 1700"
+    assert df.iloc[0]["qa_flag"] == "A:A C:0 D:1700"

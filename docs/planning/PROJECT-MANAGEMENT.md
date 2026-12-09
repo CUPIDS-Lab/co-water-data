@@ -58,4 +58,4 @@ Projects v2 live at org scope, not repo scope, so a token that can file issues s
 
 ## Where documentation lives
 
-Front-door documentation is the repository itself: [`README.md`](../../README.md), [`AGENTS.md`](../../AGENTS.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the `docs/` tree. Whether the GitHub wiki is synced or retired is decided in [#88](https://github.com/CUPIDS-Lab/co-water-data/issues/88).
+Front-door documentation is the repository itself: [`README.md`](../../README.md), [`AGENTS.md`](../../AGENTS.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the `docs/` tree. The GitHub wiki was retired on 2026-12-09 ([#88](https://github.com/CUPIDS-Lab/co-water-data/issues/88)): it duplicated the README, drifted out of date three times, and is a separate repository that the project's automation cannot update. Put narrative and how-to material in the repo (`README.md` or `docs/`), not a wiki.

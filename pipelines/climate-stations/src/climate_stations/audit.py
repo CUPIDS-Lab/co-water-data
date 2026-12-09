@@ -165,3 +165,68 @@ def reconcile(expected_now: dict | None = None, csv: Path | None = None) -> pd.D
     res = pd.DataFrame(out, columns=["variable", "site_id", "expected", "got", "match"])
     (config.AUDIT / "reconcile.json").write_text(res.to_json(orient="records", indent=2))
     return res
+
+
+# ── GHCN-Daily cross-check (issue #81) ────────────────────────────────────────
+GHCN_TOL = {"temp_max_f": 0.5, "temp_min_f": 0.5}   # degF: allow unit-conversion rounding
+GHCN_TOL_DEFAULT = 0.005                             # in: same report to the hundredth
+GHCN_RESULT_COLUMNS = ["site_id", "network", "ghcn_id", "variable", "shared_days",
+                       "agree_rate", "agree_rate_cdss_minus_1d", "flag_rows",
+                       "flag_agree_rate", "first", "last"]
+
+
+def reconcile_ghcn(ghcn: pd.DataFrame, csv: Path | None = None,
+                   stations_csv: Path | None = None, write: bool = True) -> pd.DataFrame:
+    """Day-by-day agreement of CDSS series with the same station's GHCN-Daily series.
+
+    ``ghcn`` is ``ghcn.parse`` output (any number of stations). For each
+    ``(site_id, variable)`` reports the shared days, the share of them whose values
+    agree within ``GHCN_TOL`` (0.005 in; 0.5 degF), the same share after shifting
+    CDSS back one day (``agree_rate_cdss_minus_1d``: a one-day offset in the CDSS
+    copy shows up as a low ``agree_rate`` and a high shifted rate), and, over days
+    where GHCN-Daily has flags, the share where CDSS carries the same position-
+    tagged flags. A fidelity check against the upstream archive, not an independent
+    measurement. Writes ``data/audit/reconcile-ghcn.json``."""
+    csv = csv or config.CANONICAL_CSV
+    stations_csv = stations_csv or config.STATIONS_CSV
+    from climate_stations import ghcn as _ghcn  # local import: keep audit import-light
+
+    df = pd.read_csv(csv, dtype={"site_id": str, "qa_flag": str})
+    df["datetime"] = pd.to_datetime(df["datetime"]).dt.strftime("%Y-%m-%d")
+    seed = pd.read_csv(stations_csv, dtype=str)[["site_id", "network", "site_id_network"]]
+    g = ghcn.copy()
+    g["site_id"] = g["site_id"].astype(str)
+    g["datetime"] = pd.to_datetime(g["datetime"]).dt.strftime("%Y-%m-%d")
+
+    out = []
+    for (site, var), gg in g.groupby(["site_id", "variable"]):
+        cd = df[(df["site_id"] == site) & (df["variable"] == var)].dropna(subset=["value"])
+        if cd.empty:
+            continue
+        tol = GHCN_TOL.get(var, GHCN_TOL_DEFAULT)
+        m = cd.merge(gg, on="datetime", how="inner")
+        shifted = cd.assign(datetime=(pd.to_datetime(cd["datetime"]) - pd.Timedelta(days=1))
+                            .dt.strftime("%Y-%m-%d")).merge(gg, on="datetime", how="inner")
+        if m.empty:
+            continue
+        agree = ((m["value"] - m["ghcn_value"]).abs() <= tol)
+        agree_s = ((shifted["value"] - shifted["ghcn_value"]).abs() <= tol) if len(shifted) else None
+        flagged = m[m["ghcn_flag"].notna()]
+        st = seed[seed["site_id"] == site]
+        net = st["network"].iloc[0] if len(st) else None
+        out.append({
+            "site_id": site, "network": net,
+            "ghcn_id": _ghcn.ghcn_id(net, st["site_id_network"].iloc[0]) if len(st) else None,
+            "variable": var, "shared_days": len(m),
+            "agree_rate": round(float(agree.mean()), 4),
+            "agree_rate_cdss_minus_1d": round(float(agree_s.mean()), 4) if agree_s is not None else None,
+            "flag_rows": len(flagged),
+            "flag_agree_rate": round(float((flagged["qa_flag"].fillna("") == flagged["ghcn_flag"]).mean()), 4)
+            if len(flagged) else None,
+            "first": m["datetime"].min(), "last": m["datetime"].max(),
+        })
+    res = pd.DataFrame(out, columns=GHCN_RESULT_COLUMNS)
+    if write:
+        config.AUDIT.mkdir(parents=True, exist_ok=True)
+        (config.AUDIT / "reconcile-ghcn.json").write_text(res.to_json(orient="records", indent=2))
+    return res
