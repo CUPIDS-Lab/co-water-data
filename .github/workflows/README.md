@@ -10,6 +10,7 @@ pipeline needs no workflow edit.
 | [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
 | [`catalog-ci.yml`](catalog-ci.yml) | PRs / pushes touching a catalog vintage or `tools/catalog/**` | Validates the newest source-catalog vintage against the `DATA-DICTIONARY.md` schema and runs the Stage-A URL-matcher tests. Standard library only. |
 | [`corpus-ci.yml`](corpus-ci.yml) | PRs / pushes touching `corpus/**`, `pipelines/_core/**`, or the source catalog | Offline tests (incl. a dry-run of every `nb-00`…`nb-09` notebook), the README test-count check, `python -m cejcorpus.pipeline --dry-run`, and a check that `--live` is still refused. The corpus is **not** in the pipeline matrix or the monthly refresh: its ingest is gated on #32–#36 and #83 (#5). |
+| [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) | daily `cron: 37 18 * * *` (11:37 MST / 12:37 MDT) + manual dispatch | Snapshots DWR's active administrative calls (one anonymous request) and commits the day's new `pipelines/admin-calls/data/processed/snapshots/active_calls_<date>.csv` to `main` through `persist-snapshots.sh` (#96). Append-only; no secret needed (`CDSS_API_KEY` is used if set). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
 
 ## The pipeline contract
@@ -94,7 +95,10 @@ creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
   `persist-snapshots` job (the only job with `contents: write`) commits files new to
   the repo via [`persist-snapshots.sh`](../scripts/persist-snapshots.sh). It never
   overwrites a committed snapshot and fails if a refresh produced a different copy
-  of one. It runs on live runs of `main` only. If you later choose to commit
+  of one. It runs on live runs of `main` only. The daily
+  [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) (#96) uses the
+  same script for admin-calls' daily snapshots of DWR's active-calls list, which DWR
+  overwrites in place. If you later choose to commit
   deliverables or open a data-review PR, bump the refresh job to `contents: write`
   (+ `pull-requests: write`).
 

@@ -1,0 +1,63 @@
+# Archive DWR's active administrative calls once a day (issue #96).
+#
+# DWR overwrites administrativecalls/active in place, so a dated snapshot taken each
+# day is the only record of which calls were in effect on that day. This job fetches
+# the list (one anonymous request; no secret needed) and commits ONE new file,
+#   pipelines/admin-calls/data/processed/snapshots/active_calls_<YYYY-MM-DD>.csv
+# straight to main through the shared append-only committer
+# (.github/scripts/persist-snapshots.sh, the same one the monthly refresh uses for
+# snowpack's #78 snapshots). Nothing ever edits or deletes an existing snapshot: the
+# archiver skips a day already committed, and the script refuses to overwrite one.
+# See docs/reference/decision-log.md (2026-12-09, admin calls) and
+# pipelines/admin-calls/AGENTS.md.
+name: daily-active-calls-archive
+
+on:
+  schedule:
+    - cron: "37 18 * * *"        # 18:37 UTC = 11:37 MST / 12:37 MDT, after DWR's 08:00 call changes
+  workflow_dispatch:
+
+concurrency:
+  group: daily-active-calls-archive
+  cancel-in-progress: false
+
+permissions:
+  contents: write                # to commit the day's snapshot
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pipelines/admin-calls
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+
+      - name: Snapshot today's active calls (staged; skipped if already committed)
+        env:
+          CDSS_API_KEY: ${{ secrets.CDSS_API_KEY }}   # optional; sent in the Token header when set
+        run: uv run python -m admin_calls.archive --out-dir "${{ runner.temp }}/snapshots/snapshots-admin-calls"
+
+      - name: Commit the new snapshot to main (append-only)
+        if: github.ref == 'refs/heads/main'   # a dispatch from another branch only tests the fetch
+        working-directory: .
+        env:
+          SNAPSHOT_REASON: "the daily active-calls archive (issue #96)"
+        run: bash .github/scripts/persist-snapshots.sh "${{ runner.temp }}/snapshots"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Active administrative calls — daily archive"
+            echo "Staged this run (committed only if new):"
+            ls -1 "${{ runner.temp }}/snapshots/snapshots-admin-calls" 2>/dev/null | sed 's/^/- /' || echo "- none (today already archived)"
+
+          } >> "$GITHUB_STEP_SUMMARY"
