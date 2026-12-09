@@ -15,15 +15,18 @@ When a stream cannot fill every decreed water right, the most senior right that 
 
 ## Call columns (both files)
 
-DWR field names are given in parentheses. Text is passed through as DWR publishes it (trimmed; an empty string becomes missing).
+DWR field names are given in parentheses. Three derived reference labels (`division_name`, `location_water_district`, `location_water_district_name`, #122) are in the call table only: the daily snapshots keep the columns they were committed with. Text is passed through as DWR publishes it (trimmed; an empty string becomes missing).
 
 | Column | Type | Meaning |
 |---|---|---|
 | `call_number` (`callNumber`) | integer | DWR's unique identifier for the call. The key of the call table; stable across the active list and the history, so it joins the archive to the history. |
 | `call_type` (`callType`) | text | DWR's help page lists four types: "Call, Futile Call, Nonconsumptive Call, or Authorized Diversion". `CALL` — a senior right is calling for water, and juniors in the affected reach are curtailed. `FUTILE CALL` — a reach or right for which curtailment would not deliver water to the caller, so juniors there may keep diverting (mostly Division 3). `NONCONSUMPTIVE CALL` — a call by a non-consumptive right, such as the 30 cfs fishery call at Littleton Boat Chute No. 9, which limits exchanges through the reach. `AUTHORIZED DIVERSION` — a diversion DWR authorizes while a call is on; 315 of 349 are in Division 2 (Arkansas), at storage canals and reservoirs. DWR does not define the last two further; check a call's `more_information` page before interpreting one. Counts on 2026-12-08: 34,913 `CALL`, 555 `FUTILE CALL`, 277 `NONCONSUMPTIVE CALL`, 349 `AUTHORIZED DIVERSION` of 36,094. |
 | `division` (`division`) | integer 1–7 | DWR water division (1 South Platte, 2 Arkansas, 3 Rio Grande, 4 Gunnison, 5 Colorado, 6 Yampa/White, 7 San Juan/Dolores). |
+| `division_name` | text | **Call table only** (#122). DWR's name for `division`, from the shared reference table `waterdivision` (`co_pipeline_core.reference`). Derived. |
 | `water_source` (`waterSourceName`) | text | The stream the call is on, as DWR names it. Missing on 25 calls. Names are DWR's, not GNIS-normalized. |
 | `location_wdid` (`locationWdid`) | text, 7 digits | **WDID of the calling structure** — where the call is placed (usually the headgate of the senior ditch, canal or reservoir inlet). A WDID is DWR's structure id: the first two digits are the water district, so keep it as text (`0200824`, not `200824`). Joins to DWR structures, water rights and diversion records. |
+| `location_water_district` | integer | **Call table only** (#122). The calling structure's water district: the first two digits of `location_wdid` (`co_pipeline_core.reference.water_district_of_wdid`). Derived. |
+| `location_water_district_name` | text | **Call table only** (#122). DWR's name for `location_water_district`, from the reference table `waterdistrict`; blank for a district the table doesn't know (none in the 2026-12-09 history: all 36,094 calls are named). Derived. |
 | `location_structure_name` (`locationStructureName`) | text | Name of the calling structure. Blank when the structure is a well (see *Personal information*). |
 | `location_stream_mile` (`locationWdidStreammile`) | number | DWR stream mile of the calling structure on its stream network. |
 | `location_latitude`, `location_longitude` | decimal degrees | Location of the calling structure (DWR's coordinates for the WDID). Rounded to two decimals when the calling structure is a well (see *Personal information*). |
