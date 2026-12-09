@@ -66,6 +66,9 @@ ALWAYS_DROP: frozenset[str] = frozenset({
     # dam safety, livestock tanks and erosion-control dams: the application title is
     # usually the applicant's name (dam-safety pipeline, #101)
     "title",
+    # substitute water supply plans (Socrata izbn-diak): the plan's title is sometimes
+    # the applicant's own name (water-supply-indices pipeline, #102)
+    "plan_name",
     # final permits
     "claimant",
     # discharge measurements: staff initials

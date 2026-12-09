@@ -32,10 +32,7 @@ dependencies, and that CI job reruns when either changes.
 ```bash
 cd corpus
 uv sync --extra dev                       # pinned environment (uv.lock)
-<<<<<<< HEAD
-=======
 uv run pytest -q                          # 75 tests, offline, synthetic fixtures only
->>>>>>> origin/main
 uv run python -m cejcorpus.pipeline       # dry-run: schema, dictionary, gate, stage plan
 uv sync --extra dev --extra notebooks     # add JupyterLab + papermill for the notebooks
 ```

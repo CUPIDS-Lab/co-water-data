@@ -1,0 +1,233 @@
+[
+ {
+  "basin": "Arkansas",
+  "change_from_previous_month": "0.07",
+  "change_from_previous_year": "0.47",
+  "nep": "41.67",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "-0.69",
+  "swsi_previous_month": "-0.76",
+  "swsi_previous_year": "-1.16"
+ },
+ {
+  "basin": "Colorado",
+  "change_from_previous_month": "0.75",
+  "change_from_previous_year": "-2.88",
+  "nep": "60.17",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "0.84",
+  "swsi_previous_month": "0.09",
+  "swsi_previous_year": "3.73"
+ },
+ {
+  "basin": "Gunnison",
+  "change_from_previous_month": "0.60",
+  "change_from_previous_year": "-4.72",
+  "nep": "41.80",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "-0.68",
+  "swsi_previous_month": "-1.29",
+  "swsi_previous_year": "4.04"
+ },
+ {
+  "basin": "Rio Grande",
+  "change_from_previous_month": "-1.18",
+  "change_from_previous_year": "-5.80",
+  "nep": "28.42",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "-1.79",
+  "swsi_previous_month": "-0.61",
+  "swsi_previous_year": "4.00"
+ },
+ {
+  "basin": "San Juan-Dolores",
+  "change_from_previous_month": "-0.82",
+  "change_from_previous_year": "-6.20",
+  "nep": "24.08",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "-2.15",
+  "swsi_previous_month": "-1.33",
+  "swsi_previous_year": "4.04"
+ },
+ {
+  "basin": "South Platte",
+  "change_from_previous_month": "-0.24",
+  "change_from_previous_year": "0.79",
+  "nep": "67.34",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "1.44",
+  "swsi_previous_month": "1.68",
+  "swsi_previous_year": "0.65"
+ },
+ {
+  "basin": "Yampa-White",
+  "change_from_previous_month": "0.02",
+  "change_from_previous_year": "-3.81",
+  "nep": "52.68",
+  "report_month": "6",
+  "report_year": "2024",
+  "swsi": "0.22",
+  "swsi_previous_month": "0.19",
+  "swsi_previous_year": "4.04"
+ },
+ {
+  "basin": "Arkansas",
+  "change_from_previous_month": "-0.25",
+  "change_from_previous_year": "-0.35",
+  "nep": "34.79",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-1.26",
+  "swsi_previous_month": "-1.00",
+  "swsi_previous_year": "-0.91"
+ },
+ {
+  "basin": "Colorado",
+  "change_from_previous_month": "-0.60",
+  "change_from_previous_year": "-1.25",
+  "nep": "36.02",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-1.16",
+  "swsi_previous_month": "-0.55",
+  "swsi_previous_year": "0.09"
+ },
+ {
+  "basin": "Gunnison",
+  "change_from_previous_month": "-0.32",
+  "change_from_previous_year": "-0.69",
+  "nep": "27.03",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-1.91",
+  "swsi_previous_month": "-1.58",
+  "swsi_previous_year": "-1.21"
+ },
+ {
+  "basin": "Rio Grande",
+  "change_from_previous_month": "-0.47",
+  "change_from_previous_year": "-1.33",
+  "nep": "14.45",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-2.96",
+  "swsi_previous_month": "-2.48",
+  "swsi_previous_year": "-1.62"
+ },
+ {
+  "basin": "San Juan-Dolores",
+  "change_from_previous_month": "0.07",
+  "change_from_previous_year": "-1.24",
+  "nep": "16.37",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-2.80",
+  "swsi_previous_month": "-2.87",
+  "swsi_previous_year": "-1.55"
+ },
+ {
+  "basin": "South Platte",
+  "change_from_previous_month": "-0.47",
+  "change_from_previous_year": "-2.05",
+  "nep": "40.57",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-0.78",
+  "swsi_previous_month": "-0.30",
+  "swsi_previous_year": "1.26"
+ },
+ {
+  "basin": "Yampa-White",
+  "change_from_previous_month": "-1.08",
+  "change_from_previous_year": "-1.66",
+  "nep": "32.39",
+  "report_month": "5",
+  "report_year": "2025",
+  "swsi": "-1.46",
+  "swsi_previous_month": "-0.38",
+  "swsi_previous_year": "0.19"
+ },
+ {
+  "basin": "Arkansas",
+  "change_from_previous_month": "0.24",
+  "change_from_previous_year": "-1.47",
+  "nep": "37.75",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-1.02",
+  "swsi_previous_month": "-1.26",
+  "swsi_previous_year": "0.45"
+ },
+ {
+  "basin": "Colorado",
+  "change_from_previous_month": "-0.84",
+  "change_from_previous_year": "-5.10",
+  "nep": "25.87",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-2.01",
+  "swsi_previous_month": "-1.16",
+  "swsi_previous_year": "3.09"
+ },
+ {
+  "basin": "Gunnison",
+  "change_from_previous_month": "-0.62",
+  "change_from_previous_year": "-2.01",
+  "nep": "19.50",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-2.54",
+  "swsi_previous_month": "-1.91",
+  "swsi_previous_year": "-0.52"
+ },
+ {
+  "basin": "Rio Grande",
+  "change_from_previous_month": "0.41",
+  "change_from_previous_year": "-1.08",
+  "nep": "19.41",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-2.54",
+  "swsi_previous_month": "-2.96",
+  "swsi_previous_year": "-1.46"
+ },
+ {
+  "basin": "San Juan-Dolores",
+  "change_from_previous_month": "-0.11",
+  "change_from_previous_year": "-3.23",
+  "nep": "14.96",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-2.91",
+  "swsi_previous_month": "-2.80",
+  "swsi_previous_year": "0.31"
+ },
+ {
+  "basin": "South Platte",
+  "change_from_previous_month": "0.26",
+  "change_from_previous_year": "-1.69",
+  "nep": "43.73",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-0.52",
+  "swsi_previous_month": "-0.78",
+  "swsi_previous_year": "1.17"
+ },
+ {
+  "basin": "Yampa-White",
+  "change_from_previous_month": "-0.31",
+  "change_from_previous_year": "-3.98",
+  "nep": "28.57",
+  "report_month": "6",
+  "report_year": "2025",
+  "swsi": "-1.78",
+  "swsi_previous_month": "-1.46",
+  "swsi_previous_year": "2.20"
+ }
+]

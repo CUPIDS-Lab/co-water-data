@@ -1,0 +1,217 @@
+[
+ {
+  "county": "MESA",
+  "date_notice_sent": "2026-01-22T00:00:00.000",
+  "div": "5",
+  "expiration_date": "2027-07-30T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%229344%22%7D"
+  },
+  "plan_id": "9344",
+  "plan_status": "Approved",
+  "plan_type": "37-92-308(5) PLANS LESS THAN 5 YEARS",
+  "start_date": "2026-08-06T00:00:00.000",
+  "submitted_date": "2026-01-22T00:00:00.000",
+  "wd": "72"
+ },
+ {
+  "case_number": "22CW3126",
+  "county": "MESA",
+  "div": "5",
+  "expiration_date": "2027-07-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%229344%22%7D"
+  },
+  "plan_id": "9344",
+  "plan_status": "Approved",
+  "plan_type": "37-92-308(4) PLAN PENDING COURT APPLICATION",
+  "start_date": "2026-08-06T00:00:00.000",
+  "submitted_date": "2026-01-22T00:00:00.000",
+  "wd": "72"
+ },
+ {
+  "county": "PUEBLO",
+  "div": "2",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%22408%22%7D"
+  },
+  "plan_id": "408",
+  "plan_status": "Division Review",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "start_date": "2026-06-01T00:00:00.000",
+  "submitted_date": "2026-05-29T00:00:00.000",
+  "wd": "14",
+  "wdid": "1407801"
+ },
+ {
+  "county": "PUEBLO",
+  "div": "2",
+  "drms_permit_no": "M8500218",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%22550%22%7D"
+  },
+  "plan_id": "550",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "start_date": "2026-04-01T00:00:00.000",
+  "submitted_date": "2026-02-03T00:00:00.000",
+  "wd": "14",
+  "wdid": "1407808"
+ },
+ {
+  "county": "PUEBLO",
+  "div": "2",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%22772%22%7D"
+  },
+  "plan_id": "772",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": "55 W",
+  "start_date": "2026-04-01T00:00:00.000",
+  "submitted_date": "2026-02-02T00:00:00.000",
+  "township": "23 S",
+  "wd": "17",
+  "wdid": "1707803"
+ },
+ {
+  "county": "FREMONT",
+  "div": "2",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%222654%22%7D"
+  },
+  "plan_id": "2654",
+  "plan_status": "Pending",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "submitted_date": "2026-08-07T00:00:00.000",
+  "wd": "12",
+  "wdid": "1207022"
+ },
+ {
+  "county": "LARIMER",
+  "div": "1",
+  "drms_permit_no": "M74069",
+  "expiration_date": "2027-07-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%222915%22%7D"
+  },
+  "plan_id": "2915",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": " 69 W",
+  "start_date": "2026-08-01T00:00:00.000",
+  "submitted_date": "2026-06-02T00:00:00.000",
+  "township": " 5 N",
+  "wd": "4",
+  "wdid": "0402525"
+ },
+ {
+  "county": "WELD",
+  "div": "1",
+  "drms_permit_no": "M77036",
+  "expiration_date": "2027-03-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%222945%22%7D"
+  },
+  "plan_id": "2945",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": " 66 W",
+  "start_date": "2026-04-01T00:00:00.000",
+  "submitted_date": "2026-01-30T00:00:00.000",
+  "township": " 6 N",
+  "wd": "3",
+  "wdid": "0302546"
+ },
+ {
+  "county": "WELD",
+  "div": "1",
+  "drms_permit_no": "M89029",
+  "expiration_date": "2026-12-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%223376%22%7D"
+  },
+  "plan_id": "3376",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": " 68 W",
+  "start_date": "2026-01-01T00:00:00.000",
+  "submitted_date": "2025-12-23T00:00:00.000",
+  "township": " 2 N",
+  "wd": "5"
+ },
+ {
+  "county": "WELD",
+  "div": "1",
+  "drms_permit_no": "M89120",
+  "expiration_date": "2026-12-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%223437%22%7D"
+  },
+  "plan_id": "3437",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": " 66 W",
+  "start_date": "2026-01-01T00:00:00.000",
+  "submitted_date": "2025-12-23T00:00:00.000",
+  "township": " 1 N",
+  "wd": "2"
+ },
+ {
+  "county": "SUMMIT",
+  "div": "5",
+  "drms_permit_no": "M1996-049",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%223594%22%7D"
+  },
+  "plan_id": "3594",
+  "plan_status": "Division Review",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": " 78 W",
+  "submitted_date": "2025-01-10T00:00:00.000",
+  "township": " 4 S",
+  "wd": "36"
+ },
+ {
+  "county": "WELD",
+  "div": "1",
+  "drms_permit_no": "M-1999-006",
+  "expiration_date": "2026-12-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%223612%22%7D"
+  },
+  "plan_id": "3612",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": "67 W",
+  "start_date": "2026-05-12T00:00:00.000",
+  "submitted_date": "2025-12-23T00:00:00.000",
+  "township": "3 N",
+  "wd": "5"
+ },
+ {
+  "county": "ADAMS",
+  "div": "1",
+  "drms_permit_no": "M99034",
+  "expiration_date": "2026-12-31T00:00:00.000",
+  "more_information": {
+   "url": "https://dnrweblink.state.co.us/dwrsearch/Search.aspx?searchcommand=%7B%5BSubstitute%20Water%20Supply%20Plans%5D%3A%5BPlan%20ID%5D%3D%223614%22%7D"
+  },
+  "plan_id": "3614",
+  "plan_status": "Approved",
+  "plan_type": "37-90-137(11) GRAVEL PIT PLAN",
+  "pm": "S",
+  "range": "67 W",
+  "start_date": "2026-01-01T00:00:00.000",
+  "submitted_date": "2025-12-23T00:00:00.000",
+  "township": "2 S",
+  "wd": "2"
+ }
+]
