@@ -28,6 +28,7 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 - **Reservoir: RISE zeros no longer read as missing** ([#39](https://github.com/CUPIDS-Lab/co-water-data/issues/39)). The RISE parser read values with `result or value`, which turned a real `0` (a shut-off release, a drained pool) into NA. It now checks for `None` explicitly. On a full RISE pull (2026-12-09) 4,544 rows move from NA to 0 (4,498 `release_cfs`, 32 `storage_af`, 14 `elevation_ft`). Three tests built from trimmed real RISE responses; reservoir tests 32 → 35.
 
 ### Changed
+- **Folded `docs/governance/collaboration-protocol.md` into `CONTRIBUTING.md`** ("Working together": joining and leaving, cadence and coordinator, inclusive meetings, reporting from the data). With the journalism partnership gone, the protocol was too thin to stand alone (maintainer decision).
 - **Streamflow: the monthly refresh is a recent window merged onto the history** ([#128](https://github.com/CUPIDS-Lab/co-water-data/issues/128), maintainer decision 2026-12-09).
   - `--recent` pulls both sources from October 1 of the previous water year, and `--base` merges the run onto the deposited history. On `(source, site_id, datetime, variable)` the run's row wins; history rows outside the window are kept (`streamflow.history`).
   - A month's window is about 800 DWR calls and at most about 550,000 DWR rows, so the run fits the daily limit and stops failing with exit 4. A base that ends before the window exits 5.

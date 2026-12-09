@@ -35,5 +35,5 @@ Make this project usable by the widest possible range of people — including th
 
 ## Meetings & communication
 
-- [ ] Team and partner meetings (the per-semester check-ins and working sessions) are run inclusively — captions or notes provided, materials shared in advance, and multiple ways to contribute offered. The practice is in [`collaboration-protocol.md`](../governance/collaboration-protocol.md#inclusive-meetings-and-contribution).
-- [ ] Communication channels and documents are available in formats people can actually access, and you invite people — students, partners, the public — to tell you what they need. The invitation is in the [`README.md`](../../README.md#contact) Contact section and `collaboration-protocol.md`, routed to the remedy path in `GOVERNANCE.md`.
+- [ ] Team and partner meetings (the per-semester check-ins and working sessions) are run inclusively — captions or notes provided, materials shared in advance, and multiple ways to contribute offered. The practice is in [`CONTRIBUTING.md`](../../CONTRIBUTING.md#inclusive-meetings-and-contribution).
+- [ ] Communication channels and documents are available in formats people can actually access, and you invite people — students, partners, the public — to tell you what they need. The invitation is in the [`README.md`](../../README.md#contact) Contact section and `CONTRIBUTING.md` ("Inclusive meetings and contribution"), routed to the remedy path in `GOVERNANCE.md`.
