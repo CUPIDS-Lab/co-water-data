@@ -1,0 +1,43 @@
+[project]
+name = "co-admin-calls"
+version = "0.1.0"
+description = "Colorado administrative calls liberation pipeline (CO DWR REST: active calls archived daily + full call history) — issue #96 of the Colorado Environmental Data Hub."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "co-pipeline-core",          # shared plumbing — path dep (see tool.uv.sources)
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "pandera[pandas]>=0.20",
+    "requests>=2.32",
+    "requests-cache>=1.2",
+    "tenacity>=8.5",
+    "pyyaml>=6.0",
+    "tabulate>=0.9",
+    # notebook runtime — thin notebooks orchestrate the package
+    "jupyterlab>=4.2",
+    "ipykernel>=6.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "ruff>=0.5", "jupytext>=1.16", "nbstripout>=0.8"]
+publish = ["pyDataverse>=0.3"]                         # Dataverse deposit kit
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/admin_calls"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../_core/src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.uv.sources]
+co-pipeline-core = { path = "../_core", editable = true }
