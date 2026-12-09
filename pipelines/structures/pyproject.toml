@@ -1,7 +1,7 @@
 [project]
 name = "co-dwr-structures"
 version = "0.1.0"
-description = "Colorado DWR structures, water classes and diversion records: who diverted how much, through which ditch, canal or tunnel (issue #97 of the Colorado Environmental Data Hub)."
+description = "Colorado DWR structures, water classes and diversion records: who diverted how much, through which ditch, canal or tunnel (issue #97 of the Colorado Water Data Hub)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -4,7 +4,7 @@ The architecture brief. A returning maintainer or AI agent should be able to rea
 
 ## What this project is
 
-A data-liberation pipeline that pulls **Colorado snowpack** — snow water equivalent (SWE, in), snow depth (in), and water-year precipitation accumulation (in) — from the **NRCS AWDB REST API** across two networks (**SNOTEL**, automated daily; **snow courses**, manual semimonthly) into one tidy long-format CSV. It implements issue [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11) of the Colorado Environmental Data Hub and is **stamped out from the sibling `streamflow` pipeline** (#10): same convention (immutable originals, per-source parsers, a harmonized canonical schema, reconciliation against truth), with the domain swapped (`swe_in`/`snow_depth_in`/`precip_accum_in` not `discharge_cfs`).
+A data-liberation pipeline that pulls **Colorado snowpack** — snow water equivalent (SWE, in), snow depth (in), and water-year precipitation accumulation (in) — from the **NRCS AWDB REST API** across two networks (**SNOTEL**, automated daily; **snow courses**, manual semimonthly) into one tidy long-format CSV. It implements issue [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11) of the Colorado Water Data Hub and is **stamped out from the sibling `streamflow` pipeline** (#10): same convention (immutable originals, per-source parsers, a harmonized canonical schema, reconciliation against truth), with the domain swapped (`swe_in`/`snow_depth_in`/`precip_accum_in` not `discharge_cfs`).
 
 ## Quickstart
 

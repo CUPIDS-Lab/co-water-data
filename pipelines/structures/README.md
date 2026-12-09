@@ -1,6 +1,6 @@
 # Colorado DWR structures and diversion records
 
-Who diverted how much, through which ditch, canal, pipeline or tunnel. This pipeline liberates the Colorado Division of Water Resources (DWR) **structures master list**, the **water classes** that say where diverted water came from and what it was used for, and the **diversion records** themselves (annual, monthly and, with a key, daily), harmonized on `wdid` + `waterClassNum`. It is where the conveyance structures that streamflow defers (#76: transmountain tunnels, canals, feeders) belong. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#97](https://github.com/CUPIDS-Lab/co-water-data/issues/97) of the DWR data-liberation epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104).
+Who diverted how much, through which ditch, canal, pipeline or tunnel. This pipeline liberates the Colorado Division of Water Resources (DWR) **structures master list**, the **water classes** that say where diverted water came from and what it was used for, and the **diversion records** themselves (annual, monthly and, with a key, daily), harmonized on `wdid` + `waterClassNum`. It is where the conveyance structures that streamflow defers (#76: transmountain tunnels, canals, feeders) belong. Part of the [Colorado Water Data Hub](../../README.md); implements issue [#97](https://github.com/CUPIDS-Lab/co-water-data/issues/97) of the DWR data-liberation epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104).
 
 ## What's in it
 

@@ -1,4 +1,4 @@
-# Data Card — Colorado Environmental Data Hub
+# Data Card — Colorado Water Data Hub
 
 A people-centered transparency summary of this project's datasets, in the spirit of the [Data Cards Playbook](https://sites.research.google/datacardsplaybook/). It documents the facts a reader needs to decide whether and how to (re)use the data. This complements — it does not replace — the field-level schema in `DATA-DICTIONARY.md` (catalog) and each pipeline's `docs/data-dictionary.md` (liberated datasets).
 
@@ -56,4 +56,4 @@ Maintained by CUPIDS Lab (Brian Keegan); liberated datasets refresh **monthly** 
 
 ## Citation
 
-Brian Keegan et al., *Colorado Environmental Data Hub*, CUPIDS Lab, 2026.
+Brian Keegan et al., *Colorado Water Data Hub*, CUPIDS Lab, 2026.

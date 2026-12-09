@@ -1,4 +1,4 @@
-# Responsible data checklist — Colorado Environmental Data Hub
+# Responsible data checklist — Colorado Water Data Hub
 
 Work through the rights and risks of the people this data is about, at each stage of its life rather than once at the start. The checklist is organized by lifecycle stage — design, getting, understanding, sharing, closure — because a harm introduced at intake is cheapest to prevent there and most expensive to undo at release. Two things are **hard gates** that cannot be waived: **privacy and data-protection law** and the **CARE Principles for Indigenous Data Governance**. Everything else is advisory.
 

@@ -1,6 +1,6 @@
-# Contributing to Colorado Environmental Data Hub
+# Contributing to Colorado Water Data Hub
 
-Thanks for working on the Colorado Environmental Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3)) are a good first landing.
+Thanks for working on the Colorado Water Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3)) are a good first landing.
 
 ## Students start here (INFO 4871/5871, Spring 2027)
 

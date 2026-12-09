@@ -1,4 +1,4 @@
-# Data dictionary — Colorado Environmental Data Hub
+# Data dictionary — Colorado Water Data Hub
 
 Documentation is half the work: a dataset without this file is a private spreadsheet. Keep this current and co-located with the data. One entry per dataset/table below; one variable per row within each table.
 

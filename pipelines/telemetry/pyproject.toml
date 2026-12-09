@@ -1,7 +1,7 @@
 [project]
 name = "co-dwr-telemetry"
 version = "0.1.0"
-description = "Colorado DWR telemetry: every station parameter beyond discharge and storage, plus archive snapshots of field discharge measurements, rating tables and shift curves (issue #100 of the Colorado Environmental Data Hub)."
+description = "Colorado DWR telemetry: every station parameter beyond discharge and storage, plus archive snapshots of field discharge measurements, rating tables and shift curves (issue #100 of the Colorado Water Data Hub)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

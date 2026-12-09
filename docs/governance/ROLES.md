@@ -1,6 +1,6 @@
-# Roles — Colorado Environmental Data Hub
+# Roles — Colorado Water Data Hub
 
-This file names who does what on the Colorado Environmental Data Hub so that responsibility is legible and nothing important is owned by nobody. A data collaboration runs on five core roles embedded in a wider community and supported by auxiliary specialists; a small project may have one person wearing several hats, which is fine as long as the hats are named. Keep this current as people join and leave, and read it alongside `.github/CODEOWNERS`, which maps these roles to the repository paths they review.
+This file names who does what on the Colorado Water Data Hub so that responsibility is legible and nothing important is owned by nobody. A data collaboration runs on five core roles embedded in a wider community and supported by auxiliary specialists; a small project may have one person wearing several hats, which is fine as long as the hats are named. Keep this current as people join and leave, and read it alongside `.github/CODEOWNERS`, which maps these roles to the repository paths they review.
 
 > **Reality today (2026):** the Hub is effectively a single-maintainer project — **Brian Keegan (@brianckeegan)** holds most core roles — about to onboard a **CUPIDS Lab undergraduate research team**. That transition is *why* the project climbed to L3; the GAP-CHECK at the bottom names the hats that are doubled-up until the team lands.
 

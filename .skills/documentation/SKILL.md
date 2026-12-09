@@ -1,7 +1,7 @@
 ---
 name: documentation
 description: >-
-  Read before writing or updating documentation in the Colorado Environmental Data Hub. Covers keeping the data
+  Read before writing or updating documentation in the Colorado Water Data Hub. Covers keeping the data
   dictionary, schema, and derived-variable definitions current and co-located with the data, writing for a reader
   who has none of the project's context, and updating docs in the same change as the data or code they describe.
   Trigger on "document," "data dictionary," "schema," "what does this field mean," or "update the docs."

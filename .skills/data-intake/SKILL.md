@@ -1,7 +1,7 @@
 ---
 name: data-intake
 description: >-
-  Read before acquiring, assessing, or first understanding any dataset in the Colorado Environmental Data Hub.
+  Read before acquiring, assessing, or first understanding any dataset in the Colorado Water Data Hub.
   Covers recording provenance and license on ingestion, verifying that the source is reachable and that you have
   the authority to use it, never editing raw data in place, and securing the subject-matter knowledge needed to
   read the data correctly. Trigger on "ingest," "import data," "new source," "where did this come from," "liberate,"

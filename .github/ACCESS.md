@@ -56,4 +56,4 @@ The wiki was retired on 2026-12-09 (#88); nothing in this repository pushes to i
 
 ## Project-specific notes
 
-The `Colorado Environmental Data Hub` Project is created at the owner `CUPIDS-Lab` scope, so the credential needs the org/user Projects grant described above even though the issues live in the repo. The `project-board-sync` workflow adds every issue and PR to the board and sets **Status**; it is a no-op until the `PROJECT_TOKEN` secret exists. **Priority, Size and Level** are set by hand on the board by someone with the Projects grant. See `PROJECT-MANAGEMENT.md` for the fields and views.
+The `Colorado Water Data Hub` Project is created at the owner `CUPIDS-Lab` scope, so the credential needs the org/user Projects grant described above even though the issues live in the repo. The `project-board-sync` workflow adds every issue and PR to the board and sets **Status**; it is a no-op until the `PROJECT_TOKEN` secret exists. **Priority, Size and Level** are set by hand on the board by someone with the Projects grant. See `PROJECT-MANAGEMENT.md` for the fields and views.

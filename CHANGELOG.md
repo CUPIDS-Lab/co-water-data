@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Colorado Environmental Data Hub are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/); this project aims to use semantic versioning for data and code releases.
+All notable changes to Colorado Water Data Hub are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/); this project aims to use semantic versioning for data and code releases.
 
 ## [Unreleased]
 
@@ -27,6 +27,7 @@ All notable changes to Colorado Environmental Data Hub are recorded here. Format
 - **Reservoir: RISE zeros no longer read as missing** ([#39](https://github.com/CUPIDS-Lab/co-water-data/issues/39)). The RISE parser read values with `result or value`, which turned a real `0` (a shut-off release, a drained pool) into NA. It now checks for `None` explicitly. On a full RISE pull (2026-12-09) 4,544 rows move from NA to 0 (4,498 `release_cfs`, 32 `storage_af`, 14 `elevation_ft`). Three tests built from trimmed real RISE responses; reservoir tests 32 → 35.
 
 ### Changed
+- **Renamed the project the Colorado Water Data Hub** (was Colorado Environmental Data Hub), matching its scope (water supply, weather and water governance) and the Project board. Dated records (audits, past changelog and decision-log entries, catalog vintages) keep the old name.
 - **Diagrams regrouped into three boxes**: water supply, weather, and water governance (rights plus administration), in both the README and `pipelines/README.md`; the source catalog and news-citation study sit in their own research group.
 - **CONTRIBUTING: students start here; branches in this repository; a personal CDSS key each** ([#77](https://github.com/CUPIDS-Lab/co-water-data/issues/77); maintainer decisions 2026-12-09). New "Students start here" path for INFO 4871/5871 (class under 20, each student or pair owns a pipeline or issue). Contributors are collaborators who push branches to this repository and open PRs from them; forks are not used. `main` merges on green CI, and the branch rule does not require an approving review. New "Your CDSS API key" section: each student registers a free key in week 1 (no shared course key), keeps it in the git-ignored `.env` (new `.env.example`) or `dwr_api.json`, and never commits or shares it. The root `.gitignore` now ignores `dwr_api.json`, which the pipelines also look for at the repository root.
 - **README rewritten as a plain-language front door**: what the project is and how it works, with a Mermaid diagram, three paths (get the data, contribute, cite), and a one-line-per-pipeline table. The long per-pipeline descriptions moved to a new `pipelines/README.md`, with a full source-to-pipeline diagram; `pipelines/LANDING.md` registration steps updated to match.
