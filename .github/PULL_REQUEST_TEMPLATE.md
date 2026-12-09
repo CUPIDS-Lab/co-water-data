@@ -11,6 +11,7 @@ Before requesting review, confirm:
 - [ ] Branched from `main`; the PR describes the change and *why* it was made.
 - [ ] Nothing under a pipeline's `data/original/` (raw cache) or `data/lookups/` (committed seed) was edited in place; any derived data is regenerable from the source APIs.
 - [ ] No secrets or sensitive data in the diff (code, config, or notebook outputs).
+- [ ] DWR / CDSS / data.colorado.gov data: fetches and publishes person-free columns only, with well coordinates rounded to 0.01° (`GOVERNANCE.md` §Personal information in public agency records), or N/A.
 - [ ] Docs updated (`README.md`, `DATA-DICTIONARY.md`, `decision-log.md`, `CHANGELOG.md`) for any user-visible or non-obvious change.
 - [ ] Linked the issue this closes, and checked its definition-of-done.
 
