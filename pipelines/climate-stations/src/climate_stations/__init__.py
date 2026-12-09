@@ -4,7 +4,7 @@ Liberates daily climate-station observations — temperature (max/mean/min),
 precipitation, snowfall / snow depth / snow water equivalent, pan evaporation,
 solar radiation, vapor pressure, and wind run — for Colorado's ~12,700 climate
 stations from the **CO DWR / CDSS** Climate Station Time Series (day) API into one
-tidy long-format CSV. Implements issue #44 of the Colorado Environmental Data Hub.
+tidy long-format CSV. Implements issue #44 of the Colorado Water Data Hub.
 Stamped out from the sibling ``streamflow`` pipeline (#10); same architecture
 (immutable originals, per-source parser, a harmonized canonical schema with
 documented caveats, reconciliation against truth) — different domain: one API,

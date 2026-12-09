@@ -1,4 +1,4 @@
-# Installed base — Colorado Environmental Data Hub
+# Installed base — Colorado Water Data Hub
 
 This file renders the CUPIDS Lab values spine as concrete requirements for **this** repository. Public-interest data infrastructure sits under three chronic pressures; we answer each with a counter-value the scaffold has to operationalize, and we hold six installed-base elements as things the repo must contain — not aspirations. Read `responsible-data-checklist.md` and `GOVERNANCE.md` alongside this; the point of the spine is to keep affordances coupled to the duties that make them contestable. This project is unusually on-point for the spine: its entire premise is that Colorado environmental data is **eroding** and **enclosing**, so the counter-values below are also the project's subject matter.
 

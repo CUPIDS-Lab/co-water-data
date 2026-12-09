@@ -1,4 +1,4 @@
-# Project management — how we track work on Colorado Environmental Data Hub
+# Project management — how we track work on Colorado Water Data Hub
 
 This document explains how the Hub tracks its work, so anyone joining can see what is planned, what is in flight, and who owns it. The short answer: **plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues), and the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) is the view across them.** There is no roadmap or next-steps file.
 
@@ -19,7 +19,7 @@ Each task is one issue, because an issue is the smallest unit a person can be as
 
 Issues for one batch of work share a **milestone**, so "what does this batch still owe" is one click away and closing the milestone marks it done. The [milestone list](https://github.com/CUPIDS-Lab/co-water-data/milestones) is current; at the time of writing the open ones are *L1-L2: catalog hardening & pipeline*, *L3-L4: collaboration & responsible-data*, *Spring 2027 course readiness (INFO 4871/5871)* and *DWR data liberation*. *Water data liberation* and *Climate data liberation* are closed.
 
-Issues then surface on the **Colorado Environmental Data Hub** [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), where the team plans across views rather than reading raw issue lists.
+Issues then surface on the **Colorado Water Data Hub** [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), where the team plans across views rather than reading raw issue lists.
 
 ## Filing an issue
 
@@ -42,7 +42,7 @@ Priority, Size and Level were retired as labels on 2026-06-23 and as board field
 
 ## The board
 
-The `Colorado Environmental Data Hub` Project has these fields. Each value is tracked in exactly one place, which is what stops metadata drift:
+The `Colorado Water Data Hub` Project has these fields. Each value is tracked in exactly one place, which is what stops metadata drift:
 
 - **Status** (Todo / In progress / In review / Done): set automatically by the [`project-board-sync`](../../.github/workflows/README.md#project-board-sync) workflow from issue and PR events, with a daily full reconcile. A column a person sets by hand (for example *Blocked*) is left alone.
 - Priority, Size and Level are **not** board fields (retired 2026-12-09, #90). Sort by milestone and the `blocking` label instead.

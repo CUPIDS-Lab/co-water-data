@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Colorado Environmental Data Hub are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/); this project aims to use semantic versioning for data and code releases.
+All notable changes to Colorado Water Data Hub are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/); this project aims to use semantic versioning for data and code releases.
 
 ## [Unreleased]
 
@@ -34,6 +34,7 @@ All notable changes to Colorado Environmental Data Hub are recorded here. Format
   - The monthly workflow downloads the base from the `STREAMFLOW_BASE_URL` repository variable.
   - The full DWR history is a one-off backfill. `--division` defines five batches (about 10.7 million rows, about five keyed days, resumable with `--no-fresh`); the README gives the sequence.
   - Streamflow tests 53 → 60.
+- **Renamed the project the Colorado Water Data Hub** (was Colorado Environmental Data Hub), matching its scope (water supply, weather and water governance) and the Project board. Dated records (audits, past changelog and decision-log entries, catalog vintages) keep the old name.
 - **Catalog vintage 2026-12-09.4: water and weather sources only.** The repository's scope narrowed on 2026-12-09 to water supply, weather and water governance. The new file `docs/planning/colorado_environmental_data_sources.2026-12-09.4.json` keeps 16 of 57 sources, and earlier vintages are unchanged. Schema 1.3 adds a `weather` theme, and each kept record carries only `water` and/or `weather`. The validator checks themes against the vintage's own `themes` list. The 41 dropped fire, wind, minerals, pollution and land-use ids are listed in the decision log and the vintage's changelog block. No record is `needs_followup` any more (#2). Matcher cases go from 43 to 24, and catalog tests from 18 to 20. README and DATA-DICTIONARY catalog counts are updated.
 - **Diagrams regrouped into three boxes**: water supply, weather, and water governance (rights plus administration), in both the README and `pipelines/README.md`; the source catalog and news-citation study sit in their own research group.
 - **CONTRIBUTING: students start here; branches in this repository; a personal CDSS key each** ([#77](https://github.com/CUPIDS-Lab/co-water-data/issues/77); maintainer decisions 2026-12-09). New "Students start here" path for INFO 4871/5871 (class under 20, each student or pair owns a pipeline or issue). Contributors are collaborators who push branches to this repository and open PRs from them; forks are not used. `main` merges on green CI, and the branch rule does not require an approving review. New "Your CDSS API key" section: each student registers a free key in week 1 (no shared course key), keeps it in the git-ignored `.env` (new `.env.example`) or `dwr_api.json`, and never commits or shares it. The root `.gitignore` now ignores `dwr_api.json`, which the pipelines also look for at the repository root.

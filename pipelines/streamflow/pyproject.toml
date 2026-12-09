@@ -1,7 +1,7 @@
 [project]
 name = "co-streamflow"
 version = "0.1.0"
-description = "Colorado stream/river flow liberation pipeline (USGS NWIS, CO DWR/CDSS surface water) — issue #10 of the Colorado Environmental Data Hub."
+description = "Colorado stream/river flow liberation pipeline (USGS NWIS, CO DWR/CDSS surface water) — issue #10 of the Colorado Water Data Hub."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

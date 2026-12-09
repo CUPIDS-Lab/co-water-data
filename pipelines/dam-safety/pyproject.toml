@@ -1,7 +1,7 @@
 [project]
 name = "co-dam-safety"
 version = "0.1.0"
-description = "Colorado DWR dam safety: jurisdictional, non-jurisdictional and livestock/erosion-control dams, plus dated snapshots of the active design review (issue #101 of the Colorado Environmental Data Hub)."
+description = "Colorado DWR dam safety: jurisdictional, non-jurisdictional and livestock/erosion-control dams, plus dated snapshots of the active design review (issue #101 of the Colorado Water Data Hub)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

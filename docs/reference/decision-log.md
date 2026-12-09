@@ -1,4 +1,4 @@
-# Decision log — Colorado Environmental Data Hub
+# Decision log — Colorado Water Data Hub
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
@@ -19,6 +19,13 @@ A running, dated record of design and data decisions and *why* they were made �
   - A value an agency deleted upstream stays in the merged file until the next full-history pull, so re-run the backfill about once a year.
   - A history that ends before the window makes the run exit 5 rather than publish a gap. Without `STREAMFLOW_BASE_URL` the run publishes the window only, and its summary says so.
   - The backfill has not run yet: the shared key's quota may be spent today.
+
+## 2026-12-09 — Rename the project the Colorado Water Data Hub
+
+- **Context:** the project was named the Colorado Environmental Data Hub (2026-06-17 entry below) when it planned to cover six environmental themes and a news-citation corpus. On 2026-12-09 the maintainer narrowed the scope to water supply, weather and water governance and dropped the corpus.
+- **Decision (maintainer):** call it the **Colorado Water Data Hub** everywhere it names itself (README, governance and responsible-data docs, `.skills/`, package descriptions and Dataverse deposit text), matching the Project board's name.
+- **Why:** the name should say what the repo holds.
+- **Consequences:** dated records keep the old name: `audits/`, earlier changelog and decision-log entries, the catalog vintages and the 2026 source-inventory audit. The citation in the README and data card changes to the new name.
 
 ## 2026-12-09 — Catalog vintage 2026-12-09.4: water and weather sources only
 

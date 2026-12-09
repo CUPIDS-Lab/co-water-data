@@ -1,6 +1,6 @@
-# Collaboration protocol — Colorado Environmental Data Hub
+# Collaboration protocol — Colorado Water Data Hub
 
-This file describes how the Colorado Environmental Data Hub coordinates the people who work on it — today the PI and the **CUPIDS Lab undergraduate research team**, and any partner organization that joins later — without the coordination becoming heavier than the work. It is the operational complement to `CHARTER.md` (what we agreed) and `GOVERNANCE.md` (who may touch what). Keep the formality minimal and proportionate.
+This file describes how the Colorado Water Data Hub coordinates the people who work on it — today the PI and the **CUPIDS Lab undergraduate research team**, and any partner organization that joins later — without the coordination becoming heavier than the work. It is the operational complement to `CHARTER.md` (what we agreed) and `GOVERNANCE.md` (who may touch what). Keep the formality minimal and proportionate.
 
 ## Partnership lifecycle
 
