@@ -37,7 +37,10 @@ CONFIG_EXAMPLE_PATH = PROJECT_DIR / "config.example.yaml"
 ENV_PATH = PROJECT_DIR / ".env"
 ENV_EXAMPLE_PATH = PROJECT_DIR / ".env.example"
 # The curated 56-source catalog is a read-only planning input (never edited in place).
-CATALOG_PATH = REPO_DIR / "docs" / "planning" / "colorado_environmental_data_sources.json"
+# Each vintage is a new dated file, colorado_environmental_data_sources.<YYYY-MM-DD>.json;
+# read the newest one (docs/reference/DATA-DICTIONARY.md).
+CATALOG_PATH = max((REPO_DIR / "docs" / "planning").glob(
+    "colorado_environmental_data_sources.[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json"))
 
 USER_AGENT = ("co-water-data/1.0 (research data pipeline; "
               "https://github.com/CUPIDS-Lab/co-water-data)")
