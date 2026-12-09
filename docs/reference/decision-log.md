@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Groundwater: wells alone in their 0.01° cell keep the 0.01° rounding (#98)
+
+- **Context:** GOVERNANCE.md rule 3 rounds well coordinates to 0.01° (a cell of about 230 acres) and asks each pipeline's audit to count the cells that still hold a single well, so a reviewer sees that exposure before a release. The groundwater pipeline (#98, PR #156) reported 9,530 water-level wells and 3,944 geophysical-log wells alone in their cell on 2026-12-09. Most of the water-level wells are USGS sites, whose exact coordinates USGS publishes anyway. The groundwater deposit kit asked a human to read those counts and judge them acceptable before publishing.
+- **Decision (maintainer, 2026-12-09):** accept the 0.01° rounding as-is for those wells. No coarser rounding, suppression or cell merging.
+- **Why:** the published well rows carry no names, contacts or addresses, so a lone well's rounded point does not name anyone. The finer location that would be needed to reach a household is already dropped (PLSS section and quarters, footage, `locationNumber`). A coarser grid would cost the county, basin and aquifer analysis that 0.01° supports.
+- **Consequences:** the audit still reports the lone-well counts, as a record, but they no longer block a groundwater deposit (`pipelines/groundwater/dataverse/DEPOSIT.md`, `AGENTS.md`). Revisit only if the rounding rule changes or the well tables gain a column that could identify an owner.
+
 ## 2026-12-09 — Well permits: action history by division × action × halving date window; owner changes left out (#140)
 
 - **Context:** `wellpermits/wellpermitactionhistory` rejects a query without an area, one `actionName` and `min-`/`max-actionDate`. Statewide it holds about 1.6 million raw rows (repeated once per permit contact). A whole-record window works for most division × action pairs (Division 6 "Permit Issued", 14,860 rows, 14 s), but DWR answered HTTP 500 for Division 1 "Permit Issued". The endpoint also returns every permit column, including contacts, plus `actionComment` (free text). One action, "Change in Owner Name / Mailing Address" (225,876 rows), records only that a well's owner changed.
