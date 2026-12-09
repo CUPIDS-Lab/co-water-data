@@ -102,6 +102,6 @@ Released under the MIT License. See `LICENSE`.
 
 ## Contact
 
-Brian Keegan · accounts@brianckeegan.com · CUPIDS Lab.
+Brian Keegan · brian.keegan@colorado.edu · CUPIDS Lab.
 
 **Tell us what you need.** If anything here is hard for you to use or take part in — a document your screen reader can't parse, a term that isn't explained, a table or file you can't open, a meeting time or format that doesn't work — [open an issue](https://github.com/CUPIDS-Lab/co-water-data/issues/new/choose) or email the address above if you'd rather not raise it publicly. We'll acknowledge it within five business days and follow the remedy path in [`GOVERNANCE.md`](docs/governance/GOVERNANCE.md#remedy-and-escalation).
