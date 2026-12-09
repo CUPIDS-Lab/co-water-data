@@ -1,0 +1,48 @@
+# cejcorpus configuration template (non-secret). Copy to config.yaml and edit.
+# === STUB:MANUAL-CONFIG ===  register row M1 (context/architecture.md section 13)
+# Secrets (R2 keys, Media Cloud key, LLM key) go in .env, never here.
+
+governance:
+  # The ingest gate (cejcorpus.config.ingest_gate) refuses to retrieve article text or
+  # journalist records until EVERY blocking issue is listed here. Add an issue only after
+  # it is closed on GitHub and the clearance is recorded in docs/reference/decision-log.md.
+  # Blocking items: #32 CEJ contact, #33 fair-use/ToS review, #34 codebook + calibration,
+  # #35 LLM detector validation, #36 QA gates, #83 disposal + breach response.
+  cleared_issues: []
+
+paths:
+  sqlite: data/processed/corpus.db      # relative to corpus/
+  catalog: ../docs/planning/colorado_environmental_data_sources.json
+
+window:
+  start: "2014-01-01"
+  end: null                             # null = present
+
+retrieval:                              # register rows M4 (Media Cloud query) and M5 (library exports)
+  methods:
+    media_cloud: false
+    gdelt: false
+    sitemaps: false
+    wayback_cdx: false
+  media_cloud:
+    collection_ids: []                  # M4: set per run
+    keywords: []
+  rate_limit_seconds: 2.0
+  user_agent: "co-water-data/1.0 (research data pipeline; https://github.com/CUPIDS-Lab/co-water-data)"
+
+llm:                                    # register row M7
+  model: null                           # e.g. an open-weight model served by Ollama on Alpine
+  prompt_template: null                 # path to a versioned prompt file
+  temperature: 0.0
+
+detection:
+  # Pre-registered promotion threshold (context/methodology.md section 4.5): LLM labels
+  # are promoted unreviewed only if measured precision is at or above this value.
+  llm_precision_threshold: 0.90
+
+reliability:
+  alpha_threshold: 0.80                 # Krippendorff alpha, per coder, before solo coding
+  double_code_fraction: 0.10
+
+publish:                                # register row M11
+  datasette_target: null

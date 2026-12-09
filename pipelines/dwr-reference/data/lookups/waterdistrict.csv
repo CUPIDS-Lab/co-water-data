@@ -1,0 +1,79 @@
+division,waterDistrict,waterDistrictName
+1,1,South Platte: Greeley to Balzac
+1,2,South Platte: Denver Gage to Greeley
+1,3,Cache La Poudre River
+1,4,Big Thompson River
+1,5,St. Vrain Creek
+1,6,Boulder Creek
+1,7,Clear Creek
+1,8,South Platte Cheesman to Denver Gage
+1,9,Bear Creek
+2,10,Fountain Creek
+2,11,Arkansas: Headwaters to Salida
+2,12,Arkansas: Salida to Portland
+2,13,Wet Mountain Valley
+2,14,Arkansas: Portland to Fowler
+2,15,Saint Charles
+2,16,Cucharas River
+2,17,Arkansas: Fowler to Las Animas
+2,18,Apishapa River
+2,19,Purgatoire River
+3,20,Rio Grande
+3,21,Alamosa La Jara
+3,22,Conejos Creek
+1,23,Upper South Platte
+3,24,Culebra Creek
+3,25,San Luis Creek
+3,26,Saguache Creek
+3,27,Carnero Creek
+4,28,Tomichi Creek
+7,29,San Juan River Basin
+7,30,Animas River Basin
+7,31,Los Pinos River Basin
+7,32,McElmo Creek Basin
+7,33,La Plata River Basin
+7,34,Mancos River Basin
+3,35,Trinchera Creek
+5,36,Blue River Basin
+5,37,Eagle River Basin
+5,38,Roaring Fork River Basin
+5,39,Rifle/Elk/Parachute Creeks
+4,40,North Fork/Tribs.
+4,41,Lower Uncompahgre River
+4,42,Lower Gunnison River
+6,43,White River Basin
+6,44,Lower Yampa River
+5,45,Divide Creek
+7,46,Navajo Reservoir
+6,47,North Platte River Basin
+1,48,Laramie River
+1,49,Republican River
+5,50,Muddy/Troublesome Creeks
+5,51,Upper Colorado/Fraser Rivers
+5,52,Piney/Cottonwood Creeks
+5,53,Tribs. North of Colorado River
+6,54,Slater/Timberlake Creeks
+6,55,Little Snake River
+6,56,Green River Basin
+6,57,Middle Yampa River
+6,58,Upper Yampa River
+4,59,East River Basin
+4,60,San Miguel River Basin
+4,61,Paradox Creek
+4,62,Upper Gunnison River
+4,63,Dolores River Basin
+1,64,South Platte: Balzac to Stateline
+1,65,Arikaree River
+2,66,Cimarron River Basin
+2,67,Arkansas: Las Animas to Stateline
+4,68,Upper Uncompahgre River
+7,69,Disappointment Creek Basin
+5,70,Roan Creek Basin
+7,71,West Dolores Creek/Tribs.
+5,72,Lower Colorado River
+4,73,Little Dolores River
+1,76,Sand Creek
+7,77,Navajo River Basin
+7,78,Piedra River Basin
+2,79,Huerfano River
+1,80,North Fork of South Platte
