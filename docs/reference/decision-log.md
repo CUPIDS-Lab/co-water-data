@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Water rights: decode adjudication types from DWR's data dictionary; leave plan types undecoded (#143)
+
+- **Context:** `transactions.csv` kept DWR's `adjudicationType` and `planType` codes verbatim because the REST help pages and reference tables publish no legend. DWR's Water Rights Transactions data dictionary page (linked from the Transactions tool) lists the ten adjudication-type codes; for "Plan Type" it says only "Type of association plan".
+- **Decision:** (1) Treat that page as the authoritative legend, and commit it as a seed (`data/lookups/adjudication-types.csv`: code, DWR's wording, source URL, retrieval date) written only by `scripts/build_code_lookups.py`, which fails if the legend's format changes. (2) Add `adjudication_type_decoded` in the transaction parser, keeping the raw codes; an unknown code passes through as-is and is counted by the audit. (3) List the plan-type codes seen in the data (`A`, `R`, `E`, `P`, `0`) in `plan-types.csv` with status `undecoded` and no meaning; publish the evidence (counts, plan-WDID structure types) in the data dictionary instead.
+- **Why:** the issue forbids guessing from letters. The plan-WDID evidence suggests `A` and `R` are roles within one augmentation plan, but `E` and `P` plans are mostly the same structure type as `A`, so no mapping can be read off the data with confidence. The builder refuses to run if DWR later publishes a Plan Type legend, so the undecoded list can't silently go stale.
+- **Consequences:** #143 stays open for the plan-type legend (a request to DWR, or the CWCB data dictionary in WebLink, which could not be reached from the build environment). The old recipe that treated `C` as "change" was wrong; it is replaced with a `TF`/`TT` transfer-pair recipe.
+
 ## 2026-12-09 — Groundwater: one pipeline, monitoring networks keep coordinates, two-year monthly window (#98)
 
 - **Context:** #98 asks for DWR's monitoring wells, their level history and the geophysical logs. DWR serves them as four REST endpoints: water-level wells (23,000), measurements, geophysical-log wells (about 6,100) and aquifer picks. The full well records carry `wellName` (often an owner's surname), `contact`, PLSS section and quarters, footage from section lines spelled `coordinatesNs`… and a `locationNumber` / `locnum` string that encodes the section and quarters. Measurements and picks can be filtered only by `wellId` or by a `modified` date within the last two years.

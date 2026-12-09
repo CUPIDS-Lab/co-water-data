@@ -23,7 +23,7 @@ The **net** amount is what is left of a right after every decree action: the ori
 | `net_conditional` | decimal | Net conditional amount: a priority held for a project not yet completed. | `netConditional` |
 | `net_apex_absolute` | decimal | Absolute amount usable at an alternate point or by exchange. It duplicates water counted above; don't add it to totals. | `netApexAbsolute` |
 | `net_apex_conditional` | decimal | Conditional alternate-point / exchange amount. | `netApexConditional` |
-| `decreed_uses` | string of codes | Beneficial uses, one character each (`01A` = storage, irrigation, augmentation). Decode with `water_rights.schema.decode_uses`; table below. | `decreedUses` |
+| `decreed_uses` | string of codes | Beneficial uses, one character each (`01A` = storage, irrigation, augmentation). Decode with `water_rights.schema.decode_uses`; table below (DWR's legend, also on its data dictionary page). | `decreedUses` |
 | `seasonal_limitation` | boolean | True if the decreed amount varies by date. | `seasonalLimitation` |
 | `associated_case_numbers` | string | Water-court case numbers associated with the right, comma-separated. | `associatedCaseNumbers` |
 | `last_modified` | ISO timestamp | When DWR last changed the record. | `lastModified` |
@@ -42,7 +42,8 @@ Each court action that created or changed a right. Joins net amounts on `(wdid, 
 | `wdid`, `division`, `water_district` | | As above. | |
 | `case_number` | string | Water-court case number of this action. | `caseNumber` |
 | `case_number_url` | URL | Search link for the case in DWR's document archive (Laserfiche WebLink). | `caseNumberUrl` |
-| `adjudication_type` | string of codes | Type of action, comma-separated codes as DWR sends them (e.g. `O`, `S,C`, `O,AP,AB`). The API publishes no legend, so they are kept verbatim; decoding is follow-up work. | `adjudicationType` |
+| `adjudication_type` | string of codes | Type of action, comma-separated codes as DWR sends them (e.g. `O`, `S,C`, `O,AP,AB`). Decoded in the next column; legend below. | `adjudicationType` |
+| `adjudication_type_decoded` | string | The codes decoded with DWR's legend, in the same order, `; `-separated (`S,C` → `supplemental; conditional`). A code missing from the legend is kept as-is, and the audit counts it. | — (from `data/lookups/adjudication-types.csv`) |
 | `adjudication_date`, `prior_adjudication_date`, `appropriation_date` | date | As above. | |
 | `signature_date` | date, nullable | Date the decree was signed. | `signatureDate` |
 | `admin_number`, `order_number`, `priority_number` | | As above. | |
@@ -50,7 +51,7 @@ Each court action that created or changed a right. Joins net amounts on `(wdid, 
 | `volume_af` | decimal, nullable | Maximum annual decreed volumetric limit, **acre-feet**. | `totalVolumetricLimit` |
 | `decreed_uses`, `seasonal_limitation` | | As above. | |
 | `associated_wdid` | string | WDID of an associated structure (e.g. the other end of a transfer). | `associatedWdid` |
-| `plan_type` | string code | Type of associated plan (DWR codes, kept verbatim). | `planType` |
+| `plan_type` | string code | Type of associated plan: `A`, `R`, `E`, `P` (and `0` on two rows). **Not decoded**: DWR publishes no legend (see *Plan-type codes* below). | `planType` |
 | `plan_wdid` | string | WDID of the associated plan (e.g. an augmentation plan). | `planWdid` |
 | `last_modified`, `source` (`dwr_transaction`), `vintage` | | As above. | |
 
@@ -91,6 +92,28 @@ The 1904 right is junior to every right adjudicated by March 13, 1907, including
 ## Decreed-use codes
 
 `0` storage · `1` irrigation · `2` municipal · `3` commercial · `4` industrial · `5` recreation · `6` fishery · `7` fire · `8` domestic · `9` stock · `A` augmentation · `B` sub-basin export · `C` change of use return flow · `E` evaporative · `F` federal reserved · `G` geothermal · `H` household use only · `K` snow making · `M` minimum streamflow · `P` power generation · `Q` other · `R` recharge · `S` export from state · `T` transmountain export · `W` wildlife · `X` all beneficial uses.
+
+## Adjudication-type codes
+
+From DWR's own legend, the "Adjudication Type" row of the **Water Rights Transactions data dictionary** (<https://dwr.state.co.us/Tools/WaterRights/TransactionsDataDictionary/GetDataDictionary>, linked from the Transactions tool; retrieved 2026-12-09). The REST help pages carry no legend. Committed as `data/lookups/adjudication-types.csv` (code, meaning, source URL, retrieval date), written by `scripts/build_code_lookups.py`.
+
+`A` absolute · `AB` abandoned · `AP` alternate point · `C` conditional · `CA` conditional made absolute · `EX` exchange · `O` original · `S` supplemental · `TF` transfer from · `TT` transfer to.
+
+A transaction usually carries one adjudication kind (`O` original or `S` supplemental) plus the actions it records (`S,C,AB` = a supplemental adjudication abandoning conditional water). Every code in the statewide transaction table on 2026-12-09 is in the legend (311,291 rows; 75 distinct combinations; 5,820 rows blank). `C` means **conditional**, not "change": DWR's legend has no change-of-use code; read a change case through `case_number_url`. Transfers show up as pairs (`TF` on the structure the water leaves, `TT` on the one it moves to, in the same case and priority, linked by `associated_wdid`; see `recipes.md`).
+
+## Plan-type codes (undecoded)
+
+DWR's data dictionary defines `planType` only as "Type of association plan", with no code list, and none was found in the REST reference tables, the Transactions and Net Amounts tool pages, or the HydroBase and CDSS documentation checked on 2026-12-09. The codes are therefore listed in `data/lookups/plan-types.csv` with status `undecoded` and are not given meanings here. What the data show (statewide, 2026-12-09):
+
+| code | transactions | distinct `plan_wdid`s |
+|---|--:|--:|
+| `A` | 42,791 | 3,476 |
+| `R` | 26,086 | 3,201 |
+| `E` | 675 | 26 |
+| `P` | 181 | 125 |
+| `0` | 2 | 0 |
+
+`A` and `R` usually point at the same plan WDIDs, and nearly all of those WDIDs are DWR structures of type *Augmentation/Replacement Plan*; `E` plans are a mix of *Exchange Plan* and *Augmentation/Replacement Plan* structures. That fits a code for the right's role in a plan, but it is an inference, not DWR's definition. Do not label the codes in published work until DWR confirms them (issue #143).
 
 ## Units
 

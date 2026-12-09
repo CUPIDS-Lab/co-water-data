@@ -16,7 +16,7 @@ A data-liberation pipeline for the **Colorado DWR water-rights tabulation**: the
 
 ```bash
 uv sync --extra dev
-uv run pytest -q                 # 28 tests, offline
+uv run pytest -q                 # 33 tests, offline
 uv run python -m water_rights.pipeline --mode demo --fresh                       # offline smoke test
 uv run python -m water_rights.pipeline --mode live --fresh --water-districts 6   # 2 calls, ~7,700 rows
 uv run python -m water_rights.pipeline --mode live --fresh                       # statewide, ~20 calls, ~485,000 rows
@@ -32,11 +32,13 @@ uv run python -m water_rights.pipeline --mode live --fresh                      
 | `src/water_rights/privacy.py` | The personal-information rule over `co_pipeline_core.personal_info` (#115): `check_fields` (mixed dataset), `well_mask`, and `minimize_records` / `minimize_payload` for raw JSON pages. |
 | `src/water_rights/parsers/` | `dwr_netamount`, `dwr_transaction` → fact frame + per-row structure attributes. Dates kept as `YYYY-MM-DD` strings (`0001-01-01` → null). |
 | `src/water_rights/schema.py` | Column contracts, pandera schemas, `UNITS` (C → cfs, A → af), `DECREED_USES`; `validate_structures` also rejects a named or full-precision well. |
+| `src/water_rights/codes.py` | DWR's adjudication-type legend (parse, load, `decode_adjudication_type`, `unknown_codes`) and the undecoded plan types (#143). |
 | `src/water_rights/priority.py` | Admin-number arithmetic and `check()` against DWR's value. |
 | `src/water_rights/clean.py` | Latest snapshot on disk → dedupe on primary keys → validate → build `structures` → write CSVs + provenance (one row per page). |
 | `src/water_rights/audit.py` | `profile_raw` (core) and `audit_processed`: rows, units, admin-number match rate, net ↔ transaction join, privacy checks, single-well cells, structure types. |
 | `src/water_rights/pipeline.py` | CLI: retrieve → audit-raw → clean → audit → publish. Exit codes 0 / 1 (zero rows) / 3 (no raw) / 4 (some partitions failed). |
 | `data/lookups/sources.yaml` | Endpoints, page size, division names, and the `fields=` lists. |
+| `data/lookups/adjudication-types.csv`, `plan-types.csv` | Code-legend seeds with source URL and retrieval date; regenerate only with `scripts/build_code_lookups.py` (one page from DWR's website, no key). |
 | `docs/` | Data dictionary (with the admin-number worked example), survey notes (the live contract), recipes. |
 | `dataverse/` | Deposit kit (`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`). |
 
@@ -51,12 +53,12 @@ uv run python -m water_rights.pipeline --mode live --fresh                      
 
 ## Test coverage
 
-28 offline tests: parsers on trimmed real responses (`tests/fixtures/`, retrieved 2026-12-09: Anderson Ditch WDID 0600501 and the Research Park well WDID 0603342, Boulder Creek); admin-number worked examples; the personal-information rule (fetch lists, processed schemas, published well coordinates, minimization at collection, idempotence); paging, 404, 403 and the `Token` header with a fake session; URL contract; an end-to-end demo run in a temp tree; the State disclaimer (#92).
+33 offline tests: parsers on trimmed real responses (`tests/fixtures/`, retrieved 2026-12-09: Anderson Ditch WDID 0600501 and the Research Park well WDID 0603342, Boulder Creek); admin-number worked examples; the personal-information rule (fetch lists, processed schemas, published well coordinates, minimization at collection, idempotence); paging, 404, 403 and the `Token` header with a fake session; URL contract; an end-to-end demo run in a temp tree; the State disclaimer (#92); the adjudication-type legend parsed from a trimmed copy of DWR's data-dictionary page and checked against the committed seed (#143).
 
 ## Known limitations
 
 - **Anonymous limits.** One statewide pull uses most of a day's anonymous rows; set `CDSS_API_KEY` (repo secret for the monthly refresh).
-- **Codes not decoded.** `adjudication_type` and `plan_type` codes have no published legend in the API; kept verbatim.
+- **`plan_type` not decoded.** DWR's data dictionary defines it only as "Type of association plan"; the codes (`A`, `R`, `E`, `P`) are listed as undecoded (#143). `adjudication_type` is decoded from DWR's own legend.
 - **CWCB instream-flow rights** (Socrata `kzsx-aqy6`) are not pulled; DWR's `Minimum Flow` structures cover the decreed instream-flow rights.
 - **Residual location risk.** Some 0.01° cells hold a single well; the audit reports the count (521 in districts 2 + 6).
 
