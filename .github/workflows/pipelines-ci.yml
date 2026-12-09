@@ -24,7 +24,7 @@ jobs:
     outputs:
       matrix: ${{ steps.set.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: set
         name: Discover pipelines from pipelines/*/pyproject.toml
         run: bash .github/scripts/discover-pipelines.sh >> "$GITHUB_OUTPUT"
@@ -35,8 +35,8 @@ jobs:
       run:
         working-directory: pipelines/_core
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - run: uv sync --locked --extra dev   # --locked: fail if uv.lock is stale
@@ -52,8 +52,8 @@ jobs:
       run:
         working-directory: pipelines/${{ matrix.pipeline }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Install (pinned env + dev tools)
