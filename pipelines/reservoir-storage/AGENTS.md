@@ -47,7 +47,7 @@ Clones without it just skip stripping (the filter is non-required — no errors)
 | `src/reservoir/parsers/*.py` | Per-source response → tidy long (`dwr_cdss`, `reclamation_rise`, `northern_water`). |
 | `src/reservoir/clean.py` | Orchestrator: ingest all → concat → screen → validate → write CSV + provenance. |
 | `src/reservoir/screen.py` | Plausibility screen: removes impossible values before the CSV is written; lists them in `data/audit/screened_out.csv` (#40); reclassifies CDSS stage reported under `ELEV` as `gage_height_ft` (#133). |
-| `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile` (dated anchors), `coverage_gaps`. |
+| `src/reservoir/audit.py` | `profile_raw`, `audit_processed`, `coverage_report` (per-site period of record), `variables_report`, `reconcile` (dated anchors), `coverage_gaps` (the gate, with the `KNOWN_EMPTY` list, #201) + `coverage_markdown`. |
 | `scripts/build_reservoir_capacities.py` | Builds `data/lookups/reservoir_capacities.csv` (each reservoir's dam capacity, from CO DWR Dam Safety + the National Inventory of Dams) for the capacity screen (#134). |
 | `scripts/build_reconcile_anchors.py` | Builds `data/lookups/reconcile_anchors.csv` from Reclamation's published storage (#38). |
 | `src/reservoir/stations.py` | Reservoir enumeration: build each source's catalog/station-list URL + parse it into the seed (`merge_into_seed`); `with_reference_names` / `write_reservoir_dimension` (the published `data/processed/reservoirs.csv`: the seed + `division_name` / `water_district_name` from `co_pipeline_core.reference`, #122). |
@@ -124,6 +124,13 @@ Clones without it just skip stripping (the filter is non-required — no errors)
   seed's newest period-of-record end) and the pipeline exits 4 if any is missing,
   with each reason in `coverage_gaps.json`. A keyless CDSS pull usually hits the
   daily limit (HTTP 403) partway through the 236 DWR requests; set `CDSS_API_KEY`.
+  **Known-empty stations** (#201) are the one exception: `audit.KNOWN_EMPTY` lists
+  stations that stay in the seed but are expected to have no values (Garnet Mesa,
+  `4103652A`: only nulls), each with its reason, date and decision link. They never
+  trigger exit 4; every run lists them under `known_empty` in `coverage_gaps.json`
+  and in `summary-latest.md`, and one that starts returning values is logged with a
+  ⚠ and listed under `known_empty_with_data` — take it off the list then. Add a
+  station only on a maintainer decision.
 - **Errors durable, not fatal.** A failed parse appends to
   `data/audit/extraction_errors.json`; the run continues. `clean.run(fail_on_empty=True)`
   turns a zero-row result (silent regression) into a hard error.
@@ -134,7 +141,7 @@ All three parsers are fixture-tested (`tests/test_{dwr_cdss,reclamation_rise,nor
 plus a **multi-source integration test** (`test_pipeline_integration.py`) that
 concatenates one fixture per source and asserts the combined frame satisfies the
 schema + composite-key uniqueness, the enumeration helpers and the DWR reference-name join (#122)
-(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`), and the gage-height reclassification (`test_gage_height.py`). 64 tests; the suite runs offline with no network.
+(`test_stations.py`), and the plausibility screen (`test_screen.py`), the coverage gate (`test_coverage.py`), the reconciliation (`test_reconcile.py`), and the capacity screen (`test_capacity_screen.py`), and the gage-height reclassification (`test_gage_height.py`). 68 tests; the suite runs offline with no network.
 
 ## Known limitations
 
