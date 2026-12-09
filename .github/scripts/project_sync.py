@@ -155,7 +155,7 @@ def main(argv=None) -> int:
     token = os.environ.get("PROJECT_TOKEN", "").strip()
     repo = os.environ["GITHUB_REPOSITORY"]
     if not token:
-        print("::notice::PROJECT_TOKEN is not set; skipping the Project board sync. "
+        print("::notice::No CUPIDS_TOKEN / PROJECT_TOKEN secret; skipping the Project board sync. "
               "See .github/workflows/README.md (Project board sync).")
         return 0
     owner = os.environ.get("PROJECT_OWNER") or repo.split("/")[0]
