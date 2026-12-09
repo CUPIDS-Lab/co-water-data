@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Reservoir seed: DWR codes out of `basin` (#122)
+
+- **Context:** `pipelines/reservoir-storage/data/lookups/reservoirs.csv` had one `basin` column holding a water-district number on 111 DWR rows, a hand-entered basin name on 7 DWR rows, and a basin name on every RISE row. The seed builder sent the CDSS key as an `apiKey` URL parameter and requested the telemetry catalog without `fields=`.
+- **Decision:** add `division` and `water_district` to the seed for DWR rows, filled from the CDSS telemetrystation record, and blank a numeric `basin`. `basin` now holds only a basin name. The builder gains `--codes-only`, which fills just those columns from one CDSS call, and was run that way. It now sends the key in the `Token` header and names its columns with `fields=`. The published `data/processed/reservoirs.csv` adds the names through `co_pipeline_core.reference`; there a DWR row without codes falls back to `reference.water_district_of_wdid` on a WDID id.
+- **Why:** a column with two meanings can't be filtered or joined safely. On all 118 DWR rows the old number equalled DWR's `waterDistrict`, so nothing was lost. `--codes-only` keeps this change from also moving every row's period of record and RISE coordinates. Those columns update on the next full metadata refresh.
+- **Consequences:** a consumer who read `basin` as a district number on DWR rows must use `water_district`. The 7 hand-entered DWR basin names are kept as they are. The 8 DWR ids that are WDIDs all agree with their `water_district`, and a test checks this.
+
 ## 2026-12-09 — DWR reference names: joined at publish, in each table's own column style (#122)
 
 - **Context:** #122 asks the DWR pipelines to carry division and district names from the shared reference lookups (#94, `co_pipeline_core.reference`) instead of bare codes or vendored code lists. Structures, telemetry, dam safety, water supply indices and irrigated lands already do. Climate stations, streamflow, reservoir storage, water rights, well permits, groundwater and admin calls publish codes only. Some keep their station attributes in a committed seed (`climate-stations/data/lookups/stations.csv`), which changes only by regeneration.
