@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Reservoir: Garnet Mesa is a known-empty station, not a coverage failure (#201)
+
+- **Context:** the coverage gate (#41) fails a live run (exit 4) when any expected reservoir is missing from the CSV. Garnet Mesa (`4103652A`) is in the expected set (its telemetry station reports), but CDSS returns only null `STORAGE` values and 404 for `ELEV`, so every complete refresh failed, including the keyed build of 2026-12-09 (`docs/audits/qa/2026-12-09-reservoir-qa-gates.md`). With #133 it was the only gap left.
+- **Decision (maintainer, comment on #201, 2026-12-09):** mark it known-empty. It stays in `data/lookups/reservoirs.csv` and is still fetched. A list in code, `audit.KNOWN_EMPTY` in `src/reservoir/audit.py`, records each known-empty station with its reason, the date and the decision link; the gate does not count those stations as missing. Every run lists them (`known_empty` in `coverage_gaps.json`, a table in `summary-latest.md`). One that starts returning values is published, logged with a ⚠ and listed under `known_empty_with_data`, without failing the run.
+- **Why:** a gate that always fails stops meaning anything, and a refresh that exits 4 every month hides a real throttle. Narrowing the expected set (for example by the seed's period of record) would drop the station silently; a named list keeps the decision visible and reviewable. A list in code rather than a new seed column: the seeds change only through their builder scripts, and this is a decision, not something the builder can derive from the APIs. Values appearing is good news, so it is flagged rather than failed.
+- **Consequences:** a complete keyed refresh now has no coverage gap and can exit 0. Adding a station to the list needs a maintainer decision; a station that is throttled (403) while on the list is still not counted, but its `found` reason shows `fetch_error`. When DWR starts reporting Garnet Mesa, remove its entry in the same PR that notes it.
+
 ## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
 
 - **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.

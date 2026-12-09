@@ -17,7 +17,8 @@ Stages
               rebuild yields a superset of last month plus the new rows, and
               self-heals upstream revisions/backfills a pure append would miss.
 4. audit      ``audit.audit_processed`` + ``coverage_report`` + ``variables_report``;
-              in live mode, ``coverage_gaps`` (every expected reservoir present)
+              in live mode, ``coverage_gaps`` (every expected reservoir present,
+              except the known-empty stations in ``audit.KNOWN_EMPTY``, #201)
               and ``reconcile`` (our storage on dated anchor days vs. values
               published outside the API, ``data/lookups/reconcile_anchors.csv``)
               are the accuracy gates.
@@ -30,6 +31,8 @@ Exit codes
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
 mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 an
 expected reservoir is missing from the CSV (``audit.coverage_gaps``; live mode).
+A known-empty station (``audit.KNOWN_EMPTY``) does not trigger 4; one that starts
+returning values is logged and flagged in ``summary-latest.md``, without failing.
 """
 from __future__ import annotations
 
@@ -143,6 +146,13 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     rc = EX_OK
     if mode == "live":   # demo seeds one reservoir; the gate only means something live
         gaps = audit.coverage_gaps(sources)
+        summary += audit.coverage_markdown(gaps)
+        for k in gaps["known_empty_with_data"]:
+            log(f"⚠ known-empty station {k['reservoir_id']} ({k['reservoir_name']}) now has "
+                "values — take it off audit.KNOWN_EMPTY (#201).")
+        known = [k["reservoir_id"] for k in gaps["known_empty"] if not k["has_data"]]
+        if known:
+            log(f"      coverage: known-empty, not counted as missing: {known}")
         if gaps["missing"]:
             log(f"✗ coverage: {len(gaps['missing'])} of {gaps['expected']} expected reservoirs "
                 f"missing {gaps['missing_by_reason']} — see data/audit/coverage_gaps.json.")
