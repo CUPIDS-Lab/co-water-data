@@ -21,7 +21,7 @@ Data held without a reason becomes a liability rather than an asset, so each cla
 - **Licensed-database exports:** retained only as long as the license permits and only in the restricted tier; deleted when the entitlement ends. Never redistributed.
 - **Unredacted DWR records with personal columns:** Restricted tier, outside the repository and CI, deleted when the reconciliation that needed them ends and in any case **90 days** after the fetch. Never committed, never uploaded as a CI artifact. A person-free fetch is ordinary raw cache, not this class.
 - **Interim / processed data:** regenerable from raw; not retained as a source of truth — rebuilt by the monthly CI refresh.
-- **Sensitive journalist records (future):** minimal, time-bound retention in the sensitive tier; disposal procedure defined before any such record is ingested.
+- **Sensitive journalist records (future):** minimal, time-bound retention in the sensitive tier; disposal procedure defined before any such record is ingested (drafted in [`disposal-and-breach-response.md`](disposal-and-breach-response.md), pending PI sign-off; #83).
 
 Review this schedule at each level climb and at the start of each semester so it does not drift into indefinite retention by default. The project manager is responsible for carrying out disposal.
 
@@ -70,6 +70,15 @@ What stays: permit and receipt numbers, WDIDs, case numbers, administrative unit
 **5. Keep personal data out of metadata too.** The attribution metadata of the Socrata dataset `hfwh-wsgi` links to a State staff member's personal social-media profile. Don't copy that URL into the source catalog, a data dictionary, a Dataverse `dataset.json`, or anything else we publish. Attribute a State dataset to the agency and the dataset's own data.colorado.gov page, never to a person's link.
 
 **6. Prove it in tests.** Each DWR pipeline has an offline test that fails if its fetch column list or its processed schema contains a column that rule 2 drops, and, where it publishes wells, if any well outside the monitoring-network exception has a coordinate with more than two decimal places.
+
+## Disposal and breach response *(draft, pending PI sign-off)*
+
+The procedures for disposing of Restricted and Sensitive data and for responding to a breach are in [`disposal-and-breach-response.md`](disposal-and-breach-response.md) (#83). In brief:
+
+- **Disposal.** The project manager is custodian and keeps an access log of every Restricted or Sensitive copy with a delete-by date. A trigger (retention limit, purpose done, license end, an upheld removal request, a holder leaving, wind-down) starts a disposal entry within 2 business days; holders delete every copy within 5 business days by the method for its medium; a second named person verifies; the disposal log records it without data content.
+- **Breach response.** Anyone who sees Restricted or Sensitive data or a credential where it shouldn't be reports it to the project manager within 24 hours without copying the data. The project manager acknowledges within 1 business day, contains S1/S2 incidents within 24 hours (credentials rotated first), escalates to University Counsel, CU's IT security office and, for licensed content, CU Libraries within 1 business day, assesses within 5 business days, notifies affected people per the document's notification table, and closes the incident with a review within 20 business days.
+
+**Until the project manager signs that document off and University Counsel reviews its notification duties, it is not in force**, and the ingest it gates stays blocked: no article text or journalist records, and no unredacted DWR records with personal columns.
 
 ## Decision-making
 
