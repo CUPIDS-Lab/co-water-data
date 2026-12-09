@@ -5,6 +5,7 @@ All notable changes to Colorado Environmental Data Hub are recorded here. Format
 ## [Unreleased]
 
 ### Fixed
+- **Reservoir: impossible values screened out before publishing** ([#40](https://github.com/CUPIDS-Lab/co-water-data/issues/40)). New `reservoir.screen`, run inside `clean.run`, removes negative storage or releases and elevations outside 3,000-12,500 ft or far off their own series, and lists each removed row with its rule in `data/audit/screened_out.csv` (counts also in `summary-latest.md`). On the 2026-12-09 pull it removes 225,915 of 2,129,743 rows, including Dillon's 70,235.71 ft. Most are CDSS gage heights reported under `ELEV` (34 DWR stations for their whole record); they are no longer published as `elevation_ft` (follow-up #133). Tests from trimmed real DWR and RISE responses; reservoir tests 35 → 40.
 - **Reservoir: RISE zeros no longer read as missing** ([#39](https://github.com/CUPIDS-Lab/co-water-data/issues/39)). The RISE parser read values with `result or value`, which turned a real `0` (a shut-off release, a drained pool) into NA. It now checks for `None` explicitly. On a full RISE pull (2026-12-09) 4,544 rows move from NA to 0 (4,498 `release_cfs`, 32 `storage_af`, 14 `elevation_ft`). Three tests built from trimmed real RISE responses; reservoir tests 32 → 35.
 
 ### Changed
