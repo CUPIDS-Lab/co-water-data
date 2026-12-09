@@ -295,15 +295,15 @@ main() {
 **Why blocking:** these sources can't be relied on (or seeded into the citation dictionary) until verified.
 BODY
   IFS= read -r -d '' B_NREL <<'BODY' || true
-Compilation surfaced search content claiming NREL was renamed "National Laboratory of the Rockies" with domain `nlr.gov`. Unverified and almost certainly false (`data_integrity_caveat`).
+Compilation surfaced search content saying NREL was renamed "National Laboratory of the Rockies" with domain `nlr.gov`. Check it against an official DOE source (`data_integrity_caveat`). (Outcome, 2026-12-09, #75: the rename is real — DOE, 2025-12-01 — so both hosts are valid.)
 
 ### Definition of done
-- [ ] `nrel.gov` confirmed canonical against an official DOE/NREL source
-- [ ] Confirm `nlr.gov` appears nowhere in the catalog or any derived dictionary
-- [ ] `data_integrity_caveat` retained / updated with the verification result
+- [ ] NREL's current name and domain confirmed against an official DOE/NREL source
+- [ ] The catalog and any derived dictionary map every valid NREL/NLR host to the same source
+- [ ] `data_integrity_caveat` updated with the verification result
 - [ ] Note recorded in `decision-log.md`
 
-**Why blocking:** a poisoned domain must never enter the Stage-A URL-match dictionary.
+**Why blocking:** a wrong host list mislabels or misses citations in the Stage-A URL-match dictionary.
 BODY
   IFS= read -r -d '' B_MATCH <<'BODY' || true
 The Stage-A URL matcher and the prose keyword detector need two fields the catalog lacks: `match_hosts` and `match_keywords` (see `context/architecture.md` §6, nb-04).
@@ -312,7 +312,7 @@ The Stage-A URL matcher and the prose keyword detector need two fields the catal
 - [ ] Each source has `match_hosts`: canonical hostnames from `links.*` (scheme/`www` stripped, lowercased, deduped)
 - [ ] Host+subpath rules where agencies share a host (e.g. `epa.gov`, `usgs.gov`)
 - [ ] Each source has `match_keywords`: agency/dataset aliases (e.g. "SNOTEL", "EnviroScreen", "COGIS")
-- [ ] Account for renames (COGCC→ECMC; GeoMAC→NIFC) and `*.hub.arcgis.com` hosts; `nlr.gov` excluded
+- [ ] Account for renames (COGCC→ECMC; GeoMAC→NIFC; NREL→NLR, keeping both `nrel.gov` and `nlr.gov`) and `*.hub.arcgis.com` hosts
 - [ ] Matcher unit-tested against known-good / known-bad URLs
 
 **Why blocking:** Stage-A citation detection can't run without these fields.
@@ -332,7 +332,7 @@ BODY
 
   seed_issue "verify-needs-followup-sources" "Verify the 9 \`needs_followup\` sources in the catalog" \
     "type:data,blocking,good-first-issue" "$B_VERIFY" "$MILESTONE_TITLE" "High" "M" "L1"
-  seed_issue "quarantine-nrel-nlr-claim" "Confirm NREL canonical domain; quarantine the spurious \`nlr.gov\` claim" \
+  seed_issue "quarantine-nrel-nlr-claim" "Confirm NREL's canonical domain (resolved: NREL → NLR, \`nlr.gov\`, #75)" \
     "type:data,blocking,good-first-issue" "$B_NREL" "$MILESTONE_TITLE" "High" "S" "L1"
   seed_issue "add-match-hosts-keywords" "Add \`match_hosts\` / \`match_keywords\` to the source catalog" \
     "type:data,blocking" "$B_MATCH" "$MILESTONE_TITLE" "High" "M" "L2"

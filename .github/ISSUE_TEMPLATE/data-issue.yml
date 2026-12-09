@@ -20,8 +20,8 @@ body:
       label: Expected vs. observed
       description: State what you expected the value or distribution to be and what you actually observed, with enough detail (rows, counts, a small example) that someone can reproduce the discrepancy.
       placeholder: |
-        Expected: the NREL canonical host is nrel.gov.
-        Observed: a search result asserts a rename to nlr.gov.
+        Expected: the WIND Toolkit landing page is https://www.nrel.gov/grid/wind-toolkit.
+        Observed: the URL fails; the lab's pages now live under nlr.gov.
     validations:
       required: true
   - type: textarea
@@ -30,7 +30,7 @@ body:
       label: Source-of-truth check
       description: Reconcile the suspect value against the publisher's own published documentation. Cite the authoritative figure and link it, so we can tell whether the data is wrong or our handling of it is.
       placeholder: |
-        Official DOE/NREL page confirms nrel.gov; no nlr.gov rebrand exists.
+        DOE's announcement (energy.gov) confirms NREL was renamed the National Laboratory of the Rockies (nlr.gov) on 2025-12-01.
         Link: <url to the authoritative source>.
     validations:
       required: true

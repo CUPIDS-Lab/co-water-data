@@ -32,7 +32,7 @@ The catalog and liberated datasets contain **no personal data**. The **future co
 
 ## Known limitations & caveats
 
-The catalog is curated, not exhaustive, and is a point-in-time snapshot of a moving target (sources erode). Specific issues, mirrored in `DATA-DICTIONARY.md` and `data-quality-checklist.md`: the spurious "NREL → `nlr.gov`" claim is quarantined (`nrel.gov` is canonical); some sources remain `needs_followup`; reservoir data carries vertical-datum and capacity-baseline caveats and real historical gaps; library-database records will arrive with hyperlinks stripped (`links_unavailable=true`); syndicated stories must be deduped before counting.
+The catalog is curated, not exhaustive, and is a point-in-time snapshot of a moving target (sources erode). Specific issues, mirrored in `DATA-DICTIONARY.md` and `data-quality-checklist.md`: NREL was renamed the National Laboratory of the Rockies on 2025-12-01, so both `nrel.gov` and `nlr.gov` are valid hosts for the same lab (#75; an earlier vintage wrongly called the rename spurious); some sources remain `needs_followup`; reservoir data carries vertical-datum and capacity-baseline caveats and real historical gaps; library-database records will arrive with hyperlinks stripped (`links_unavailable=true`); syndicated stories must be deduped before counting.
 
 ## Maintenance & governance
 

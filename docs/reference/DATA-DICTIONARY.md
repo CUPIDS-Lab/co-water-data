@@ -27,7 +27,7 @@ Documentation is half the work: a dataset without this file is a private spreads
 | `tiers` | array | Controlled vocabulary of the 3 provenance tiers (see below). |
 | `metadata_fields` | array[string] | The 16 field names every source record carries (self-documenting). |
 | `flag_legend` | object | Definitions of `enclosure_flag`, `erosion_flag`, `verification_status`. |
-| `data_integrity_caveat` | string | Warning about the spurious NREL "nlr.gov" rebrand — do not trust. |
+| `data_integrity_caveat` | string | Free-text data-integrity note. In the 2026-06-17 vintage it wrongly calls NREL's rename to the National Laboratory of the Rockies (`nlr.gov`) spurious; see *Known issues* (#75). |
 | `sources` | array[object] | The 56 source records; schema below. |
 
 ### Variables (one `sources[]` record — the analytic grain)
@@ -77,7 +77,7 @@ None published centrally yet. When the L2 pipeline builds the citation dictionar
 
 ### Known issues & caveats
 
-- **NREL "nlr.gov" is spurious.** Search content during compilation claimed NREL was renamed "National Laboratory of the Rockies" with domain `nlr.gov`. This is unverified and almost certainly false. Keep `nrel.gov` canonical; do not add `nlr.gov` anywhere without official confirmation (`data_integrity_caveat` field; `context/source-inventory.md`).
+- **NREL is now the National Laboratory of the Rockies (`nlr.gov`).** DOE renamed NREL on 2025-12-01 ([announcement](https://www.energy.gov/eere/articles/energy-department-renames-nrel-national-lab-rockies)). The 2026-06-17 vintage's `data_integrity_caveat` and the `wind-fed-nrel-wtk` notes call that rename "spurious"; they are wrong and are corrected in the next catalog vintage, not in place (#75). Treat `nrel.gov` and `nlr.gov` as two valid hosts for the same lab.
 - **9 of 56 sources are `needs_followup`** — URLs/licenses/hubs not yet confirmed (e.g. Reclamation RISE URL, Larimer County download hub, CoAgMet license). Filter on `verification_status == "verified"` for anything load-bearing; resolving these is a **blocking** roadmap item before relying on them.
 - **Unstated licenses.** Several sources have `license` = "verify"/unstated. Treat any source without a named open license as "restricted — verify" until confirmed.
 - **Flags are point-in-time.** `enclosure_flag` and `erosion_flag` reflect the federal/state data landscape as of **June 2026** (active 2025–2026 removals: EPA EJScreen removed Feb 2025; GHGRP proposed for near-elimination; USGS NWISWeb decommission by 2026–2027). Re-assess on each vintage; snapshot at-risk sources to the Wayback / End-of-Term archive when a removal banner or 404 appears.
