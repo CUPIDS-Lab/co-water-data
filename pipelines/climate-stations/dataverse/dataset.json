@@ -18,7 +18,7 @@
             "typeName": "alternativeURL",
             "typeClass": "primitive",
             "multiple": false,
-            "value": "https://github.com/CUPIDS-Lab/co-environmental-data"
+            "value": "https://github.com/CUPIDS-Lab/co-water-data"
           },
           {
             "typeName": "author",
