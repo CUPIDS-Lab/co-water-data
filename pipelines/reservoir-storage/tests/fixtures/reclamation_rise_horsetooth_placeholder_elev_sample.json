@@ -1,0 +1,165 @@
+{
+ "_comment": "Trimmed real RISE response: Horsetooth Reservoir elevation (itemId 87), 1987-03-01..08, retrieved 2026-12-09 from data.usbr.gov/rise/api/result. Elevation reads exactly 5,000.00 ft (a placeholder) on 1987-03-03..05, against a pool near 5,4xx ft.",
+ "data": [
+  {
+   "id": "/rise/api/result/40800648",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800648,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-01T06:00:00+00:00",
+    "result": 5415.48,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800649",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800649,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-02T06:00:00+00:00",
+    "result": 5415.48,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800650",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800650,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-03T06:00:00+00:00",
+    "result": 5000,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800651",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800651,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-04T06:00:00+00:00",
+    "result": 5000,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800652",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800652,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-05T06:00:00+00:00",
+    "result": 5000,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800653",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800653,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-06T06:00:00+00:00",
+    "result": 5415.62,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800654",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800654,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-07T06:00:00+00:00",
+    "result": 5415.76,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  },
+  {
+   "id": "/rise/api/result/40800655",
+   "type": "Result",
+   "attributes": {
+    "_id": 40800655,
+    "itemId": 87,
+    "locationId": 369,
+    "sourceCode": "GPHYDROMET",
+    "dateTime": "1987-03-08T06:00:00+00:00",
+    "result": 5415.84,
+    "status": null,
+    "modelRunMemberId": null,
+    "parameterId": 2,
+    "modelRunId": null,
+    "resultAttributes": null,
+    "lastUpdate": null,
+    "createDate": "2024-03-27T22:09:15+00:00",
+    "updateDate": null
+   }
+  }
+ ]
+}
