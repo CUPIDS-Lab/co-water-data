@@ -98,3 +98,11 @@ Ranked by leverage. Each is opt-in by level/flag; lean-by-default still governs.
 5. **Phase 7** (legibility carry-over).
 
 Per change: scaffold into a temp dir / dry-run, grep for unfilled `{{` tokens, confirm links resolve, and keep `INDEX.md` build-status honest. Keep the diff small and the defaults lean — the goal is to make the skill anticipate what the **second through fourth** pipelines had to improvise, not to make it heavier.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- This plan targets the `data-project` skill's own repository, not this one, so no issue tracks it here.

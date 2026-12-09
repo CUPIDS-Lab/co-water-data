@@ -4,8 +4,8 @@ This sidebar is a flat, text-labeled list of the wiki's main pages, kept simple 
 
 - [Home](Home)
 - [How we track work](Home#how-we-track-work)
-- [Roadmap](https://github.com/CUPIDS-Lab/co-water-data/blob/main/docs/planning/ROADMAP.md)
-- [Next steps](https://github.com/CUPIDS-Lab/co-water-data/blob/main/docs/planning/NEXT-STEPS.md)
+- [Issues (plans and next steps)](https://github.com/CUPIDS-Lab/co-water-data/issues)
+- [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1)
 - [Data dictionary](https://github.com/CUPIDS-Lab/co-water-data/blob/main/docs/reference/DATA-DICTIONARY.md)
 - [Project management](https://github.com/CUPIDS-Lab/co-water-data/blob/main/docs/planning/PROJECT-MANAGEMENT.md)
 - [Governance](https://github.com/CUPIDS-Lab/co-water-data/blob/main/docs/governance/GOVERNANCE.md)

@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS article_authors (
     PRIMARY KEY (article_id, journalist_id)
 );
 
--- The 56-source catalog, loaded read-only from docs/planning/colorado_environmental_data_sources.json. [access tier: public]
+-- The 56-source catalog, loaded read-only from the newest dated vintage of docs/planning/colorado_environmental_data_sources.<date>.json. [access tier: public]
 CREATE TABLE IF NOT EXISTS data_sources (
     source_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS citations (
     evidence_quote TEXT,
     detection_method TEXT NOT NULL CHECK (detection_method IN ('url_match', 'llm', 'human')),
     confidence REAL CHECK (confidence BETWEEN 0 AND 1),
-    verification_status TEXT NOT NULL CHECK (verification_status IN ('auto', 'human_confirmed', 'adjudicated')),
+    verification_status TEXT NOT NULL CHECK (verification_status IN ('auto', 'auto_promoted', 'human_confirmed', 'adjudicated')),
     coder_id TEXT,
     cited_url TEXT,
     cited_url_archive TEXT,

@@ -72,7 +72,7 @@ The parser is fixture-tested against **real** (trimmed) API responses (`tests/te
 - **`FrostDate` unconfirmed.** A valid measType but returned no rows in the sampled stations; its unit/semantics are not verified. The parser passes it through with NO sentinel cleaning; `concept` caveats flag it. Verify before use.
 - **Flags only partly carried.** CDSS drops some GHCN-Daily flags (observation time on most ASOS rows; all flags on SNOTEL rows), so an empty `qa_flag` is not a clean bill. The row provider (`dataSource`) is not kept in the tidy CSV.
 - **SNOTEL temperatures differ from current GHCN-Daily** by whole degrees on about half of days (2026-12-09 cross-check); cause not established.
-- **Datasette / Dataverse publication** is roadmap (declared in `pyproject.toml [publish]`), not yet wired.
+- **Publication.** The Dataverse deposit kit is in `dataverse/` (#53; first publish #79). Datasette is declared in `pyproject.toml [publish]` but not wired (#89).
 
 ## How to add a measure / scale the seed
 

@@ -122,6 +122,6 @@ uv run python scripts/ghcn_crosscheck.py --start 2016-01-01   # → data/audit/r
 
 The first run (2026-12-09, 22 stations; [`audits/qa/2026-12-09-climate-ghcn-crosscheck.md`](../../audits/qa/2026-12-09-climate-ghcn-crosscheck.md)) found precipitation copied intact (100% of 36,142 NOAA/CoCoRaHS days; 99.97% for SNOTEL), SNOTEL SWE shifted one day (99–100% agreement only after the shift), SNOTEL maximum temperature off from current GHCN-Daily by whole degrees on about half of days, and GHCN-Daily flags only partly carried. It checks the copy, not the instrument: where both agree, they are one report. CoAgMet, NCWCD and snow courses are not in GHCN-Daily.
 
-## Roadmap (not in this build)
+## Not in this build (tracked in issues)
 
-- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet.
+- **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet ([#89](https://github.com/CUPIDS-Lab/co-water-data/issues/89)).

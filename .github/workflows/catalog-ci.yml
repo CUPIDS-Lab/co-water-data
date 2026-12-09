@@ -1,0 +1,28 @@
+# Validate the curated source catalog and test the Stage-A URL matcher (#4).
+# Runs on any change to a catalog vintage or to tools/catalog/. Standard library
+# only: no network, no secrets, no dependencies to install.
+name: catalog-ci
+
+on:
+  pull_request:
+    paths: ["docs/planning/colorado_environmental_data_sources*.json", "tools/catalog/**", ".github/workflows/catalog-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["docs/planning/colorado_environmental_data_sources*.json", "tools/catalog/**", ".github/workflows/catalog-ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate the newest catalog vintage
+        run: python3 tools/catalog/validate_catalog.py
+      - name: Test the matcher and validator
+        run: python3 -m unittest discover -s tools/catalog -v
