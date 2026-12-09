@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Retire the board's Priority / Size / Level fields (#90)
+
+- **Context:** the 2026-06-23 entry below moved priority, size and level from labels to Project fields, with `ROADMAP.md` as their source of truth. #90 retired `ROADMAP.md`, and the board-sync workflow sets only Status, so the three fields had no source and were set by hand or not at all.
+- **Decision (maintainer):** retire the three fields. Urgency is the `blocking` label plus the milestone; scope is the issue's checklist. The Task and Data-issue forms drop their Priority / Size / Level dropdowns.
+- **Why:** a field nobody keeps current misleads more than it helps, and the milestone and `blocking` label already carry what the board needs to sort by.
+- **Consequences:** a maintainer deletes the three fields from the Project board in the web UI (the sync never touched them). Supersedes the 2026-06-23 "Cut label clutter" entry's field half; its label half stands.
+
 ## 2026-12-09 — DWR reference names: joined at publish, in each table's own column style (#122)
 
 - **Context:** #122 asks the DWR pipelines to carry division and district names from the shared reference lookups (#94, `co_pipeline_core.reference`) instead of bare codes or vendored code lists. Structures, telemetry, dam safety, water supply indices and irrigated lands already do. Climate stations, streamflow, reservoir storage, water rights, well permits, groundwater and admin calls publish codes only. Some keep their station attributes in a committed seed (`climate-stations/data/lookups/stations.csv`), which changes only by regeneration.

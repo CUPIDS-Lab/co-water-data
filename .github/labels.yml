@@ -5,10 +5,9 @@
 #   gh label create "type:docs" --color 1d76db --description "..." --force
 # (seed-github.sh, which used to read this file, was retired on 2026-12-09, #90.)
 
-# NOTE: priority, size, and level are NOT labels — they are GitHub Project
-# single-select FIELDS (Priority / Size / Level), set on the board. They were
-# retired as labels on 2026-06-23 to cut the per-issue chip clutter; see
-# docs/planning/PROJECT-MANAGEMENT.md. Do not re-add them here.
+# NOTE: priority, size, and level are NOT labels. They were retired as labels on
+# 2026-06-23 and as Project fields on 2026-12-09 (#90); urgency is the `blocking`
+# label plus the milestone. See docs/planning/PROJECT-MANAGEMENT.md. Do not re-add them.
 
 - name: type:data
   color: 0e8a16
