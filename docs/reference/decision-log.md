@@ -2,6 +2,15 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Groundwater: `usgsSiteId` is published as-is, including on rounded wells (#186)
+
+- **Context:** a 15-digit USGS site number encodes the site's latitude and longitude to the second. On the 20,115 rounded wells that carry one, it places the well a median of 46 m from DWR's coordinate (96.6% within 250 m), so it undoes the 0.01° rounding of GOVERNANCE.md rule 3. #186 asked whether the authoritative-ID rule (#103, #169) covers an ID that encodes a location.
+- **Decision (maintainer, 2026-12-09):** publish `usgsSiteId` as-is on every well, rounded ones included.
+- **Why:** it is an authoritative public ID with no name attached. USGS publishes the same number and the site's coordinates, and keeping it keeps the join to USGS's record (`usgs-crosswalk.csv`) easy.
+- **Consequences:**
+  - The groundwater data dictionary says that for a well with this ID, the 0.01° rounding does not hide the location.
+  - The audit still counts the rounded wells that carry a 15-digit ID, for the record; it does not block a deposit.
+
 ## 2026-12-09 — Streamflow: the monthly refresh pulls a recent window and merges it onto the history (#128)
 
 - **Context:** the keyed full-record refresh stopped at 207 of 786 DWR series on 2026-12-09, when DWR's daily limit was spent. The full DWR half is about 10.7 million rows. The maintainer chose among three options in #128: ask DWR for a higher limit, pull a recent window merged onto the deposit, or drop DWR's copies of active USGS gages.
