@@ -28,13 +28,13 @@ Work through the rights and risks of the people this data is about, at each stag
 
 ## Sharing
 
-- [ ] **Security & least-privilege access:** licensed content + raw HTML encrypted/restricted in R2, access scoped to the narrowest role, access and changes audited (`GOVERNANCE.md`), and a breach-response path defined.
+- [ ] **Security & least-privilege access:** licensed content + raw HTML encrypted/restricted in R2, access scoped to the narrowest role, access and changes audited (`GOVERNANCE.md`), and a breach-response path defined (`disposal-and-breach-response.md` §B; draft pending PI sign-off, #83).
 - [ ] Applied the access tier from `GOVERNANCE.md` — public (catalog, datasets, metadata+excerpts+links), restricted (licensed content, full text), sensitive (future journalist records).
 - [ ] Desensitized/aggregated before release, and named the out-of-scope uses and foreseeable misuses explicitly (`data-card.md`).
 - [ ] Routed anything touching the restricted/sensitive tiers through the escalation rules in `GOVERNANCE.md` before publishing; confirmed automated labels clear the validated precision floor before being promoted as authoritative.
 
 ## Closure
 
-- [ ] **Retention & disposal:** retention schedule set per data class and tied to purpose; licensed exports deleted when the entitlement ends; sensitive records securely disposed of by the named custodian (`GOVERNANCE.md`, `data-management-plan.md`).
+- [ ] **Retention & disposal:** retention schedule set per data class and tied to purpose; licensed exports deleted when the entitlement ends; sensitive records securely disposed of by the named custodian and verified by a second person (`GOVERNANCE.md`, `disposal-and-breach-response.md` §A, `data-management-plan.md`).
 - [ ] Communicated wind-down to partners (CEJ, CU Libraries) as the relationship requires; honored the journalist correction/right-to-respond pathway throughout, not only at closure.
 - [ ] Stated what survives the pilot — CUPIDS Lab as custodian, the Dataverse deposits and git history as the portable core — so the project ends deliberately rather than eroding (`CHARTER.md`).
