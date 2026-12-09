@@ -29,7 +29,11 @@ Stages
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
-mismatch · 3 retrieval produced no raw files (empty/failed live pull).
+mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 partial:
+a live run finished but some stations failed to fetch after retries (#232). The
+outputs are written, the stations are listed in ``summary-latest.md``, and the
+monthly refresh fails visibly instead of depositing a short draft. A re-run with
+``--no-fresh`` fetches only the missing stations.
 """
 from __future__ import annotations
 
@@ -44,7 +48,7 @@ import pandas as pd
 from snowpack import audit, clean, config, fetch, medians, snapshots, survey_dates
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_PARTIAL = 0, 1, 2, 3, 4
 
 DEMO_SITE = "680:CO:SNTL"  # Park Cone SNOTEL — the demo station (must exist in sites.csv)
 # Last day of the SNOTEL fixture: the demo's as-of date. The median fixture is the
@@ -127,6 +131,29 @@ def snapshot(*, run_id: str, log=print) -> list:
     return paths
 
 
+def station_fetch_errors() -> list[dict]:
+    """The station fetches that still failed after retries in the last live
+    retrieval (``data/audit/fetch_errors.json``; the median request's own error,
+    #223, is not a station and is left out)."""
+    path = config.AUDIT / "fetch_errors.json"
+    if not path.exists():
+        return []
+    return [e for e in json.loads(path.read_text()) if e.get("source") != medians.SOURCE]
+
+
+def missing_stations_markdown(errors: list[dict]) -> str:
+    """The summary section listing stations a live run could not fetch (#232)."""
+    lines = ["", "", "## Stations not fetched", "",
+             f"{len(errors)} station(s) failed after retries, so this run is **partial** "
+             "(exit 4). Re-run with `--no-fresh` to fetch only these.", "",
+             "| source | station | name | error |", "|---|---|---|---|"]
+    for e in errors:
+        err = str(e.get("error", "")).replace("|", "/")[:120]
+        lines.append(f"| {e.get('source', '')} | {e.get('site_id') or e.get('url', '')} "
+                     f"| {e.get('site_name') or ''} | {err} |")
+    return "\n".join(lines) + "\n"
+
+
 def _log_fetch_error(url: str, err: Exception) -> None:
     """Append a failed median fetch to ``data/audit/fetch_errors.json``."""
     path = config.AUDIT / "fetch_errors.json"
@@ -176,6 +203,10 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     log(f"[1/5] retrieve · mode={mode} fresh={fresh} sources={sources or 'all'} "
         f"sites={'all' if not sites else len(sites)}")
     n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites)
+    missing = station_fetch_errors() if mode == "live" else []
+    if missing:
+        log(f"✗ {len(missing)} station(s) failed to fetch after retries: "
+            + ", ".join(str(e.get("site_id") or e.get("url")) for e in missing))
     log(f"      {n_raw} raw file(s) under {config.ORIGINAL}")
     if n_raw == 0:
         log("✗ retrieval produced no raw files — empty/failed pull; aborting before clean.")
@@ -200,6 +231,8 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     log("[4/5] audit · processed + coverage + variables + basin%normal + cross-source"
         + (" + reconcile-basin" if reconcile_expected else ""))
     summary = audit.audit_processed() + repairs
+    if missing:
+        summary += missing_stations_markdown(missing)
     audit.coverage_report()
     audit.variables_report()
     if mode == "live":
@@ -226,7 +259,11 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         worst = xs.sort_values("agree_rate").iloc[0]
         log(f"      cross-source: {len(xs)} co-located pair(s); "
             f"worst agreement {worst['agree_rate']:.0%} ({worst['name']})")
-    if take_snapshot:
+    if take_snapshot and missing:
+        # Snapshots are append-only and the first full run of a day is that day's
+        # record, so a run missing stations must not freeze its basin figures (#232).
+        log(f"✗ snapshot: skipped — {len(missing)} station(s) not fetched; re-run with --no-fresh")
+    elif take_snapshot:
         snapshot(run_id=run_id, log=log)
     else:
         log("      snapshot: not taken (demo or partial run; see --snapshot)")
@@ -242,6 +279,11 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
             rc = EX_RECONCILE
         else:
             log(f"      reconcile: all {len(res)} basins within tolerance ✓")
+
+    if missing and rc == EX_OK:
+        log(f"✗ partial: {len(missing)} station(s) missing; exit {EX_PARTIAL}. "
+            "Re-run with --no-fresh to fetch only them.")
+        rc = EX_PARTIAL
 
     if do_publish:
         log("[5/5] publish · finalize deliverable + summary-latest.md")
