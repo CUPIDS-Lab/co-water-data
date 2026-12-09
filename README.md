@@ -1,8 +1,8 @@
-# Colorado Environmental Data Hub
+# Colorado Water Data Hub
 
 Colorado's water data is scattered across state and federal websites, and some of it is disappearing. This project collects it into clean, documented tables and keeps them up to date every month. Every number keeps a record of exactly where it came from, so anyone can check it against the original.
 
-It also keeps a **catalog of 57 Colorado environmental data sources**, each rated for how likely it is to disappear or end up behind a login or paywall. So far, 55 of the 57 are at some risk, 3 are already gone or slated to go (EPA's EJScreen, EPA greenhouse-gas reporting, USGS's old water-data service), and 21 are partly or fully behind logins, paywalls or records requests.
+It also keeps a **catalog of 16 Colorado environmental data sources**, each rated for how likely it is to disappear or end up behind a login or paywall. So far, 14 of the 16 are at some risk, 1 is slated to go (USGS's old water-data service), and 6 are partly or fully behind logins, paywalls or records requests.
 
 A CUPIDS Lab (CU Public Interest Data Science Lab) project. New to the acronyms? Every one used here (DWR, CDSS, SWE, …) is spelled out in the [glossary](docs/reference/GLOSSARY.md).
 
@@ -54,7 +54,7 @@ A scheduled job reruns the pipelines every month. Code that every pipeline needs
 
   The tables land in `data/processed/`. Some Division of Water Resources pipelines need a free [CDSS API key](https://dwr.state.co.us/Rest/GET/Help) for full history; each pipeline's README says so.
 - **Download with a DOI.** Versioned, citable deposits on Harvard Dataverse are being prepared. The first is targeted for January 2027 ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36), [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79)).
-- **The source catalog** is one JSON file: [`docs/planning/colorado_environmental_data_sources.2026-12-09.3.json`](docs/planning/colorado_environmental_data_sources.2026-12-09.3.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
+- **The source catalog** is one JSON file: [`docs/planning/colorado_environmental_data_sources.2026-12-09.4.json`](docs/planning/colorado_environmental_data_sources.2026-12-09.4.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
 
 Data from the State of Colorado comes with the State's terms of use; each pipeline's README repeats the State's disclaimer.
 
@@ -121,14 +121,14 @@ Repository documentation lives in a **[`docs/`](docs/) tree** — the root keeps
 | --- | --- |
 | **[`docs/planning/`](docs/planning/)** | [PROJECT-MANAGEMENT](docs/planning/PROJECT-MANAGEMENT.md) — how we track work: plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), not in Markdown · the source catalog JSON |
 | **[`docs/reference/`](docs/reference/)** | [DATA-DICTIONARY](docs/reference/DATA-DICTIONARY.md) — catalog schema, grain, provenance, known issues · [GLOSSARY](docs/reference/GLOSSARY.md) — acronyms & terms · [decision-log](docs/reference/decision-log.md) — why key choices were made |
-| **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what · [collaboration-protocol](docs/governance/collaboration-protocol.md) |
+| **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what |
 | **[`docs/responsible-data/`](docs/responsible-data/)** — L4 | [INSTALLED-BASE](docs/responsible-data/INSTALLED-BASE.md) — values spine as repo requirements · [data-management-plan](docs/responsible-data/data-management-plan.md) · [data-card](docs/responsible-data/data-card.md) — dataset transparency summary · checklists: [responsible-data](docs/responsible-data/responsible-data-checklist.md) · [data-bulletproofing](docs/responsible-data/data-bulletproofing-checklist.md) · [data-quality](docs/responsible-data/data-quality-checklist.md) · [accessibility](docs/responsible-data/accessibility-checklist.md) |
 
 Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when) · [`context/`](context/) (the source-inventory audit) · [`audits/`](audits/README.md) (dated QA records, for example [`audits/qa/2026-12-09-reservoir-reconciliation.md`](audits/qa/2026-12-09-reservoir-reconciliation.md)).
 
 ## Citation
 
-If you use this project, please cite it. Brian Keegan et al., *Colorado Environmental Data Hub*, CUPIDS Lab, 2026.
+If you use this project, please cite it. Brian Keegan et al., *Colorado Water Data Hub*, CUPIDS Lab, 2026.
 
 ## License
 

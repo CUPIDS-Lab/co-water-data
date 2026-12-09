@@ -10,7 +10,7 @@ curtailed — from the DWR REST API into tidy, documented CSVs. Two products:
   overwrites the active list in place, so a dated, append-only snapshot taken each
   day is the only record of what was in effect on a given day.
 
-Implements issue #96 of the Colorado Environmental Data Hub. A thin domain package
+Implements issue #96 of the Colorado Water Data Hub. A thin domain package
 over the shared ``co_pipeline_core`` library.
 """
 __version__ = "0.1.0"

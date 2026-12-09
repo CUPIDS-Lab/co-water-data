@@ -1,25 +1,8 @@
 """#128: a partial live retrieval must not look green. The circuit breaker's skip
 list and failed series make the run exit 4 and are reported in summary-latest.md."""
 import json
-from pathlib import Path
-
-import pytest
 
 from streamflow import config, fetch, pipeline
-
-
-@pytest.fixture
-def sandbox(tmp_path, monkeypatch):
-    data = tmp_path / "data"
-    for name, sub in (("ORIGINAL", "original"), ("PROCESSED", "processed"), ("AUDIT", "audit")):
-        (data / sub).mkdir(parents=True)
-        monkeypatch.setattr(config, name, data / sub)
-    monkeypatch.setattr(config, "CANONICAL_CSV", data / "processed" / "streamflow.csv")
-    monkeypatch.setattr(config, "PROVENANCE_CSV", data / "processed" / "provenance.csv")
-    monkeypatch.setattr(config, "MANIFEST", data / "original" / "manifest.json")
-    monkeypatch.setattr(config, "PROJECT_DIR", tmp_path)            # docs/variables.csv
-    (tmp_path / "tests").symlink_to(Path(__file__).parent)          # the demo fixture
-    return data
 
 
 def _fake_fetch(errors):

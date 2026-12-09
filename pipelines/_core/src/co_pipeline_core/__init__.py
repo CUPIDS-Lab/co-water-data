@@ -1,4 +1,4 @@
-"""Shared core for the Colorado Environmental Data Hub liberation pipelines.
+"""Shared core for the Colorado Water Data Hub liberation pipelines.
 
 Domain-agnostic plumbing factored out of the per-pipeline packages
 (`reservoir`, `streamflow`, `snowpack`, `climate_stations`) so it lives once

@@ -1,6 +1,70 @@
-# Decision log — Colorado Environmental Data Hub
+# Decision log — Colorado Water Data Hub
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
+
+## 2026-12-09 — Groundwater: `usgsSiteId` is published as-is, including on rounded wells (#186)
+
+- **Context:** a 15-digit USGS site number encodes the site's latitude and longitude to the second. On the 20,115 rounded wells that carry one, it places the well a median of 46 m from DWR's coordinate (96.6% within 250 m), so it undoes the 0.01° rounding of GOVERNANCE.md rule 3. #186 asked whether the authoritative-ID rule (#103, #169) covers an ID that encodes a location.
+- **Decision (maintainer, 2026-12-09):** publish `usgsSiteId` as-is on every well, rounded ones included.
+- **Why:** it is an authoritative public ID with no name attached. USGS publishes the same number and the site's coordinates, and keeping it keeps the join to USGS's record (`usgs-crosswalk.csv`) easy.
+- **Consequences:**
+  - The groundwater data dictionary says that for a well with this ID, the 0.01° rounding does not hide the location.
+  - The audit still counts the rounded wells that carry a 15-digit ID, for the record; it does not block a deposit.
+
+## 2026-12-09 — Streamflow: the monthly refresh pulls a recent window and merges it onto the history (#128)
+
+- **Context:** the keyed full-record refresh stopped at 207 of 786 DWR series on 2026-12-09, when DWR's daily limit was spent. The full DWR half is about 10.7 million rows. The maintainer chose among three options in #128: ask DWR for a higher limit, pull a recent window merged onto the deposit, or drop DWR's copies of active USGS gages.
+- **Decision (maintainer, 2026-12-09):** a recent window, merged onto the deposited history.
+  - The full DWR history is pulled once, in five batches by DWR water division over about five keyed days. Each batch is resumable with `--no-fresh`; the sequence is in the streamflow README.
+  - Each month, both sources are pulled from October 1 of the previous water year (`--recent`) and merged onto the history (`--base`). The workflow reads the history from the `STREAMFLOW_BASE_URL` repository variable.
+  - Dedupe: on `(source, site_id, datetime, variable)` the window's row wins, because it is the most recently retrieved value. History rows outside the window are kept.
+  - There is no request to DWR for a higher limit, and DWR's copies of USGS gages stay in.
+- **Why:**
+  - A window is about 800 DWR calls and at most about 550,000 DWR rows, under even the anonymous limit, so a normal month no longer fails with exit 4.
+  - Starting the window with the previous water year picks up the agencies' approval of last year's provisional values, and a deposit up to a year old still meets the window.
+  - The merge streams the history in chunks, so it adds little memory beyond the audits.
+  - This is the pattern groundwater uses with `--levels-base` (#155).
+- **Consequences:**
+  - A value an agency deleted upstream stays in the merged file until the next full-history pull, so re-run the backfill about once a year.
+  - A history that ends before the window makes the run exit 5 rather than publish a gap. Without `STREAMFLOW_BASE_URL` the run publishes the window only, and its summary says so.
+  - The backfill has not run yet: the shared key's quota may be spent today.
+
+## 2026-12-09 — Rename the project the Colorado Water Data Hub
+
+- **Context:** the project was named the Colorado Environmental Data Hub (2026-06-17 entry below) when it planned to cover six environmental themes and a news-citation corpus. On 2026-12-09 the maintainer narrowed the scope to water supply, weather and water governance and dropped the corpus.
+- **Decision (maintainer):** call it the **Colorado Water Data Hub** everywhere it names itself (README, governance and responsible-data docs, `.skills/`, package descriptions and Dataverse deposit text), matching the Project board's name.
+- **Why:** the name should say what the repo holds.
+- **Consequences:** dated records keep the old name: `audits/`, earlier changelog and decision-log entries, the catalog vintages and the 2026 source-inventory audit. The citation in the README and data card changes to the new name.
+
+## 2026-12-09 — Catalog vintage 2026-12-09.4: water and weather sources only
+
+- **Context:** on 2026-12-09 the maintainer narrowed the repository to Colorado water supply, weather and water governance, and dropped the news-citation study (#198). Vintage 2026-12-09.3 still catalogs fire, wind, minerals, pollution and land-use sources (57 records, six themes).
+- **Decision:**
+  - A new vintage, `colorado_environmental_data_sources.2026-12-09.4.json`, keeps only sources whose data are water or weather: 16 of 57. Earlier vintages are unchanged.
+  - Schema 1.3 adds a `weather` theme. Each kept record carries only `water` and/or `weather`:
+    - weather: NOAA NCEI, CoAgMet, the CDSS climate-station record, the met towers;
+    - water and weather: SNOTEL and CDSS/DWR.
+  - The validator also checks that a record's themes are in its vintage's `themes` list. Ids keep their old prefixes, because ids are never renamed.
+- **Borderline calls:**
+  - Kept:
+    - `landuse-fed-tnm`, which carries the National Hydrography Dataset;
+    - `water-fed-epa-wqp`, which is water quality data;
+    - `water-state-data-colorado`, which hosts DWR and CWCB water datasets the pipelines read;
+    - `wind-local-met-towers`, which is meteorological observations.
+  - Dropped:
+    - `fire-fed-usgs-debris-flow` (post-fire hazard assessments);
+    - `landuse-fed-census-tiger-fema-nfhl` (boundaries and flood-insurance zones);
+    - `wind-fed-nrel-wtk` (a modeled wind-energy resource, not observations);
+    - `pollution-fed-epa-aqs-airnow` (air quality).
+- **Dropped (41):** `fire-fed-nifc-wfigs`, `fire-fed-mtbs`, `fire-fed-landfire`, `fire-fed-usgs-debris-flow`, `fire-state-dfpc`, `fire-state-cowra`, `fire-local-county-oem-cfri`, `wind-fed-nrel-wtk`, `wind-fed-eia`, `minerals-fed-blm-mlrs`, `minerals-fed-usgs-mrds`, `minerals-fed-eia-coal-og`, `minerals-state-drms`, `minerals-state-cgs`, `minerals-state-ecmc-cogis`, `minerals-local-county-gis`, `pollution-fed-epa-echo`, `pollution-fed-epa-envirofacts-tri`, `pollution-fed-epa-aqs-airnow`, `pollution-fed-epa-superfund-sems`, `pollution-fed-epa-ejscreen-removed`, `pollution-state-cdphe-apcd`, `pollution-state-enviroscreen`, `pollution-state-cdphe-opendata-cohid`, `pollution-local-raqc`, `pollution-local-county-health-nfrmpo`, `landuse-fed-nlcd-mrlc`, `landuse-fed-padus`, `landuse-fed-usda-cdl`, `landuse-fed-usda-agcensus-usfs-facts`, `landuse-fed-census-tiger-fema-nfhl`, `landuse-state-cpw`, `landuse-state-geospatial-portal`, `landuse-state-dola`, `landuse-local-drcog`, `landuse-local-denver-opendata`, `landuse-local-boulder-county`, `landuse-local-city-boulder`, `landuse-local-el-paso-county`, `landuse-local-jefferson-county`, `landuse-local-larimer-county`.
+- **Why:**
+  - The catalog should describe what the repository covers.
+  - A `weather` theme names the meteorological sources honestly, where `wind` or `fire` did not.
+  - Keeping the dropped records in the earlier, never-edited vintages preserves their provenance.
+- **Consequences:**
+  - The matcher no longer resolves URLs of dropped sources. 19 of their known-good cases left `tools/catalog/match_cases.json`, and three tests that named dropped sources were rewritten.
+  - `minerals-local-county-gis` was the last `needs_followup` record, so every record in 2026-12-09.4 is verified (#2).
+  - The EPA records that carried Wayback captures (#84) are gone from the current vintage, but their captures stay in 2026-12-09.2 and .3.
 
 ## 2026-12-09 — Catalog vintage 2026-12-09.3: NOAA NCEI under existing themes; met towers narrowed and verified (#159, #2)
 

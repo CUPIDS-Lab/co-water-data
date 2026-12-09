@@ -1,7 +1,7 @@
 [project]
 name = "co-irrigated-lands"
 version = "0.1.0"
-description = "Colorado irrigated lands: dated, checksummed records of the CDSS irrigated-lands geodatabases, with person-free parcel attributes and acreage summaries by year, district, crop and irrigation method (issue #103 of the Colorado Environmental Data Hub)."
+description = "Colorado irrigated lands: dated, checksummed records of the CDSS irrigated-lands geodatabases, with person-free parcel attributes and acreage summaries by year, district, crop and irrigation method (issue #103 of the Colorado Water Data Hub)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

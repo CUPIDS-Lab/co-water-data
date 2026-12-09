@@ -1,7 +1,7 @@
 [project]
 name = "co-water-supply-indices"
 version = "0.1.0"
-description = "Colorado water supply indices: the Surface Water Supply Index (SWSI) by basin, sub-basin and component, and dated snapshots of active substitute water supply plans, from data.colorado.gov (issue #102 of the Colorado Environmental Data Hub)."
+description = "Colorado water supply indices: the Surface Water Supply Index (SWSI) by basin, sub-basin and component, and dated snapshots of active substitute water supply plans, from data.colorado.gov (issue #102 of the Colorado Water Data Hub)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

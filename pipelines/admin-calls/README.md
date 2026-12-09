@@ -1,6 +1,6 @@
 # Colorado administrative calls
 
-A tidy, documented, reproducible dataset of **Colorado's administrative water calls** — when a senior water right "placed a call" and junior rights in the reach were curtailed — liberated from the **Colorado Division of Water Resources (DWR) REST API**. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#96](https://github.com/CUPIDS-Lab/co-water-data/issues/96) (epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104)). A thin domain package over the shared [`co_pipeline_core`](../_core/README.md).
+A tidy, documented, reproducible dataset of **Colorado's administrative water calls** — when a senior water right "placed a call" and junior rights in the reach were curtailed — liberated from the **Colorado Division of Water Resources (DWR) REST API**. Part of the [Colorado Water Data Hub](../../README.md); implements issue [#96](https://github.com/CUPIDS-Lab/co-water-data/issues/96) (epic [#104](https://github.com/CUPIDS-Lab/co-water-data/issues/104)). A thin domain package over the shared [`co_pipeline_core`](../_core/README.md).
 
 Two products:
 

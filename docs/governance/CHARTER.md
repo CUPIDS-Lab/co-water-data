@@ -1,10 +1,10 @@
-# Charter — Colorado Environmental Data Hub
+# Charter — Colorado Water Data Hub
 
 This charter settles the questions a collaboration must agree on before the work hardens around unstated assumptions. Different institutions define the same things differently and bring incompatible expectations; writing the agreement down up front is cheaper than discovering the disagreement halfway through. Keep it short and revisit it when the collaboration changes. It pairs with `GOVERNANCE.md` (access, retention, remedy) and `ROLES.md` (who does the work).
 
 ## Purpose
 
-Colorado's environmental data lives in dozens of federal, state, and local systems, and in 2025–2026 a meaningful slice of it is **eroding** (datasets removed or decommissioned) or **enclosing** (paywalled, login-gated, vendor-mediated). The Colorado Environmental Data Hub is scoped to **Colorado water supply, weather, and water governance**. It liberates priority datasets from those three areas (reservoir storage first) into tidy, documented, citable form, and keeps a curated, independently verifiable **catalog of Colorado environmental data sources** that records where the data lives and how at-risk it is. It is worth doing now because the erosion is happening now. Success looks like datasets that anyone can rebuild from the agencies' own services and check row by row, and a catalog whose every source is independently verifiable.
+Colorado's water and weather data lives in dozens of federal, state, and local systems, and in 2025–2026 a meaningful slice of it is **eroding** (datasets removed or decommissioned) or **enclosing** (paywalled, login-gated, vendor-mediated). The Colorado Water Data Hub is scoped to **Colorado water supply, weather, and water governance**. It liberates priority datasets from those three areas (reservoir storage first) into tidy, documented, citable form, and keeps a curated, independently verifiable **catalog of Colorado environmental data sources** that records where the data lives and how at-risk it is. It is worth doing now because the erosion is happening now. Success looks like datasets that anyone can rebuild from the agencies' own services and check row by row, and a catalog whose every source is independently verifiable.
 
 ## Design partners vs. beneficiaries
 
@@ -27,7 +27,7 @@ Set expectations deliberately, because expectations of data are usually high whi
 
 ## Collaborative interpretation
 
-Joint, contextualized interpretation is a standing practice, not a courtesy: someone who knows how the source agency collects and administers the data keeps the data team from misreading a pattern (for example, a gap in a gage record that reflects a station outage, not a dry stream). Findings are reviewed with the subject-matter expert in `ROLES.md` **before** they are published or acted on; a result produced without that review is provisional. Cadence is set in `collaboration-protocol.md`.
+Joint, contextualized interpretation is a standing practice, not a courtesy: someone who knows how the source agency collects and administers the data keeps the data team from misreading a pattern (for example, a gap in a gage record that reflects a station outage, not a dry stream). Findings are reviewed with the subject-matter expert in `ROLES.md` **before** they are published or acted on; a result produced without that review is provisional. Cadence is set in `CONTRIBUTING.md` ("Working together").
 
 ## What survives the pilot
 

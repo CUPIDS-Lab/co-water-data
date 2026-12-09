@@ -12,7 +12,7 @@ Four published tables, the USGS cross-walk and a provenance sidecar, all under `
 | `wellId` | DWR's unique well id (key; joins every table here) |
 | `wdid` | DWR structure id, when the well is also a diversion structure |
 | `receipt`, `permit` | Well-permit receipt and permit number (join to the well-permits pipeline) |
-| `usgsSiteId` | USGS site id (joins `usgs-crosswalk.csv`). A 15-digit id encodes the site's latitude and longitude to the second, so it locates a rounded well to about 30 m; it is kept under GOVERNANCE.md's authoritative-ID rule (#186 asks to confirm that for an ID that encodes a location) |
+| `usgsSiteId` | USGS site id (joins `usgs-crosswalk.csv`). Published as-is on every well, rounded ones included: an authoritative public ID under GOVERNANCE.md's rule (maintainer decision, #186). **For a well with this ID, the 0.01° rounding of `latitude` / `longitude` does not hide the location:** a 15-digit id encodes the site's latitude and longitude to the second, which places a rounded well a median of 46 m from DWR's own coordinate (96.6% within 250 m). |
 | `division`, `waterDistrict`, `county` | Administrative location |
 | `divisionName`, `waterDistrictName` | DWR's names for `division` and `waterDistrict`, joined from the shared reference tables `waterdivision` / `waterdistrict` through `co_pipeline_core.reference` (#122). Derived; blank for a blank, `0` or unknown code |
 | `designatedBasin`, `managementDistrict` | Designated ground water basin and management district, if any |
