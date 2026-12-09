@@ -27,7 +27,7 @@ Set expectations deliberately, because expectations of data are usually high whi
 
 ## Collaborative interpretation
 
-Joint, contextualized interpretation is a standing practice, not a courtesy: someone who knows how the source agency collects and administers the data keeps the data team from misreading a pattern (for example, a gap in a gage record that reflects a station outage, not a dry stream). Findings are reviewed with the subject-matter expert in `ROLES.md` **before** they are published or acted on; a result produced without that review is provisional. Cadence is set in `collaboration-protocol.md`.
+Joint, contextualized interpretation is a standing practice, not a courtesy: someone who knows how the source agency collects and administers the data keeps the data team from misreading a pattern (for example, a gap in a gage record that reflects a station outage, not a dry stream). Findings are reviewed with the subject-matter expert in `ROLES.md` **before** they are published or acted on; a result produced without that review is provisional. Cadence is set in `CONTRIBUTING.md` ("Working together").
 
 ## What survives the pilot
 
