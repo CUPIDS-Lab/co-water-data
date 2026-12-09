@@ -1,4 +1,4 @@
-"""Tests for the catalog matcher and validator. Run: python3 -m unittest discover -s tools/catalog"""
+"""Tests for the catalog matcher and validator. Run: python3 -m unittest discover -s catalog"""
 from __future__ import annotations
 
 import copy

@@ -2,6 +2,17 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
+
+- **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.
+- **Decision (maintainer, 2026-12-09):** the vintages move to `catalog/vintages/` and the code to `catalog/`, so the catalog and its checks live in one top-level folder. `context/` moves to `docs/context/`. Each move is a separate PR, made with `git mv` so history follows. No stub files are left at the old paths.
+- **Why:** one folder per thing a reader looks for: the data pipelines in `pipelines/`, the catalog in `catalog/`, and documents in `docs/`. A vintage moved is not a vintage edited: its bytes are unchanged (sha256 checked), so the never-edit rule holds.
+- **Consequences:**
+  - Code finds the newest vintage in `catalog/vintages/` (`catalog_match.latest_catalog_path()`); `catalog-ci` triggers on `catalog/**`.
+  - Links to the old paths from issues and outside documents break; git history keeps them (`git log --follow`).
+  - Dated records keep the old paths: audits, earlier changelog and decision-log entries, and each vintage's `previous_vintage.file`, which records where the previous file was when it was written.
+  - `audits/` moves to `docs/audits/` later, in its own PR, once the agents writing into it have finished.
+
 ## 2026-12-09 — Groundwater: `usgsSiteId` is published as-is, including on rounded wells (#186)
 
 - **Context:** a 15-digit USGS site number encodes the site's latitude and longitude to the second. On the 20,115 rounded wells that carry one, it places the well a median of 46 m from DWR's coordinate (96.6% within 250 m), so it undoes the 0.01° rounding of GOVERNANCE.md rule 3. #186 asked whether the authoritative-ID rule (#103, #169) covers an ID that encodes a location.

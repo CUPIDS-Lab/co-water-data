@@ -9,7 +9,7 @@ A CUPIDS Lab (CU Public Interest Data Science Lab) project. New to the acronyms?
 ## What's here
 
 - **Fourteen data pipelines** ([`pipelines/`](pipelines/README.md)). Each one downloads one kind of Colorado water data, such as river flow, snowpack, reservoir levels or water rights, and turns it into a tidy table.
-- **The source catalog** ([`docs/planning/`](docs/planning/)). A hand-checked list of where Colorado's environmental data lives and how at-risk it is.
+- **The source catalog** ([`catalog/`](catalog/README.md)). A hand-checked list of where Colorado's environmental data lives and how at-risk it is. Each dated version is one JSON file in `catalog/vintages/`.
 - **The rules we work by** ([`docs/`](docs/)). Who can see what, how personal information in agency records is handled, and how data is checked before it is published.
 
 ## How it works
@@ -54,7 +54,7 @@ A scheduled job reruns the pipelines every month. Code that every pipeline needs
 
   The tables land in `data/processed/`. Some Division of Water Resources pipelines need a free [CDSS API key](https://dwr.state.co.us/Rest/GET/Help) for full history; each pipeline's README says so.
 - **Download with a DOI.** Versioned, citable deposits on Harvard Dataverse are being prepared. The first is targeted for January 2027 ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36), [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79)).
-- **The source catalog** is one JSON file: [`docs/planning/colorado_environmental_data_sources.2026-12-09.4.json`](docs/planning/colorado_environmental_data_sources.2026-12-09.4.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
+- **The source catalog** is one JSON file: [`catalog/vintages/colorado_environmental_data_sources.2026-12-09.4.json`](catalog/vintages/colorado_environmental_data_sources.2026-12-09.4.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
 
 Data from the State of Colorado comes with the State's terms of use; each pipeline's README repeats the State's disclaimer.
 
@@ -104,10 +104,10 @@ DWR is the Colorado Division of Water Resources; CDSS is its data system. Longer
 | Folder | What's inside |
 | --- | --- |
 | [`pipelines/`](pipelines/README.md) | The fourteen data pipelines and their shared library (`_core/`) |
+| [`catalog/`](catalog/README.md) | The source catalog: dated vintages in `vintages/`, plus the code that checks it and matches cited web addresses to it |
 | [`docs/`](docs/) | Planning, reference, governance and responsible-data documents (table below) |
 | [`context/`](context/) | The source-inventory audit behind the catalog |
 | [`audits/`](audits/README.md) | Dated QA audits, after-action reviews and revision plans |
-| [`tools/catalog/`](tools/catalog/README.md) | Code that checks the source catalog and matches cited web addresses to it |
 | `.github/` | Automated checks, the monthly refresh, the daily calls archive and the board sync ([guide](.github/workflows/README.md)) |
 | `.skills/` | Task guidance for agents: data intake, documentation, release |
 
@@ -119,7 +119,7 @@ Repository documentation lives in a **[`docs/`](docs/) tree** — the root keeps
 
 | Folder | What's inside |
 | --- | --- |
-| **[`docs/planning/`](docs/planning/)** | [PROJECT-MANAGEMENT](docs/planning/PROJECT-MANAGEMENT.md) — how we track work: plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), not in Markdown · the source catalog JSON |
+| **[`docs/planning/`](docs/planning/)** | [PROJECT-MANAGEMENT](docs/planning/PROJECT-MANAGEMENT.md) — how we track work: plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), not in Markdown |
 | **[`docs/reference/`](docs/reference/)** | [DATA-DICTIONARY](docs/reference/DATA-DICTIONARY.md) — catalog schema, grain, provenance, known issues · [GLOSSARY](docs/reference/GLOSSARY.md) — acronyms & terms · [decision-log](docs/reference/decision-log.md) — why key choices were made |
 | **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what |
 | **[`docs/responsible-data/`](docs/responsible-data/)** — L4 | [INSTALLED-BASE](docs/responsible-data/INSTALLED-BASE.md) — values spine as repo requirements · [data-management-plan](docs/responsible-data/data-management-plan.md) · [data-card](docs/responsible-data/data-card.md) — dataset transparency summary · checklists: [responsible-data](docs/responsible-data/responsible-data-checklist.md) · [data-bulletproofing](docs/responsible-data/data-bulletproofing-checklist.md) · [data-quality](docs/responsible-data/data-quality-checklist.md) · [accessibility](docs/responsible-data/accessibility-checklist.md) |
