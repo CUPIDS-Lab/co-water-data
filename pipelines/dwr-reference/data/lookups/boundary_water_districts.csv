@@ -1,0 +1,79 @@
+waterDistrict,division,basin,waterDistrictName
+1,1,South Platte,South Platte - Greeley to Balzac
+2,1,South Platte,South Platte - Denver Gage to Greeley
+3,1,South Platte,Cache La Poudre River
+4,1,South Platte,Big Thompson River
+5,1,South Platte,St. Vrain Creek
+6,1,South Platte,Boulder Creek
+7,1,South Platte,Clear Creek
+8,1,South Platte,South Platte - Cheesman to Denver Gage
+9,1,South Platte,Bear Creek
+10,2,Arkansas,Fountain Creek
+11,2,Arkansas,Arkansas - Headwaters to Salida
+12,2,Arkansas,Arkansas - Salida to Portland
+13,2,Arkansas,Wet Mountain Valley
+14,2,Arkansas,Arkansas - Portland to Fowler
+15,2,Arkansas,Saint Charles
+16,2,Arkansas,Cucharas River
+17,2,Arkansas,Arkansas - Fowler to Las Animas
+18,2,Arkansas,Apishapa River
+19,2,Arkansas,Purgatoire River
+20,3,Rio Grande,Rio Grande
+21,3,Rio Grande,Alamosa La Jara
+22,3,Rio Grande,Conejos River
+23,1,South Platte,Upper South Platte
+24,3,Rio Grande,Culebra Creek
+25,3,Rio Grande,San Luis Creek
+26,3,Rio Grande,Saguache Creek
+27,3,Rio Grande,Canero Creek
+28,4,Gunnison,Tomichi Creek
+29,7,San Juan/Dolores,San Juan River
+30,7,San Juan/Dolores,Animas/Florida Rivers
+31,7,San Juan/Dolores,Los Pinos/Pine Rivers
+32,7,San Juan/Dolores,McElmo Creek
+33,7,San Juan/Dolores,La Plata River
+34,7,San Juan/Dolores,Mancos River
+35,3,Rio Grande,Trinchera Creek
+36,5,Colorado,Blue River
+37,5,Colorado,Eagle River
+38,5,Colorado,Roaring Fork River
+39,5,Colorado,Rifle/Elk/Parachute Creek
+40,4,Gunnison,North Fork Tribs
+41,4,Gunnison,Lower Uncompahgre River
+42,4,Gunnison,Lower Gunnison River
+43,6,Yampa,White River
+44,6,Yampa,Lower Yampa River
+45,5,Colorado,Divide Creek
+46,7,San Juan/Dolores,Navajo Reservoir/Sambrito Creek
+47,6,Yampa,North Platte River
+48,1,South Platte,Laramie River
+49,1,South Platte,Republican River
+50,5,Colorado,Muddy/Troublesome Creeks
+51,5,Colorado,Upper Colorado/Fraser Rivers
+52,5,Colorado,Piney/Cottonweed Creeks
+53,5,Colorado,Tribs North of Colorado River
+54,6,Yampa,Slater/Timberlake Creeks
+55,6,Yampa,Little Snake River
+56,6,Yampa,Green River
+57,6,Yampa,Middle Yampa River
+58,6,Yampa,Upper Yampa River
+59,4,Gunnison,East River
+60,4,Gunnison,San Miguel River
+61,4,Gunnison,Paradox Creek
+62,4,Gunnison,Upper Gunnison River
+63,4,Gunnison,Dolores River
+64,1,South Platte,South Platte - Balzac to Stateline
+65,1,South Platte,Arikaree River
+66,2,Arkansas,Cimarron River
+67,2,Arkansas,Arkansas - Las Animas to Stateline
+68,4,Gunnison,Upper Uncompahgre River
+69,7,San Juan/Dolores,Disappointment Creek
+70,5,Colorado,Roan Creek
+71,7,San Juan/Dolores,Dolores River
+72,5,Colorado,Lower Colorado River
+73,4,Gunnison,Little Dolores River
+76,1,South Platte,Sand Creek
+77,7,San Juan/Dolores,Navajo River
+78,7,San Juan/Dolores,Piedra River
+79,2,Arkansas,Huerfano River
+80,1,South Platte,North Fork of South Platte

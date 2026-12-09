@@ -8,6 +8,8 @@ pipeline needs no workflow edit.
 |---|---|---|
 | [`pipelines-ci.yml`](pipelines-ci.yml) | PRs / pushes touching `pipelines/**` | `uv sync --extra dev` → `uv run pytest` → an **offline demo** of the full retrieve→publish flow. The fast guardrail; no network, no secrets. |
 | [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
+| [`catalog-ci.yml`](catalog-ci.yml) | PRs / pushes touching a catalog vintage or `tools/catalog/**` | Validates the newest source-catalog vintage against the `DATA-DICTIONARY.md` schema and runs the Stage-A URL-matcher tests. Standard library only. |
+| [`corpus-ci.yml`](corpus-ci.yml) | PRs / pushes touching `corpus/**`, `pipelines/_core/**`, or the source catalog | Offline tests (incl. a dry-run of every `nb-00`…`nb-09` notebook), the README test-count check, `python -m cejcorpus.pipeline --dry-run`, and a check that `--live` is still refused. The corpus is **not** in the pipeline matrix or the monthly refresh: its ingest is gated on #32–#36 and #83 (#5). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
 
 ## The pipeline contract
