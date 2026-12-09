@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Irrigated lands: publish `parcelId` from REST and cross-check parcel by parcel (#193)
+
+- **Context:** the Divisions 4–7 REST pull (#161) left out `parcelId` under the earlier rule that parcel identifiers are not read. #169 and #178 have since published the geodatabase `PARCEL_ID` and `MASTER_ID`.
+- **Decision:** request `parcelId` from `structures/parcelusets` and publish it as `parcel_uses.parcel_id`. Replace the ditch-year cross-check with a parcel-by-parcel match on (ditch WDID, year, parcel ID). No unique key is declared on `parcel_uses` until a full Divisions 4–7 pull confirms one.
+- **Why:** authoritative IDs are published (GOVERNANCE.md). A live check on 2026-12-09 matched all 15,309 rows of District 3's first page to a Division 1 geodatabase parcel on (WDID, year, `parcelId` = `PARCEL_ID`), with equal acres, crop and method. A parcel match is a stronger test than equal ditch-year sums.
+- **Consequences:** REST still has no `MASTER_ID`, so Divisions 4–7 parcels can't be followed across years. The rest of District 3 and the Divisions 4–7 publish pages were not pulled with `parcelId` that day (daily limit), so the trimmed publish fixtures still need a refresh.
+
 ## 2026-12-09 — Move the source catalog to catalog/ and context/ under docs/ (#184)
 
 - **Context:** the catalog's vintages sat in `docs/planning/` next to a project-management note, and the code that checks them sat in `tools/catalog/`, a folder with nothing else in it. `context/` held a single design document, `source-inventory.md`, at the top level.

@@ -12,8 +12,8 @@ All checks are informational; column and key failures stop a table earlier, in
 - **Consistency:** rows whose ``CAL_YEAR`` attribute disagrees with the layer's year;
   division and water-district codes missing from the DWR reference lookups.
 - **Divisions 4-7 (DWR REST, #161):** districts pulled, rows and years per division,
-  fetch errors, and the cross-check of REST prorated acres against the geodatabase
-  parcels of the ``crosscheck_districts`` (see ``parcel_uses.crosscheck``).
+  fetch errors, and the parcel-by-parcel cross-check of the REST rows against the
+  geodatabase parcels of the ``crosscheck_districts`` (see ``parcel_uses.crosscheck``).
 - **Personal information:** fields the zips hold that rule 2 drops (``WELL_NAME`` on
   well layers, the free-text ``COMMENTS``), with the number of layers carrying each. None of them is read. The
   parcel ids ``PARCEL_ID`` and ``MASTER_ID`` are read and published (#103).
@@ -115,11 +115,11 @@ def rest_section(frames: dict[str, pd.DataFrame], report: dict) -> list[str]:
             x = {"compared": 0, "error": str(err)}
         report["rest_crosscheck"] = x
         if x.get("compared"):
-            L += ["", (f"Cross-check (districts {', '.join(x['districts'])}): "
-                       f"{x['agree']} of {x['compared']} ditch-years agree within "
-                       f"{parcel_uses.CROSSCHECK_TOLERANCE:.1%}; parcel counts equal in "
-                       f"{x['parcel_counts_equal']}; {x['only_in_gis']} only in the "
-                       f"geodatabase, {x['only_in_rest']} only in REST.")]
+            L += ["", (f"Cross-check (districts {', '.join(x['districts'])}), parcel by "
+                       f"parcel on ditch WDID, year and parcel ID: {x['agree']:,} of "
+                       f"{x['compared']:,} matched rows agree within "
+                       f"{parcel_uses.CROSSCHECK_TOLERANCE:.1%}; {x['only_in_gis']:,} only in "
+                       f"the geodatabase, {x['only_in_rest']:,} only in REST.")]
         else:
             L += ["", "Cross-check: nothing to compare" + (f" ({x['error']})" if "error" in x
                                                           else ".")]
