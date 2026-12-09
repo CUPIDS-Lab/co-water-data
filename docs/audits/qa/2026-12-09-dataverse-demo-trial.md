@@ -24,7 +24,7 @@ tags: [audit, dataverse, deposit, snowpack]
 
 The first end-to-end run of the Dataverse deposit kit against a real Dataverse. Until now the kit had only run against the fake Native API in `pipelines/_core/tests/fake_dataverse.py`. The trial used the snowpack pipeline (NRCS only, no DWR quota) and the demo server `https://demo.dataverse.org`, whose DOIs are test DOIs. Nothing was sent to `https://dataverse.harvard.edu`.
 
-**Result in short.** Create, versioning, file sync and the refusals all work on a real server, for both twins. `--publish` did not work: the kits called a path Dataverse does not have, and then took Dataverse's "publishing in the background" answer for an error ([#227](https://github.com/CUPIDS-Lab/co-water-data/issues/227), blocking). The fix is [#228](https://github.com/CUPIDS-Lab/co-water-data/pull/228); with it, both twins published on the demo server. The Python twin holds each upload in memory; the monthly refresh uses it for every pipeline ([#229](https://github.com/CUPIDS-Lab/co-water-data/issues/229)).
+**Result in short.** Create, versioning, file sync and the refusals all work on a real server, for both twins. `--publish` did not work: the kits called a path Dataverse does not have, and then took Dataverse's "publishing in the background" answer for an error ([#227](https://github.com/CUPIDS-Lab/co-water-data/issues/227), blocking). The fix, [#228](https://github.com/CUPIDS-Lab/co-water-data/pull/228), is merged; with it, both twins published on the demo server. The Python twin holds each upload in memory; the monthly refresh uses it for every pipeline ([#229](https://github.com/CUPIDS-Lab/co-water-data/issues/229)).
 
 ## Setup
 
@@ -122,16 +122,15 @@ The fixed publish was run through a scratch wrapper that used the snowpack kit's
 
 | issue | what | status |
 |---|---|---|
-| [#227](https://github.com/CUPIDS-Lab/co-water-data/issues/227) (blocking) | `--publish` calls `actions/publish` (404), then treats the 202 background publication as an error. Both twins. | fixed in [#228](https://github.com/CUPIDS-Lab/co-water-data/pull/228), with offline tests |
+| [#227](https://github.com/CUPIDS-Lab/co-water-data/issues/227) (blocking) | `--publish` calls `actions/publish` (404), then treats the 202 background publication as an error. Both twins. | fixed in [#228](https://github.com/CUPIDS-Lab/co-water-data/pull/228) (merged), with offline tests |
 | [#229](https://github.com/CUPIDS-Lab/co-water-data/issues/229) | the monthly refresh deposits with the Python twin, which holds each upload in memory | open |
 
 **Observation.** AWDB's two HTTP 500s left the fresh build at 197 of 199 stations with exit 0. In the monthly refresh, a run like that would put a draft version with two stations missing. A person reviewing the draft before publishing would need to check the station count. The coverage report in `data/audit/` shows it.
 
 ## What remains before the production deposits
 
-1. Merge [#228](https://github.com/CUPIDS-Lab/co-water-data/pull/228), so `--publish` works.
-2. Confirm the real collection alias. `cupids-lab` is still a placeholder.
-3. For each pipeline, a person runs `--create` against Harvard Dataverse, commits `dataverse/persistent-id.txt` in a PR right away, reviews the draft in the web UI, and publishes with `--publish`.
-4. Record each DOI in the pipeline README and `CHANGELOG.md`.
-5. For snowpack, the items still open in the [QA gates record](2026-12-09-snowpack-qa-gates.md): replication by a second person and a person's review of the data-quality checklist.
-6. Decide [#229](https://github.com/CUPIDS-Lab/co-water-data/issues/229) before the monthly refresh deposits streamflow.
+1. Confirm the real collection alias. `cupids-lab` is still a placeholder.
+2. For each pipeline, a person runs `--create` against Harvard Dataverse, commits `dataverse/persistent-id.txt` in a PR right away, reviews the draft in the web UI, and publishes with `--publish`.
+3. Record each DOI in the pipeline README and `CHANGELOG.md`.
+4. For snowpack, the items still open in the [QA gates record](2026-12-09-snowpack-qa-gates.md): replication by a second person and a person's review of the data-quality checklist.
+5. Decide [#229](https://github.com/CUPIDS-Lab/co-water-data/issues/229) before the monthly refresh deposits streamflow.
