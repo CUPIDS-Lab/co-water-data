@@ -71,7 +71,7 @@ The request machinery is correct; these specifics are the first-run confirmation
       (catalog-item `search`/`locationId[]` filters are broken). 17/20 reservoirs
       resolved — **all 20/20** (crystal, taylor-park, and powell added 2026-06; powell's
       storage lives under "Lake Powell Glen Canyon Dam and Powerplant", loc 393, not the
-      "Lake Powell At …" sub-gauges). Blue Mesa storage verified = 317,822 acre-ft.
+      "Lake Powell At …" sub-gauges). (Storage values are checked in **Reconciliation** below.)
 - [x] **Northern Water:** ❌ **resolved — not a storage source.** The ArcGIS hub
       (`data-nw.opendata.arcgis.com`) has only 4 boundary datasets; no storage
       FeatureServer exists. The C-BT reservoirs it operates are Reclamation-owned and
@@ -81,65 +81,47 @@ The request machinery is correct; these specifics are the first-run confirmation
 - [x] Enumerate the **full** Colorado reservoir list per source. **DWR + RISE done**;
       Northern is not a storage source (above). `reservoirs.csv` = 140 DWR + 20 RISE.
 - [x] Resolve the 3 remaining RISE reservoirs — **done; RISE is 20/20** (crystal→item 274, powell→509, taylor-park→793).
-- [ ] Fill `reconcile()` expected totals **and run a passing reconciliation** — **NOT done** (corrected 2026-06-22). Reference anchors are recorded in **Reconciliation** below, but the notebook `expected` block is commented out and the persisted `data/audit/reconcile.json` still holds placeholder values (a literal `NOTREAL`, `expected=1.0`, a failing `blue-mesa`). Tracked as [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38); **must pass before the first Dataverse publish.**
+- [x] Fill `reconcile()` expected totals **and run a passing reconciliation** — **done 2026-12-09** ([#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)). 14 dated anchors for 4 RISE + 4 DWR reservoirs, all within 1%; see **Reconciliation** below. (The 2026-06-21 "done" claim was false: the notebook block was commented out and `reconcile.json` held placeholders, including a literal `NOTREAL`. Corrected by the 2026-06-22 audit; resolved here.)
 
 ## Reconciliation — confirming our numbers against the agencies
 
-> ⚠️ **Status (2026-06-22 QA audit): NOT yet run to passing.** The anchors below are recorded, but no passing reconciliation exists on disk — `data/audit/reconcile.json` holds placeholders. This is the canonical pre-publication gate (per `data-bulletproofing-checklist.md`); resolve [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38) before publishing #36.
+**Status: passing (2026-12-09, [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** This is the pre-publication gate in `data-bulletproofing-checklist.md`. The pipeline runs it on every live refresh and exits 2 on any mismatch; the reviewed result is committed at `data/audit/reconcile.json`, and the full record of the first run is [`audits/qa/2026-12-09-reservoir-reconciliation.md`](../../../audits/qa/2026-12-09-reservoir-reconciliation.md).
 
-Reconciliation is the cheap insurance that the pipeline didn't quietly corrupt the
-*values* — wrong units, a parsing slip, the wrong station, stale data. It compares a few
-storage numbers you read off the agencies' own websites against the **latest** storage
-value in `data/processed/reservoir-storage.csv`. It's a **spot-check** (2–3 reservoirs per
-source is plenty), and it's **optional** — it never blocks a run. It lives in nb-04's
-reconcile cell and calls `audit.reconcile(expected)`.
+Reconciliation catches the bugs where the pipeline runs but the *values* are wrong: wrong units, a parsing slip, the wrong station, a day-alignment error, a reservoir quietly dropped.
 
-**Where to read the ground-truth number** (current storage, in **acre-feet**):
+**How it works.** `data/lookups/reconcile_anchors.csv` holds dated storage values (acre-feet) read from a reference **outside** the APIs we pull: Reclamation's Upper Colorado Basin reservoir data pages (`usbr.gov/uc/water/hydrodata/reservoir_data/<site>/csv/17.csv`, one end-of-day value per date). `scripts/build_reconcile_anchors.py` builds the file, so every value traces to a URL. `audit.reconcile()` compares **our value for the same reservoir on the same date**; `match` means within `max(1 acre-ft, 1%)`. Because the anchors are dated, the check does not drift as storage changes, and a mismatch means our extraction changed or the source revised a past day.
 
-| Source | Where | How |
-|---|---|---|
-| `dwr_cdss` | [dwr.colorado.gov](https://dwr.colorado.gov) — *Surface Water Conditions* map / station search | Find the reservoir by name or `abbrev` (e.g. `GRERESCO`); read the latest **Storage (AF)**. |
-| `reclamation_rise` | [data.usbr.gov/rise](https://data.usbr.gov/rise) | Search the reservoir; open its **Lake/Reservoir Storage** series; the most recent point is current storage. (Reclamation's UC Region *current reservoir status* tables are an alternative.) |
+**What it does and does not prove.** For the RISE reservoirs the reference is published from the same Reclamation database RISE serves, so agreement tests our retrieval and parsing, not the gauge. For the DWR reservoirs the reference is a second agency's record (Reclamation's Eastern Colorado database) of the same reservoir; DWR publishes the day's *mean*, Reclamation an end-of-day value, so they agree to within the day's change.
 
-**How to enter it.** Each entry is `(source, reservoir_id): storage_af`:
-- `source` — the slug, `"dwr_cdss"` or `"reclamation_rise"`.
-- `reservoir_id` — the id **exactly as in `data/lookups/reservoirs.csv`** (CDSS `abbrev` like
-  `DILRESCO`, or RISE slug like `blue-mesa`).
-- the value — current storage in acre-feet, e.g. `138214.0`.
+**Anchors and result (2026-12-09):**
 
-```python
-expected = {   # real values as of 2026-06-21 — refresh before running
-    ("dwr_cdss", "GRERESCO"):           55480.0,   # Green Mountain
-    ("reclamation_rise", "blue-mesa"):  309743.0,  # Blue Mesa
-}
-```
+| source | reservoir | date | reference (acre-ft) | ours (acre-ft) | diff |
+|---|---|---|--:|--:|--:|
+| reclamation_rise | powell | 2026-06-21 | 5,674,713.28 | 5,674,710 | -0.000% |
+| reclamation_rise | powell | 2026-12-07 | 6,558,544.52 | 6,558,540 | -0.000% |
+| reclamation_rise | blue-mesa | 2026-06-21 | 309,743.05 | 309,743 | -0.000% |
+| reclamation_rise | blue-mesa | 2026-12-07 | 203,272.59 | 203,273 | 0.000% |
+| reclamation_rise | taylor-park | 2026-06-21 | 67,583.84 | 67,583.8 | -0.000% |
+| reclamation_rise | crystal | 2026-06-21 | 17,004.90 | 17,004.9 | 0.000% |
+| dwr_cdss | DILRESCO (Dillon) | 2026-06-20 | 204,746 | 204,896.06 | +0.073% |
+| dwr_cdss | DILRESCO | 2026-12-06 | 148,133 | 148,263.92 | +0.088% |
+| dwr_cdss | GRERESCO (Green Mountain) | 2026-06-20 | 55,700 | 55,948.35 | +0.446% |
+| dwr_cdss | GRERESCO | 2026-12-06 | 19,737.81 | 19,688.94 | -0.248% |
+| dwr_cdss | GRARESCO (Granby) | 2026-06-21 | 370,760.40 | 370,882.14 | +0.033% |
+| dwr_cdss | GRARESCO | 2026-12-06 | 236,149.60 | 236,605.29 | +0.193% |
+| dwr_cdss | RUERESCO (Ruedi) | 2026-06-21 | 73,214.05 | 73,220.58 | +0.009% |
+| dwr_cdss | RUERESCO | 2026-12-06 | 37,842.15 | 37,806.35 | -0.095% |
 
-**Reading the result** — `audit.reconcile` returns a table of `expected_af` (yours) vs
-`got_af` (ours) with a boolean `match`, and writes `data/audit/reconcile.json`:
-- **`match = True`** — within **1 %** (or 1 acre-foot, whichever is larger; tolerance is
-  `max(1, 0.01·expected)`) → faithful extraction; trust that series.
-- **`match = False`** — investigate **before publishing**:
-  - `got_af` blank → reservoir not in the CSV (not fetched / rows dropped) → check Retrieve.
-  - off by a round factor (×1000, ×43 560) → a **units** bug.
-  - off by a bit but >1 % → wrong `reservoir_id`, *or* the CSV's latest **daily** value is
-    several days stale vs. the live page (check our latest `datetime`).
+**The earlier anchors, resolved.** The 2026-06-21 table here listed values "per the pipeline", so it checked the pipeline against itself; it is replaced by the table above. Blue Mesa had three inconsistent figures: 561,800 (an invented README example and test fixture value), 317,822 (the Reclamation value for 2026-06-17) and 309,743 (2026-06-21). The verified value is **309,743.05 acre-ft on 2026-06-21**. Dillon's 204,746 is Reclamation's value for 2026-06-20 (DWR's own daily mean that day is 204,896). Green Mountain's 55,480 is DWR's own daily mean for 2026-06-21 (Reclamation's value that day is 55,177, 0.5% lower). Cheesman (66,315) is dropped: no published reference outside DWR exists for it.
 
-The tolerance is slack on purpose: the agency page is "now," ours is the latest daily value,
-so they differ slightly but should agree to within a percent.
+**Full-series check (one-off, not a gate).** Comparing each anchor reservoir's whole record with the reference: the four RISE reservoirs agree within 1% on 100% of 87,476 shared days. The four DWR reservoirs agree within 1% on 88-98% of days overall and 96.8-99.8% since 2016; most disagreement is 1985-2004. Dillon's DWR record has four storage values above 3.5 million acre-ft (1996-07-18/19, 1999-10-13/14), computed from the impossible elevations #40 screens; those storage rows are not screened yet ([#134](https://github.com/CUPIDS-Lab/co-water-data/issues/134)).
 
-**Confirmed reference values** — current storage per the pipeline, spot-checked against each
-reservoir's known capacity (all plausible), **as of 2026-06-21**. Use as reconcile anchors;
-refresh against the live agency page before re-running, since storage changes daily.
+**Reading a mismatch** (`match = False`) — investigate **before publishing**:
+- `got_af` blank → the reservoir or date is missing from the CSV (not fetched, throttled, screened) → check `coverage_gaps.json`.
+- off by a round factor (×1000, ×43,560) → a **units** bug.
+- off by a little but >1% → wrong `reservoir_id`, a day-alignment slip, or the source revised that day.
 
-| source | reservoir | storage (acre-ft) |
-|---|---|--:|
-| reclamation_rise | Lake Powell (powell) | 5,674,710 |
-| reclamation_rise | Blue Mesa (blue-mesa) | 309,743 |
-| reclamation_rise | Taylor Park (taylor-park) | 67,584 |
-| reclamation_rise | Crystal (crystal) | 17,005 |
-| dwr_cdss | Dillon (DILRESCO) | 204,746 |
-| dwr_cdss | Cheesman (CHERESCO) | 66,315 |
-| dwr_cdss | Green Mountain (GRERESCO) | 55,480 |
+**Adding or refreshing anchors:** add a row to `ANCHORS` in `scripts/build_reconcile_anchors.py` (any reservoir on Reclamation's UC reservoir data pages) and re-run it. A one-off check against a number read off an agency page today is `audit.reconcile({(source, reservoir_id): acre_ft})`; it compares with our latest value and writes `reconcile-adhoc.json`.
 
 ## Enumeration (how the seed gets to "full")
 
