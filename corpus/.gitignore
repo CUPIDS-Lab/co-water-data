@@ -1,0 +1,23 @@
+# Operator config and secrets (templates are committed: config.example.yaml, .env.example)
+config.yaml
+.env
+
+# Generated data - reproducible; keep the directories via .gitkeep.
+# Raw article HTML and licensed-database exports are restricted tier and NEVER committed.
+data/original/*
+data/processed/*
+data/audit/*
+!data/**/.gitkeep
+data/lookups/source_dictionary.json
+# Journalist seeds are sensitive tier (GOVERNANCE.md): never committed.
+data/lookups/journalists_seed.csv
+
+# Caches / build
+*.requests-cache.sqlite*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+.pytest_cache/
+.ruff_cache/
+.venv/
