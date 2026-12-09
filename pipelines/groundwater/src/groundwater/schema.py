@@ -15,6 +15,7 @@ import pandas as pd
 import pandera.pandas as pa
 
 from groundwater.sources import LEVEL_FIELDS, LOG_WELL_FIELDS, PICK_FIELDS, WELL_FIELDS
+from groundwater.usgs import CROSSWALK_COLUMNS
 
 STAMPS = ["source", "snapshot_date", "run_id"]
 #: Reference names added after ``waterDistrict`` on the two well tables (#122).
@@ -59,3 +60,21 @@ def validate(df: pd.DataFrame, table: str) -> pd.DataFrame:
     if list(df.columns) != TABLE_COLUMNS[table]:
         raise ValueError(f"{table}: columns {list(df.columns)} != {TABLE_COLUMNS[table]}")
     return SCHEMAS[table].validate(df)
+
+
+_date = pa.Check.str_matches(r"^\d{4}-\d{2}-\d{2}$")
+
+#: ``usgs-crosswalk.csv`` (#155): one row per USGS site id a DWR well carries.
+CROSSWALK = pa.DataFrameSchema({
+    "usgsSiteId": pa.Column("string", pa.Check.str_matches(r"^\d{8,15}$"), unique=True),
+    "dwr_wells": pa.Column("int64", pa.Check.ge(1)),
+    "usgs_found": pa.Column(bool),
+    "usgs_levels_begin": pa.Column("string", _date, nullable=True),
+    "usgs_levels_end": pa.Column("string", _date, nullable=True),
+}, strict=False)
+
+
+def validate_crosswalk(df: pd.DataFrame) -> pd.DataFrame:
+    if list(df.columns) != CROSSWALK_COLUMNS:
+        raise ValueError(f"usgs_crosswalk: columns {list(df.columns)} != {CROSSWALK_COLUMNS}")
+    return CROSSWALK.validate(df)
