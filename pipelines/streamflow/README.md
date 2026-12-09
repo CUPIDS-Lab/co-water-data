@@ -45,7 +45,7 @@ This follows the civic data-liberation tradition (Sunlight â†’ PDF Liberation â†
 ```bash
 cd pipelines/streamflow
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (48 tests, offline)
+uv run pytest                # verify the scaffold (51 tests, offline)
 uv run jupyter lab           # then run notebooks/streamflow-pipeline.ipynb top to bottom
 ```
 
@@ -78,6 +78,10 @@ import pandas as pd
 df = pd.read_csv("data/processed/streamflow.csv", parse_dates=["datetime"])
 # one series per gage (drop the DWR re-serve of USGS):
 usgs = df[df.source == "usgs_nwis"]
+# station table: basin, coordinates, status; DWR division / district names on DWR rows
+sites = pd.read_csv("data/processed/sites.csv", dtype={"site_id": str})
+dwr = df[df.source == "dwr_cdss"].merge(
+    sites[["source", "site_id", "division_name", "water_district_name"]], on=["source", "site_id"])
 ```
 ```r
 df <- readr::read_csv("data/processed/streamflow.csv")

@@ -8,12 +8,18 @@ per-gage path: look up one or a few gages (``usgs_locations_url(["09106150"])``,
 ``resolve_dwr_abbrev_url``) without rebuilding the seed. They build URLs and parse
 responses; the actual HTTP GET is the caller's (keeps "no network on import" — see
 AGENTS.md).
+
+``site_dimension`` is the published form of the seed (``data/processed/sites.csv``):
+every seed row plus ``division_name`` / ``water_district_name``, joined from the
+shared DWR reference lookups (``co_pipeline_core.reference``, #94/#122). Only DWR
+rows carry the codes; USGS rows and blank codes get a blank name.
 """
 from __future__ import annotations
 
 import io
 
 import pandas as pd
+from co_pipeline_core import reference
 
 from streamflow import config, scope
 
@@ -158,6 +164,8 @@ def parse_dwr_stations(payload: dict) -> pd.DataFrame:
         "latitude": r.get("latitude"),
         "longitude": r.get("longitude"),
         "county": (r.get("county") or "").strip().title() or None,
+        "division": r.get("division"),
+        "water_district": r.get("waterDistrict"),
         "start_date": (r.get("startDate") or "")[:10] or None,
         "end_date": (r.get("endDate") or "")[:10] or None,
     } for r in rows if r.get("abbrev")]
@@ -173,3 +181,40 @@ def merge_into_seed(frames: list[pd.DataFrame], basin_lookup: dict | None = None
         df["basin"] = df["site_id"].map(basin_lookup).fillna(df.get("basin", ""))
     df = df.drop_duplicates(["source", "site_id"]).reset_index(drop=True)
     return df.reindex(columns=SEED_COLUMNS)  # add any missing cols as NaN, fix order
+
+
+#: The published station table: the seed plus the reference names (#122).
+_WD = scope.SEED_COLUMNS.index("water_district") + 1
+DIMENSION_COLUMNS = [*scope.SEED_COLUMNS[:_WD], "division_name", "water_district_name",
+                     *scope.SEED_COLUMNS[_WD:]]
+
+
+def with_reference_names(df: pd.DataFrame) -> pd.DataFrame:
+    """Add ``division_name`` / ``water_district_name`` from the DWR reference lookups
+    (district numbers are unique statewide). Blank, ``0`` or unknown codes get a blank
+    name. Returns a copy in ``DIMENSION_COLUMNS`` order (missing columns skipped)."""
+    out = df.copy()
+    div = reference.load("waterdivision")
+    wd = reference.load("waterdistrict")
+    division = pd.to_numeric(out["division"], errors="coerce").astype("Int64")
+    district = pd.to_numeric(out["water_district"], errors="coerce").astype("Int64")
+    out["division_name"] = division.map(
+        dict(zip(div["division"], div["divisionName"], strict=True))).astype("string")
+    out["water_district_name"] = district.map(
+        dict(zip(wd["waterDistrict"], wd["waterDistrictName"], strict=True))).astype("string")
+    return out[[c for c in DIMENSION_COLUMNS if c in out.columns]]
+
+
+def site_dimension(seed_csv=None) -> pd.DataFrame:
+    """The committed seed with reference names: the published ``sites.csv``."""
+    seed = pd.read_csv(seed_csv or config.SITES_CSV, dtype=str, keep_default_na=False)
+    return with_reference_names(seed.replace("", pd.NA))
+
+
+def write_site_dimension(out=None) -> pd.DataFrame:
+    """Write ``data/processed/sites.csv`` (the deliverable's station table)."""
+    df = site_dimension()
+    path = out or config.SITES_PROCESSED_CSV
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(path, index=False, lineterminator="\n")
+    return df
