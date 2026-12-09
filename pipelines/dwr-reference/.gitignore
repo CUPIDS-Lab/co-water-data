@@ -1,0 +1,23 @@
+# Generated pipeline outputs — reproducible from the source; keep dirs via .gitkeep.
+data/original/*
+data/processed/*
+data/audit/*
+!data/**/.gitkeep
+
+# The committed lookups ARE tracked (data/lookups/ is not ignored).
+
+# Secrets (this pipeline needs no key, but never commit one)
+dwr_api.json
+*.api.json
+
+# Caches / build
+*.requests-cache.sqlite*
+.requests-cache.sqlite*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.part
