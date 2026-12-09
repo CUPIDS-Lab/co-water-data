@@ -10,13 +10,16 @@ import pandas as pd
 
 from co_pipeline_core import clean as _coreclean
 
-from climate_stations import config, schema
+from climate_stations import config, schema, stations
 
 
 def run(*, sources: list[str] | None = None, sites: set[str] | None = None, meas_types: set[str] | None = None, fail_on_empty: bool = False,
         write: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Ingest → concat → validate → write. Returns ``(data, provenance)`` frames."""
-    return _coreclean.run(
+    """Ingest → concat → validate → write. Returns ``(data, provenance)`` frames.
+
+    With ``write``, also writes the station dimension ``data/processed/stations.csv``
+    (the seed with DWR reference division / district names, #122)."""
+    out = _coreclean.run(
         config.get_sources(),
         discover=lambda src: src.discover(sites=sites, meas_types=meas_types),
         sources=sources, fail_on_empty=fail_on_empty, write=write,
@@ -25,3 +28,6 @@ def run(*, sources: list[str] | None = None, sites: set[str] | None = None, meas
         long_columns=schema.LONG_COLUMNS, validate=schema.validate,
         key_id_col="site_id", parser_module_prefix="climate_stations",
     )
+    if write:
+        stations.write_station_dimension()
+    return out
