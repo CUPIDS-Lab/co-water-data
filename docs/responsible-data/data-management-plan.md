@@ -42,7 +42,7 @@ The legal and ethical regimes that bind this project:
 - **Human subjects / IRB:** not engaged — the project analyzes *published* journalism, not primary data collected from human subjects. Revisit if scope ever shifts to interviewing journalists.
 - **Copyright / fair use:** the load-bearing regime for the corpus. Text-and-data-mining of in-copyright news for **non-consumptive research** is the basis; it holds only while the public site shows **metadata + short excerpts + archived links, never republished full article text**. Respect `robots.txt` and outlet ToS.
 - **Licensed-database terms:** Nexis Uni, NewsBank, ProQuest, Factiva forbid bulk/automated download — manual export within license terms only; no redistribution.
-- **Privacy:** journalists are public figures acting professionally; record professional information only, offer a correction/right-to-respond pathway, and use `coverage_tier` to avoid mislabeling.
+- **Privacy:** journalists are public figures acting professionally; record professional information only, offer a correction/right-to-respond pathway, and use `coverage_tier` (a journalist's level of environmental reporting: dedicated beat, frequent, or occasional) to avoid mislabeling.
 
 These are hard gates, not advisory preferences — they can constrain or redirect what may be collected, linked, retained, or published, and they take precedence over convenience.
 
