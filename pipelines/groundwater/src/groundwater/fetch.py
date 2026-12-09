@@ -5,6 +5,10 @@
   ``_urls.json`` beside it for ``provenance.csv``.
 - HTTP 404 means zero records (DWR convention); 403 (throttle or the anonymous
   daily limit) and 429/503 are retried with back-off, then logged.
+- The USGS cross-walk (#155) is ``fetch_usgs``: about 210 batched requests to the
+  USGS Water Data OGC API, saved under ``data/original/usgs_gw_sites/<vintage>/``
+  with the same ``_urls.json`` index, through a plain session that sends the
+  optional ``USGS_API_KEY`` to USGS only.
 - Errors are durable, not fatal: a failure goes to ``data/audit/fetch_errors.json``
   and the run continues. An existing page is not fetched again, so an interrupted
   ``--mode history`` resumes with ``--no-fresh``.
@@ -19,7 +23,7 @@ from pathlib import Path
 from co_pipeline_core import fetch as _corefetch
 from co_pipeline_core.provenance import sha256_file
 
-from groundwater import config, sources
+from groundwater import config, sources, usgs
 from groundwater.sources import Artifact
 
 
@@ -97,8 +101,70 @@ def fetch_all(arts: list[Artifact], *, force: bool = False, log=print) -> list[P
     manifest = json.loads(config.MANIFEST.read_text()) if config.MANIFEST.exists() else {}
     manifest.update({str(p.relative_to(config.ORIGINAL)): sha256_file(p) for p in saved})
     config.MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+    _append_errors(errors)
+    return saved
+
+
+def usgs_session():
+    """A plain (uncached) session for the USGS OGC API. The optional key goes in the
+    ``X-Api-Key`` header; ``fetch_usgs`` refuses any URL off the USGS host, so the
+    key never reaches another host or a URL."""
+    import requests
+
+    sess = requests.Session()
+    sess.headers.update({"User-Agent": config.USER_AGENT})
+    if config.USGS_API_KEY:
+        sess.headers["X-Api-Key"] = config.USGS_API_KEY
+    return sess
+
+
+def _append_errors(errors: list[dict]) -> None:
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     err_path = config.AUDIT / "fetch_errors.json"
     old = json.loads(err_path.read_text()) if err_path.exists() else []
     err_path.write_text(json.dumps(old + errors, indent=2))
+
+
+def fetch_usgs(vintage: str, ids: list[str], *, force: bool = False, sess=None,
+               log=print) -> list[Path]:
+    """The USGS cross-walk requests for ``ids`` (USGS site numbers). A saved batch is
+    not fetched again. A response with a ``next`` page is an error, never saved
+    truncated. Returns the saved paths."""
+    from urllib.parse import urlparse
+
+    sess = sess or usgs_session()
+    folder = config.ORIGINAL / usgs.SOURCE / vintage
+    folder.mkdir(parents=True, exist_ok=True)
+    saved: list[Path] = []
+    errors: list[dict] = []
+    plan = usgs.discover(ids)
+    for name, url in plan:
+        path = folder / name
+        try:
+            if urlparse(url).hostname != usgs.HOST:
+                raise ValueError(f"not a USGS URL: {url}")
+            if force or not path.exists():
+                resp = _corefetch.get_with_retry(sess, url, max_retries=config.MAX_RETRIES,
+                                                 timeout=config.REQUEST_TIMEOUT,
+                                                 retry_codes=(429, 500, 502, 503, 504))
+                resp.raise_for_status()
+                payload = resp.json()
+                if any(lk.get("rel") == "next" for lk in payload.get("links", []) or []):
+                    raise RuntimeError("more than one page; lower usgs.BATCH")
+                path.write_text(json.dumps(payload))
+                _record_url(path, url)
+                time.sleep(config.RATE_LIMIT_SECONDS)
+        except Exception as err:  # noqa: BLE001  (durable, not fatal)
+            errors.append({"source": usgs.SOURCE, "url": url,
+                           "error": f"{type(err).__name__}: {err}",
+                           "at": _dt.datetime.now(_dt.UTC).isoformat()})
+            log(f"  ✗ usgs {name}: {type(err).__name__}: {err}")
+            continue
+        saved.append(path)
+    log(f"  → usgs cross-walk: {len(saved)}/{len(plan)} request(s) for {len(ids):,} site ids")
+    config.MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    manifest = json.loads(config.MANIFEST.read_text()) if config.MANIFEST.exists() else {}
+    manifest.update({str(p.relative_to(config.ORIGINAL)): sha256_file(p) for p in saved})
+    config.MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+    _append_errors(errors)
     return saved

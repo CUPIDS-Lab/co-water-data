@@ -14,7 +14,7 @@ import pandas as pd
 from co_pipeline_core import audit as _coreaudit
 from co_pipeline_core import personal_info
 
-from groundwater import config
+from groundwater import config, usgs
 
 
 def profile_raw() -> str:
@@ -63,6 +63,10 @@ def summarize(tables: dict[str, pd.DataFrame]) -> str:
           f"geophysical-log wells: **{len(lw):,}** · log picks: **{len(pk):,}**"), ""]
     L += ["## Personal information (GOVERNANCE.md rule 3)", ""]
     L += privacy_lines(w, w["monitoring_network"], "Water-level wells")
+    if len(w):
+        L.append("  - rounded wells carrying a 15-digit `usgsSiteId`, which encodes latitude and "
+                 "longitude to the second: "
+                 f"**{usgs.encodes_location(w.loc[~w['monitoring_network'], 'usgsSiteId']):,}**")
     L += privacy_lines(lw, None, "Geophysical-log wells")
     L.append("")
     if len(lv):
@@ -82,6 +86,17 @@ def summarize(tables: dict[str, pd.DataFrame]) -> str:
                f"{int(w['usgsSiteId'].notna().sum()):,}"),
               ("- Wells with a permit receipt (join to well-permits): "
                f"{int(w['receipt'].notna().sum()):,}"), ""]
+    xw = tables.get("usgs_crosswalk")
+    if xw is not None:
+        sp = usgs.compare_spans(w, xw)
+        L += ["## USGS cross-walk (usgs-crosswalk.csv)", "",
+              (f"- USGS site ids carried by wells: {len(xw):,} ({sp['wells_with_usgs_id']:,} wells); "
+               f"USGS lists {int(xw['usgs_found'].sum()):,}; "
+               f"with a USGS depth-to-water (72019) record: {int(xw['usgs_levels_end'].notna().sum()):,}"),
+              (f"- Of {sp['wells_usgs_levels']:,} wells with a USGS record: USGS's starts before DWR's "
+               f"`porStart` for {sp['usgs_starts_earlier']:,}, ends after DWR's `porEnd` for "
+               f"{sp['usgs_ends_later']:,}; DWR's runs past USGS's for {sp['dwr_ends_later']:,}"),
+              "", _md_table(_counts(xw["usgs_site_type_code"].rename("usgs_site_type_code"))), ""]
     if len(lw):
         L += ["## Geophysical logs by type", "", _md_table(_counts(lw["logType"])), ""]
     return "\n".join(L) + "\n"

@@ -40,6 +40,11 @@ def parse_empty(columns: list[str]) -> pd.DataFrame:
     return _typed(pd.DataFrame(columns=columns))
 
 
+def retype(df: pd.DataFrame) -> pd.DataFrame:
+    """Apply :func:`parse`'s types to columns read back from a published CSV."""
+    return _typed(df.copy())
+
+
 def _typed(df: pd.DataFrame) -> pd.DataFrame:
     df = personal_info.drop_personal(df)
     for col in df.columns:

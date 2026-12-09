@@ -4,7 +4,7 @@ import pandas as pd
 from groundwater import clean, fetch, pipeline
 
 
-def test_demo_run_publishes_four_tables(sandbox):
+def test_demo_run_publishes_four_tables_and_the_usgs_crosswalk(sandbox):
     assert pipeline.run(mode="demo", vintage="2026-12-09", log=lambda *_: None) == 0
     proc = sandbox / "processed"
     wells = pd.read_csv(proc / "wells.csv")
@@ -17,7 +17,16 @@ def test_demo_run_publishes_four_tables(sandbox):
     assert "cells holding exactly one rounded well" in summary
     assert summary.count("more precision: **0**") == 2
     prov = pd.read_csv(proc / "provenance.csv")
-    assert prov["source_url"].str.contains("fields=").all() and len(prov) == 5
+    dwr = prov["source"].str.startswith("dwr_")
+    assert prov.loc[dwr, "source_url"].str.contains("fields=").all() and dwr.sum() == 5
+    # USGS requests name their columns and never ask for geometry (#155)
+    assert (prov.loc[~dwr, "source_url"].str.contains("properties=")
+            & prov.loc[~dwr, "source_url"].str.contains("skipGeometry=true")).all()
+    assert (~dwr).sum() == 2
+    xw = pd.read_csv(proc / "usgs-crosswalk.csv", dtype={"usgsSiteId": str})
+    assert len(xw) == 11 and xw["usgs_found"].all()      # 11 of the 12 demo wells carry one
+    assert "USGS cross-walk" in summary
+    assert "encodes latitude and longitude to the second: **" in summary
 
 
 def test_latest_modified_wins_per_measurement():
@@ -38,3 +47,23 @@ def test_live_run_with_a_failed_request_exits_partial(sandbox, monkeypatch):
     monkeypatch.setattr(fetch, "fetch_all", fake_fetch_all)
     monkeypatch.setattr(pipeline.sources, "discover", lambda vintage: [])
     assert pipeline.run(mode="live", vintage="2026-12-09", log=lambda *_: None) == pipeline.EX_PARTIAL
+
+
+def test_monthly_window_merges_onto_a_history_vintage(sandbox, tmp_path):
+    """--levels-base: the full record survives, a re-modified measurement is replaced,
+    and base rows keep the stamps of the run that retrieved them."""
+    assert pipeline.run(mode="demo", vintage="2026-12-09", log=lambda *_: None) == 0
+    hist = pd.read_csv(sandbox / "processed" / "water-levels.csv")
+    base = hist.assign(snapshot_date="2026-01-01", run_id="HIST")
+    base = pd.concat([base, base.iloc[[0]].assign(measurementDate="1950-01-01")])
+    base.loc[base.index[1], "depthToWater"] = -1.0              # an old value, modified later
+    base_csv = tmp_path / "base.csv"
+    base.to_csv(base_csv, index=False)
+    assert pipeline.run(mode="demo", vintage="2026-12-09", levels_base=base_csv,
+                        log=lambda *_: None) == 0
+    out = pd.read_csv(sandbox / "processed" / "water-levels.csv")
+    assert len(out) == len(hist) + 1                            # the 1950 row is kept
+    assert not (out["depthToWater"] == -1.0).any()              # a tie: this run's row wins
+    old = out[out["measurementDate"] == "1950-01-01"]
+    assert old["snapshot_date"].tolist() == ["2026-01-01"] and old["run_id"].tolist() == ["HIST"]
+    assert out.groupby(["wellId", "measurementDate"]).size().max() == 1

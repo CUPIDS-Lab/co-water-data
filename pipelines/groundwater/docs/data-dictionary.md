@@ -1,6 +1,6 @@
 # Data dictionary — groundwater
 
-Four published tables plus a provenance sidecar, all under `data/processed/`. Every row carries `source`, `snapshot_date` (UTC date of the run) and `run_id` (UTC time the clean step ran). Column names are DWR's own, so they can be looked up in the API help (<https://dwr.state.co.us/Rest/GET/Help>). Depths and elevations are in feet; dates are local calendar dates.
+Four published tables, the USGS cross-walk and a provenance sidecar, all under `data/processed/`. Every row carries `source`, `snapshot_date` (UTC date of the run) and `run_id` (UTC time the clean step ran). Column names are DWR's own, so they can be looked up in the API help (<https://dwr.state.co.us/Rest/GET/Help>). Depths and elevations are in feet; dates are local calendar dates.
 
 **Personal information.** Never fetched: `wellName`, `contact`, `section`, `q160`/`q40`/`q10`, the footage columns (`coordinatesNs`/`coordinatesEw` and directions on wells; `coordsns`/`coordsew` on log wells), `locationNumber`/`locnum`, and the picks' free-text `comment` (`GOVERNANCE.md` §Personal information in public agency records). `tests/test_personal_info.py` fails if one is added.
 
@@ -12,7 +12,7 @@ Four published tables plus a provenance sidecar, all under `data/processed/`. Ev
 | `wellId` | DWR's unique well id (key; joins every table here) |
 | `wdid` | DWR structure id, when the well is also a diversion structure |
 | `receipt`, `permit` | Well-permit receipt and permit number (join to the well-permits pipeline) |
-| `usgsSiteId` | USGS site id (cross-walk to USGS groundwater data) |
+| `usgsSiteId` | USGS site id (joins `usgs-crosswalk.csv`). A 15-digit id encodes the site's latitude and longitude to the second, so it locates a rounded well to about 30 m; it is kept under GOVERNANCE.md's authoritative-ID rule (#186 asks to confirm that for an ID that encodes a location) |
 | `division`, `waterDistrict`, `county` | Administrative location |
 | `designatedBasin`, `managementDistrict` | Designated ground water basin and management district, if any |
 | `publicationName` | DWR basin water-level publication (network) the well belongs to, e.g. `DENVER BASIN`, `NORTHERN HIGH PLAINS`, `WEST SLOPE`; blank if none |
@@ -49,7 +49,9 @@ Four published tables plus a provenance sidecar, all under `data/processed/`. Ev
 | `publication` | That publication's name |
 | `modified` | Last time DWR modified the measurement |
 
-One row per `wellId` + `measurementDate` (the most recently modified when DWR returns two). After `--mode live` this holds the measurements modified in the last 720 days; after `--mode history`, the full record of the wells pulled.
+One row per `wellId` + `measurementDate` (the most recently modified when DWR returns two). After `--mode live` this holds the measurements modified in the last 720 days; after `--mode history`, the full record of the wells pulled. With `--levels-base <previous water-levels.csv>` the run's rows are merged onto that file (latest `modified` wins); rows taken from the base keep the `snapshot_date` and `run_id` of the run that retrieved them.
+
+Many of these measurements are USGS's: DWR re-serves them (`dataSource = USGS`). This table is their one published copy in the Hub; USGS's own record for the same well is described, not duplicated, in `usgs-crosswalk.csv`.
 
 ## `geophysical-log-wells.csv` (`groundwater/geophysicallogs/wells`)
 
@@ -59,9 +61,26 @@ As `wells.csv` for the shared columns, plus: `ecmcId` (Colorado Energy and Carbo
 
 `wellId` (joins `geophysical-log-wells.csv`), `aquifer`, `gLogTopDepth` / `gLogBaseDepth` (depth to the aquifer's top and base, ft), `gLogTopElev` / `gLogBaseElev` (their elevations, ft above sea level), `gLogThickness` (total sand thickness, ft), `modified`. One row per `wellId` + `aquifer`.
 
+## `usgs-crosswalk.csv` — USGS cross-walk (USGS Water Data OGC API, #155)
+
+One row per USGS site id that a well in `wells.csv` carries, rebuilt on every live run from `monitoring-locations` and `field-measurements-metadata`. No coordinates or USGS station names are requested (for wells the USGS name is a local well number that encodes township, range, section and quarters). DWR's 15 `RGDSSP01`…`RGDSSP15` values are Rio Grande Decision Support System ids, not USGS sites, and are left out.
+
+| Column | Meaning |
+|---|---|
+| `usgsSiteId` | USGS site number (key; joins `wells.usgsSiteId`) |
+| `dwr_wells` | Number of DWR wells carrying this id (a few ids are on two wells) |
+| `usgs_found` | False when USGS does not list the id (a typo in DWR's record or a retired site) |
+| `usgs_agency_code` | Agency USGS credits for the site |
+| `usgs_site_type_code` | USGS site type (`GW` well, `GW-TH` test hole, …) |
+| `usgs_aquifer_code`, `usgs_national_aquifer_code`, `usgs_aquifer_type_code` | USGS local and national aquifer codes; aquifer type (`C` confined, `U` unconfined, …) |
+| `usgs_well_depth_ft`, `usgs_hole_depth_ft` | Well and hole depth as USGS records them (ft) |
+| `usgs_levels_begin`, `usgs_levels_end` | First and last date of USGS's own depth-to-water field measurements (parameter 72019); blank if USGS has none |
+
+Compare `usgs_levels_begin`/`usgs_levels_end` with the well's `porStart`/`porEnd` to see where USGS's record extends past DWR's copy; the audit summary counts those wells.
+
 ## `provenance.csv`
 
-One row per saved response page: `source`, `vintage`, `source_url` (the exact request, including its `fields=` list), `retrieved_at`, `sha256`, `extraction_quality`, `extraction_notes`, `parser_module`, `source_license`.
+One row per saved response page (DWR pages and the USGS cross-walk batches, `source = usgs_gw_sites`): `source`, `vintage`, `source_url` (the exact request, including its `fields=` list), `retrieved_at`, `sha256`, `extraction_quality`, `extraction_notes`, `parser_module`, `source_license`.
 
 ## State of Colorado data disclaimer
 

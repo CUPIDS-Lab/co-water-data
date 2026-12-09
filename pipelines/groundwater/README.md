@@ -19,13 +19,16 @@ Colorado Division of Water Resources (DWR) groundwater data, person-free: about 
 | `data/processed/water-levels.csv` | measurement | `wellId` + `measurementDate` |
 | `data/processed/geophysical-log-wells.csv` | well with a geophysical log | `wellId` |
 | `data/processed/geophysical-log-picks.csv` | aquifer picked in a log | `wellId` + `aquifer` |
+| `data/processed/usgs-crosswalk.csv` | USGS site id carried by a well | `usgsSiteId` |
 | `data/processed/provenance.csv` | saved response page | request URL (with its column list), SHA-256 |
 
-Join keys to other datasets: `receipt` / `permit` → [well permits](../well-permits/), `wdid` → DWR structures and [water rights](../water-rights/), `usgsSiteId` → USGS groundwater sites. Columns: [`docs/data-dictionary.md`](docs/data-dictionary.md). What the API does and doesn't allow: [`docs/survey-notes.md`](docs/survey-notes.md).
+Join keys to other datasets: `receipt` / `permit` → [well permits](../well-permits/), `wdid` → DWR structures and [water rights](../water-rights/), `usgsSiteId` → USGS groundwater sites through `usgs-crosswalk.csv` (#155). Columns: [`docs/data-dictionary.md`](docs/data-dictionary.md). What the API does and doesn't allow: [`docs/survey-notes.md`](docs/survey-notes.md).
 
 ### Caveats to read first
 
-- **The monthly run carries two years of measurements, not the full record.** DWR lets `wellmeasurements` be filtered only by `wellId` or by a `modified` date within the last two years. The monthly refresh (`--mode live`) takes every well plus the measurements modified in the last 720 days; the full history is one request per well (`--mode history`, about 23,000 requests, `CDSS_API_KEY` needed). `porStart` / `porEnd` / `porCount` on `wells.csv` always describe the full record.
+- **The monthly run carries two years of measurements, not the full record.** DWR lets `wellmeasurements` be filtered only by `wellId` or by a `modified` date within the last two years. The monthly refresh (`--mode live`) takes every well plus the measurements modified in the last 720 days; the full history is one request per well (`--mode history`, about 23,000 requests, `CDSS_API_KEY` needed). `porStart` / `porEnd` / `porCount` on `wells.csv` always describe the full record: 1,028,604 measurements on 2026-12-09, 580,880 of them (56%) at the 1,813 monitoring-network wells, so `--network-only` fetches over half the record in 8% of the per-well requests. The first history pull has not been run yet; on 2026-12-09 the key's daily limit was spent before it could start (#155). One monthly run on 2026-12-09 took 16 minutes for 23,000 wells, 6,116 log wells, 52,150 measurements and 294 picks (one 30-day window answered HTTP 500 and was logged; the run exited 2).
+- **USGS measurements have one copy here.** Most levels are USGS's, re-served by DWR (`dataSource = USGS`). `water-levels.csv` is their only published copy in the Hub. `usgs-crosswalk.csv` describes USGS's own record for each well's USGS site (site type, aquifer, depth, first and last USGS measurement) without repeating the values. In a random sample of 200 USGS-measured wells, DWR's record held as many measurement days as USGS's at 184 wells (2,855 against 2,852 in all). The audit counts the 526 wells whose USGS record runs past DWR's.
+- **`usgsSiteId` locates a well.** A 15-digit USGS site number encodes the site's latitude and longitude to the second, so it places a rounded well to about 50 m. It is kept, because `GOVERNANCE.md` publishes USGS site numbers as authoritative IDs; [#186](https://github.com/CUPIDS-Lab/co-water-data/issues/186) asks the maintainer to confirm that rule for an ID that encodes a location.
 - **Data sources differ.** Most wells are measured by USGS; others by DWR, Colorado State University, municipalities and districts, and some `dataSource` values are report citations (`USGS 2004a`, `CSU 2005`). Compare like with like.
 - **Depth vs. elevation.** `depthWaterBelowLandSurface` (feet below ground; negative = above ground, a flowing well) and `elevationOfWater` (feet above sea level) are both published; `delta` is DWR's change from the previous measurement.
 - **Rounded wells.** Wells outside the monitoring networks are rounded to 0.01°: fine for basin and aquifer work, too coarse for well-to-stream distances. The audit reports how many 0.01° cells hold a single rounded well.
@@ -35,15 +38,16 @@ Join keys to other datasets: `receipt` / `permit` → [well permits](../well-per
 ```bash
 cd pipelines/groundwater
 uv sync --extra dev
-uv run pytest -q                                      # 17 tests, offline
+uv run pytest -q                                      # 24 tests, offline
 uv run python -m groundwater.pipeline --mode demo     # offline: fixtures → clean → audit
-uv run python -m groundwater.pipeline --mode live     # wells + last two years of changes (~20 calls)
+uv run python -m groundwater.pipeline --mode live     # wells + last two years of changes (~65 DWR + ~210 USGS calls)
 CDSS_API_KEY=... uv run python -m groundwater.pipeline --mode history                 # full record
 uv run python -m groundwater.pipeline --mode history --network-only                   # ~1,800 network wells
 uv run python -m groundwater.pipeline --mode history --no-fresh --vintage 2026-12-09  # resume
+uv run python -m groundwater.pipeline --mode live --levels-base history/water-levels.csv  # monthly window merged onto a history vintage
 ```
 
-The key is sent in the `Token` header, never in a URL. Errors are logged to `data/audit/fetch_errors.json` and the run continues.
+The key is sent in the `Token` header, never in a URL. The USGS cross-walk needs no key; an optional `USGS_API_KEY` goes only to USGS, in the `X-Api-Key` header. Errors are logged to `data/audit/fetch_errors.json` and the run continues.
 
 ## How to load
 

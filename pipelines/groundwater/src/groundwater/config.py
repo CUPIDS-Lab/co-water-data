@@ -24,6 +24,7 @@ WELLS_CSV = PROCESSED / "wells.csv"
 LEVELS_CSV = PROCESSED / "water-levels.csv"
 LOG_WELLS_CSV = PROCESSED / "geophysical-log-wells.csv"
 PICKS_CSV = PROCESSED / "geophysical-log-picks.csv"
+USGS_XWALK_CSV = PROCESSED / "usgs-crosswalk.csv"
 PROVENANCE_CSV = PROCESSED / "provenance.csv"
 MANIFEST = ORIGINAL / "manifest.json"
 
@@ -35,6 +36,9 @@ MAX_RETRIES = int(os.environ.get("GROUNDWATER_MAX_RETRIES", "5"))
 # Optional for the monthly run (about 20 calls). The full per-well history is about
 # 23,000 calls, beyond the anonymous 1,000 a day: set the key for --mode history.
 CDSS_API_KEY = _core.load_cdss_api_key(PROJECT_DIR)
+# USGS Water Data OGC API (the cross-walk, #155): no key needed for its ~210 calls;
+# an optional key raises the rate limit. Sent only to USGS, in the X-Api-Key header.
+USGS_API_KEY = os.environ.get("USGS_API_KEY", "").strip()
 
 
 def load_sources_config() -> dict:
