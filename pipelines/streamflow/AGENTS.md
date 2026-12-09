@@ -10,7 +10,7 @@ A data-liberation pipeline that pulls **Colorado stream/river flow** (daily mean
 
 ```bash
 uv sync
-uv run pytest                 # 48 tests, offline
+uv run pytest                 # 51 tests, offline
 # then run notebooks/streamflow-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m streamflow.pipeline --mode demo --fresh    # offline smoke test
 uv run python -m streamflow.pipeline --mode live --fresh \
@@ -35,7 +35,7 @@ uv run python scripts/build_sites_seed.py                    # regenerate the se
 | `src/streamflow/audit.py` | `profile_raw`, `audit_processed`, `coverage_report`, `variables_report`, `reconcile`, **`reconcile_cross_source`**. |
 | `src/streamflow/scope.py` | **The scope rule (#76):** `build_seed` classifies every enumerated station (structured fields, never names) and assigns `scope` + `status`. Pure; fixture-tested. |
 | `src/streamflow/stations.py` | Per-gage catalog URLs + parsers and the USGS↔DWR cross-link resolver. |
-| `scripts/build_sites_seed.py` | Fetches the four station catalogs (USGS series + locations, CDSS surface-water + telemetry stations) and writes `sites.csv` via `scope.build_seed`. |
+| `scripts/build_sites_seed.py` | Fetches the four station catalogs (USGS series + locations, CDSS surface-water + telemetry stations; the CDSS calls name their columns with `fields=`) and writes `sites.csv` via `scope.build_seed`. Every run (`clean.run`) also writes the published `data/processed/sites.csv`: the seed + DWR division / district names from `co_pipeline_core.reference` (#122). |
 | `src/streamflow/provenance.py` | Per-extract `provenance.csv` writer + sha256. |
 | `data/{original,processed,audit,lookups}/` | Immutable raw · deliverable CSV · reports · crosswalks/config. `lookups/station_class_review.csv` is the one hand-edited seed input: reviewed station classes the builder applies. |
 | `docs/` | Survey notes, data dictionary, filter-pivot recipes. |
@@ -57,7 +57,7 @@ uv run python scripts/build_sites_seed.py                    # regenerate the se
 
 ## Test coverage
 
-All three parsers are fixture-tested against **real** (trimmed) API responses (`tests/test_{usgs_waterdata,usgs_nwis,dwr_cdss}.py`; the two USGS fixtures are the same gage and days through each API, and a test asserts they parse identically), including the ice-sentinel→NA regression and the DWR `value`-not-`measValue` guard; a **multi-source integration test** asserts the combined frame satisfies the schema + composite-key uniqueness and that the overlap values agree; `test_sources.py` pins the URL contract + sites filter; `test_audit_cross_source.py` checks the cross-source reconciliation math; `test_schema.py` guards the contract; `test_fetch.py` covers progress rendering and the OGC cursor walk (merge, no truncation on a failed page, never leaving the host, 404 = no data); `test_stations.py` asserts the committed seed carries station coordinates (lat/long within Colorado) and that the enumeration helpers (OGC and legacy RDB) parse coordinates/county/POR; `test_scope.py` runs the #76 rule on trimmed real catalog records (`fixtures/seed_catalogs_sample.json`: Palisade stays a river gage despite "DIV" in its name; canals deferred; springs and out-of-state stations out; review overrides; HUC basins; DWR well structures out with names withheld; tiers) and checks the committed seed and the fetch circuit breaker; `test_sources.py` also checks that the CDSS key never lands in a URL (#108). 48 tests; the suite runs offline with no network.
+All three parsers are fixture-tested against **real** (trimmed) API responses (`tests/test_{usgs_waterdata,usgs_nwis,dwr_cdss}.py`; the two USGS fixtures are the same gage and days through each API, and a test asserts they parse identically), including the ice-sentinel→NA regression and the DWR `value`-not-`measValue` guard; a **multi-source integration test** asserts the combined frame satisfies the schema + composite-key uniqueness and that the overlap values agree; `test_sources.py` pins the URL contract + sites filter; `test_audit_cross_source.py` checks the cross-source reconciliation math; `test_schema.py` guards the contract; `test_fetch.py` covers progress rendering and the OGC cursor walk (merge, no truncation on a failed page, never leaving the host, 404 = no data); `test_stations.py` asserts the committed seed carries station coordinates (lat/long within Colorado), that the enumeration helpers (OGC and legacy RDB) parse coordinates/county/POR, and that the published `data/processed/sites.csv` names every coded Colorado DWR station from `co_pipeline_core.reference` (#122); `test_scope.py` runs the #76 rule on trimmed real catalog records (`fixtures/seed_catalogs_sample.json`: Palisade stays a river gage despite "DIV" in its name; canals deferred; springs and out-of-state stations out; review overrides; HUC basins; DWR well structures out with names withheld; DWR division / district codes; tiers) and checks the committed seed and the fetch circuit breaker; `test_sources.py` also checks that the CDSS key never lands in a URL (#108). 51 tests; the suite runs offline with no network.
 
 ## Known limitations
 

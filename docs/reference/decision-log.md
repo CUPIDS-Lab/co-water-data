@@ -9,6 +9,13 @@ A running, dated record of design and data decisions and *why* they were made �
 - **Why:** a column with two meanings can't be filtered or joined safely. On all 118 DWR rows the old number equalled DWR's `waterDistrict`, so nothing was lost. `--codes-only` keeps this change from also moving every row's period of record and RISE coordinates. Those columns update on the next full metadata refresh.
 - **Consequences:** a consumer who read `basin` as a district number on DWR rows must use `water_district`. The 7 hand-entered DWR basin names are kept as they are. The 8 DWR ids that are WDIDs all agree with their `water_district`, and a test checks this.
 
+## 2026-12-09 — Streamflow seed regenerated for DWR division and district (#122)
+
+- **Context:** #122 asks streamflow to carry DWR's `division` / `waterDistrict` for its DWR stations. The CDSS `surfacewaterstations` record has both; the seed builder dropped them, and it requested the catalogs without `fields=`.
+- **Decision:** add `division` and `water_district` to `scope.SEED_COLUMNS` (DWR rows only; blank or `0` becomes blank), request both CDSS catalogs with `fields=` lists kept in `scope` (`DWR_STATION_FIELDS`, `DWR_TELEMETRY_FIELDS`), and regenerate `data/lookups/sites.csv` with `scripts/build_sites_seed.py --as-of 2026-12-09`. The names go in the published `data/processed/sites.csv`, joined through `co_pipeline_core.reference` (see the #122 entry below).
+- **Why:** the codes are DWR's own assignment for the station and need no inference; USGS rows are left blank rather than borrowing a DWR mirror's codes, so the column always means "what DWR says".
+- **Consequences:** apart from the two new columns, the regenerated seed differs from the morning's build only in 1,303 `end_date` values that moved forward by a day or two; stations, scopes and statuses are unchanged. 2,402 of 2,403 DWR rows have codes; two out-of-state stations get no district name.
+
 ## 2026-12-09 — DWR reference names: joined at publish, in each table's own column style (#122)
 
 - **Context:** #122 asks the DWR pipelines to carry division and district names from the shared reference lookups (#94, `co_pipeline_core.reference`) instead of bare codes or vendored code lists. Structures, telemetry, dam safety, water supply indices and irrigated lands already do. Climate stations, streamflow, reservoir storage, water rights, well permits, groundwater and admin calls publish codes only. Some keep their station attributes in a committed seed (`climate-stations/data/lookups/stations.csv`), which changes only by regeneration.
