@@ -2,21 +2,27 @@
 """Enrich the curated reservoir seed `data/lookups/reservoirs.csv` with station
 metadata (reproducible, in place — preserves the existing curated row set).
 
-Adds latitude / longitude / elevation_ft / county / start_date / end_date:
+Adds latitude / longitude / elevation_ft / county / division / water_district /
+start_date / end_date:
   • dwr_cdss rows — joined by `abbrev` to the CDSS telemetrystation (STORAGE)
-    catalog (coordinates, county, station period of record). The telemetrystation
-    record has no elevation, so `elevation_ft` stays blank for CDSS rows — a
-    reservoir's pool elevation is a measured variable (the ELEV series), not fixed
-    station metadata.
+    catalog (coordinates, county, DWR division and water district, station period
+    of record). The telemetrystation record has no elevation, so `elevation_ft`
+    stays blank for CDSS rows — a reservoir's pool elevation is a measured variable
+    (the ELEV series), not fixed station metadata. `basin` on a DWR row used to hold
+    the water-district number; that number now lives in `water_district` and a
+    numeric `basin` is blanked, so `basin` only ever holds a named basin (#122).
   • reclamation_rise rows — resolved by name to a RISE `location`, whose
     `locationCoordinates` (a GeoJSON point) and `elevation` are fixed site metadata
     (county / POR are not exposed on the RISE location, so they stay blank).
 
 This does NOT re-enumerate (so the curated 138-reservoir set is untouched); it only
 fills the metadata columns. Idempotent — re-running rewrites the same columns.
-Stdlib-only. Run: CDSS_API_KEY=… python scripts/build_reservoirs_seed.py
+`--codes-only` fills just `division` / `water_district` (and the `basin` split) from
+one CDSS call, leaving every other column and the RISE rows as they are.
+Stdlib-only. Run: CDSS_API_KEY=… python scripts/build_reservoirs_seed.py [--codes-only]
+The key, when set, goes in the `Token` header, never in the URL.
 """
-import csv, json, os, time, urllib.parse, urllib.request
+import argparse, csv, json, os, time, urllib.parse, urllib.request
 from pathlib import Path
 
 # Set CO_WATER_CONTACT (e.g. an email) to add a contact to the User-Agent.
@@ -27,7 +33,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "data" / "lookups" / "reservoirs.csv"
 CDSS = "https://dwr.state.co.us/Rest/GET/api/v2"
 RISE = "https://data.usbr.gov/rise/api"
-NEW_COLS = ["latitude", "longitude", "elevation_ft", "county", "start_date", "end_date"]
+NEW_COLS = ["latitude", "longitude", "elevation_ft", "county", "division", "water_district",
+            "start_date", "end_date"]
+CODE_COLS = ["division", "water_district"]
+# The catalog columns requested with fields= (GOVERNANCE.md rule 1, #93).
+CDSS_FIELDS = ["abbrev", "parameter", "division", "waterDistrict", "latitude", "longitude",
+               "county", "stationPorStart", "stationPorEnd"]
 
 def _cdss_key():
     if os.environ.get("CDSS_API_KEY"):
@@ -48,6 +59,8 @@ def get(url, jsonapi=False):
     headers = {"User-Agent": UA}
     if jsonapi:
         headers["Accept"] = "application/vnd.api+json"
+    if CDSS_KEY and urllib.parse.urlparse(url).hostname == "dwr.state.co.us":
+        headers["Token"] = CDSS_KEY               # only ever sent to DWR
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
@@ -56,9 +69,8 @@ def get(url, jsonapi=False):
 def cdss_storage_meta():
     """abbrev -> {latitude, longitude, county, start_date, end_date} for STORAGE
     telemetry stations. The API's `parameter` filter is unreliable — filter here."""
-    url = f"{CDSS}/telemetrystations/telemetrystation/?format=json&parameter=STORAGE&pageSize=50000"
-    if CDSS_KEY:
-        url += "&apiKey=" + urllib.parse.quote(CDSS_KEY, safe="")
+    url = (f"{CDSS}/telemetrystations/telemetrystation/?format=json&parameter=STORAGE"
+           f"&pageSize=50000&fields={','.join(CDSS_FIELDS)}")
     out = {}
     for r in get(url).get("ResultList", []) or []:
         if (r.get("parameter") or "") != "STORAGE":
@@ -70,10 +82,21 @@ def cdss_storage_meta():
             "latitude": r.get("latitude") or "",
             "longitude": r.get("longitude") or "",
             "county": (r.get("county") or "").strip().title(),
+            "division": _code(r.get("division")),
+            "water_district": _code(r.get("waterDistrict")),
             "start_date": (r.get("stationPorStart") or "")[:10],
             "end_date": (r.get("stationPorEnd") or "")[:10],
         }
     return out
+
+
+def _code(v):
+    """A DWR division / water-district code as text; blank or 0 -> ''."""
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return ""
+    return str(n) if n else ""
 
 
 def _fmt_elev(v):
@@ -124,6 +147,10 @@ def rise_meta(rise_item_ids):
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--codes-only", action="store_true",
+                    help="fill only division / water_district (and the basin split)")
+    args = ap.parse_args()
     rows = list(csv.DictReader(SEED.open()))
     src_cols = list(rows[0].keys()) if rows else []
     base = [c for c in src_cols if c not in NEW_COLS and c != "notes"]
@@ -140,9 +167,11 @@ def main():
         if row["source"] == "dwr_cdss":
             m = cdss.get(row["reservoir_id"])
             if m:
-                row.update(m)
+                row.update({c: m[c] for c in CODE_COLS} if args.codes_only else m)
                 n_dwr += 1
-        elif row["source"] == "reclamation_rise":
+            if row.get("basin", "").strip().isdigit():
+                row["basin"] = ""        # the district number now lives in water_district
+        elif row["source"] == "reclamation_rise" and not args.codes_only:
             m = rise_meta(row.get("rise_item_ids"))
             if m:
                 row.update(m)
@@ -157,7 +186,8 @@ def main():
     n_dwr_total = sum(r["source"] == "dwr_cdss" for r in rows)
     n_rise_total = sum(r["source"] == "reclamation_rise" for r in rows)
     print(f"wrote {SEED.name}: {len(rows)} rows; "
-          f"coordinates for {n_dwr}/{n_dwr_total} dwr_cdss + {n_rise}/{n_rise_total} rise")
+          f"{'codes' if args.codes_only else 'metadata'} for {n_dwr}/{n_dwr_total} dwr_cdss"
+          + ("" if args.codes_only else f" + coordinates for {n_rise}/{n_rise_total} rise"))
 
 
 if __name__ == "__main__":
