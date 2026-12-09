@@ -4,6 +4,9 @@ All notable changes to Colorado Environmental Data Hub are recorded here. Format
 
 ## [Unreleased]
 
+### Fixed
+- **Reservoir: RISE zeros no longer read as missing** ([#39](https://github.com/CUPIDS-Lab/co-water-data/issues/39)). The RISE parser read values with `result or value`, which turned a real `0` (a shut-off release, a drained pool) into NA. It now checks for `None` explicitly. On a full RISE pull (2026-12-09) 4,544 rows move from NA to 0 (4,498 `release_cfs`, 32 `storage_af`, 14 `elevation_ft`). Three tests built from trimmed real RISE responses; reservoir tests 31 → 34.
+
 ### Changed
 - **Streamflow: USGS retrieval moved off WaterServices** ([#74](https://github.com/CUPIDS-Lab/co-water-data/issues/74)), which USGS decommissions on 2027-02-22. `usgs_nwis` now pulls daily discharge from the USGS Water Data OGC API (`api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items`, vintage `ogcapi`, new parser `usgs_waterdata`) with cursor pagination and an optional `USGS_API_KEY`. The legacy parser stays for raw files saved before the switch. Parity on all 33 seed gages: values agree on 99.997% of 1,152,133 shared days (the rest are recent provisional values); the OGC API reports more qualifiers, kept in `qa_flag`. The seed builder and `stations` enumeration helpers moved to the OGC `monitoring-locations` / `time-series-metadata` collections (the rebuilt seed matched the committed one row for row), and the builder's User-Agent no longer hard-codes a personal address (`CO_WATER_CONTACT` adds one). `co_pipeline_core.clean` now lets a source name its parser per artifact, so `provenance.csv:parser_module` records the parser actually used. Streamflow tests 25 → 37.
 
