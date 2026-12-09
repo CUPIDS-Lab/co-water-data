@@ -75,7 +75,8 @@ copy `pipelines/_core/templates/test_personal_info.py` into `tests/`, filling in
 Registration is a **projection** — the repo's prose must agree with the built state.
 Update each of these (grep the count phrases afterward to confirm none are stale):
 
-- [ ] `README.md` — add the `## Pipelines` bullet; bump the pipeline count.
+- [ ] `README.md` — add a row to the `## The pipelines` table; bump the pipeline count.
+- [ ] `pipelines/README.md` — add the pipeline's detailed bullet under *The pipelines in detail*, and its box and source arrows to the diagram.
 - [ ] `AGENTS.md` — add to the "N are built" list (Where things are + How we work).
 - [ ] **Issues, not a roadmap file** — the PR closes the pipeline's issue (`Closes #NN`), which is a sub-issue of its epic (#7 water, #104 DWR); file each follow-up (first Dataverse publish, crosswalks, cross-checks) as its own issue with a label and milestone. Plans live in issues (`AGENTS.md` §Where plans live), so there is no roadmap file to update.
 - [ ] `CHANGELOG.md` — a `### Added` entry.
