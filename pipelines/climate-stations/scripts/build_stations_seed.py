@@ -18,12 +18,16 @@ import argparse
 import csv
 import html
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-UA = "co-environmental-data/climate-stations (CUPIDS Lab; accounts@brianckeegan.com)"
+# Set CO_WATER_CONTACT (e.g. an email) to add a contact to the User-Agent.
+_contact = os.environ.get("CO_WATER_CONTACT", "").strip()
+UA = ("co-water-data/climate-stations (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data"
+      + (f"; {_contact}" if _contact else "") + ")")
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "lookups" / "stations.csv"
 BASE = "https://dwr.state.co.us/Rest/GET/api/v2/climatedata/climatestations"

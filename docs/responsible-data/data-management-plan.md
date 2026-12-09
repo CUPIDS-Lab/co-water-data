@@ -14,7 +14,7 @@ Detailed per-field provenance lives in the relevant `DATA-DICTIONARY.md`, not he
 
 ## Storage & backup
 
-- **Catalog + code + docs:** committed to git (`CUPIDS-Lab/co-environmental-data`); GitHub is the source of record, with every contributor's clone a redundant copy.
+- **Catalog + code + docs:** committed to git (`CUPIDS-Lab/co-water-data`); GitHub is the source of record, with every contributor's clone a redundant copy.
 - **Liberated datasets:** regenerable from the source APIs by the **monthly CI refresh** (a full rebuild that self-heals upstream revisions); the canonical archived copy is the **Harvard Dataverse** deposit (citable DOI).
 - **Raw article HTML + Wayback snapshots (future):** Cloudflare R2, retained immutably so any label can be reconstructed; restricted tier.
 - **Backup cadence & responsibility:** git history + the monthly Dataverse draft are the backup; the project manager is responsible. Each pipeline's derived data (its own `data/processed/`) is treated as regenerable output, never a source of truth.
@@ -33,7 +33,7 @@ Who can reach which data follows the tiers in `GOVERNANCE.md` — public catalog
 
 ## Retention & secure disposal
 
-Retention is set per data class in `GOVERNANCE.md`: the catalog is kept permanently (versioned); archived HTML/snapshots are kept for the life of the corpus; licensed exports are kept only as long as the entitlement permits and then deleted; interim/processed data is regenerable and not retained as a source of truth. Sensitive journalist records (future) get minimal, time-bound retention with a disposal procedure defined before any are ingested. The project manager is the named custodian responsible for disposal; recording the disposal plan is part of what makes retention legitimate rather than open-ended accumulation.
+Retention is set per data class in `GOVERNANCE.md`: the catalog is kept permanently (versioned); archived HTML/snapshots are kept for the life of the corpus; licensed exports are kept only as long as the entitlement permits and then deleted; interim/processed data is regenerable and not retained as a source of truth. Sensitive journalist records (future) get minimal, time-bound retention with a disposal procedure defined before any are ingested; that procedure, and the breach-response procedure, are drafted in [`disposal-and-breach-response.md`](../governance/disposal-and-breach-response.md) and take effect on PI sign-off (#83). The project manager is the named custodian responsible for disposal; recording the disposal plan is part of what makes retention legitimate rather than open-ended accumulation.
 
 ## Compliance
 

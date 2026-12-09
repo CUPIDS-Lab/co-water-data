@@ -61,7 +61,37 @@ Hand-maintained, one entry per column. The machine-enforced side of this contrac
 ## Derived products (not columns)
 
 - **Basin percent of normal** — `audit.basin_percent_normal` writes `data/audit/basin-percent-normal-*.md` + `.json`: per-basin `100 × Σ current SWE / Σ day-of-year-median SWE` (NRCS 1991–2020 baseline), the headline snowpack metric. Reconciled against the NRCS basin report by `audit.reconcile_basin_pct_normal`.
+- **Dated snapshots (as published)** — see the next section.
 - **Co-location crosswalk** — `audit.colocated_pairs` writes the SNOTEL↔snow-course pairing (which historical snow course a SNOTEL continues), the basis for the cross-source check.
+
+## Dated snapshots — `data/processed/snapshots/` (issue #78)
+
+**As published vs. as revised.** `snowpack.csv` and the `data/audit/basin-percent-normal*` reports are rebuilt from the current AWDB record on every refresh, so they show the record **as revised**: NRCS replaces provisional SNOTEL values (`qaFlag=P`) and may update a station's history. A story's "X% of median" was computed from the record **as published** on its date. The snapshots keep the as-published figures: on each full live refresh the pipeline writes one dated pair and never touches it again (exclusive-create; the monthly workflow commits new files and refuses to change committed ones). To check a story, use the latest snapshot on or before its publication date, and compare `as_of_date` with the date the story describes. A snapshot records what *this pipeline* computed; it is not the NRCS basin report (see `reconcile_basin_pct_normal`). Snapshots exist only from the first refresh after this feature landed and only on refresh dates (monthly, the 1st); they cannot be back-filled.
+
+`basin_pct_normal_<YYYY-MM-DD>.csv` — one row per basin, plus `STATEWIDE`:
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `snapshot_date` | date | UTC date of the refresh that wrote the file (also in the file name). |
+| `as_of_date` | date | Data date the figures describe: the latest SNOTEL SWE date in the record. Usually a day or two before `snapshot_date`. |
+| `basin` | string | Colorado major-river basin (from `sites.csv`), or `STATEWIDE`. |
+| `stations` | int | SNOTEL stations with both a current value and a positive median. |
+| `current_swe_in` | float | Σ current SWE over those stations, in inches (0.01). |
+| `normal_swe_in` | float | Σ day-of-year **median** SWE over the same stations, in inches (0.01). |
+| `pct_of_normal` | int | `100 × current / normal`, rounded. This is "percent of median". |
+| `normals_period` | string | Baseline years for the median: `1991-2020`. |
+| `normal_basis` | string | `baseline` (medians from `normals_period`) or `full_record` (no station had data for that day in the baseline window, so the full record was used). |
+| `run_id` | string | Pipeline run id: UTC start time, plus `-gh<run id>-<attempt>` in GitHub Actions. |
+
+`station_swe_<YYYY-MM-DD>.csv` — one row per SNOTEL station with a value in the 7 days up to `as_of_date`. Same `snapshot_date`, `as_of_date`, `normals_period`, `normal_basis`, `run_id` columns, plus:
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `site_id` / `site_name` / `basin` | string | Station triplet, name, and basin (joins to `sites.csv`). |
+| `current_date` | date | Date of the station's current value (≤ `as_of_date`). |
+| `current_swe_in` | float | Station SWE on `current_date`, in inches. |
+| `normal_swe_in` | float | Station's median SWE for `as_of_date`'s month-day over `normals_period`; empty if it has no record for that day. |
+| `pct_of_normal` | int | Station percent of median; empty when the median is zero or missing (such stations are left out of the basin sums). |
 
 ## Known issues / limitations
 
