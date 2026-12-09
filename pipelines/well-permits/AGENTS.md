@@ -51,7 +51,7 @@ CDSS_API_KEY=... uv run python -m well_permits.pipeline --mode snapshot   # the 
 - **Duplicate rows collapse.** DWR returns one row per contact; without the contact columns they are identical, so `clean` drops exact duplicates (twice: before and after rounding). The remaining key is `receipt` + `locationType`; the audit counts any rows that still share it.
 - **Final permits have no coordinates.** Their location is only UTM / PLSS section / footage / a `location` point, all dropped by the rule.
 - **Receipt padding is stripped** (`"0000023 "` → `0000023`).
-- **Not ingested:** the permit action history (`wellpermitactionhistory`), which can only be queried by action name and date window. Tracked as a follow-up to #99.
+- **Not ingested:** the permit action history (`wellpermitactionhistory`), which can only be queried by action name and date window. Tracked in #140.
 
 ## Limits
 

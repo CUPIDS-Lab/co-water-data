@@ -26,7 +26,7 @@ Columns and their meanings: [`docs/data-dictionary.md`](docs/data-dictionary.md)
 - **Coordinates are generalized.** `latitude` / `longitude` are rounded to 0.01° (`coord_precision_deg = 0.01`): fine for county, basin, aquifer and well-density work, too coarse for well-to-stream distances. The audit reports how many 0.01° cells hold exactly one well.
 - **REST and the Socrata mirror differ by 2,351 rows** (2026-12-09). The mirror `wumm-7awb` carries 2,704 rows with no water division, which a REST query by division can't return, and REST carries 353 more rows within divisions (records added since the mirror's last refresh). REST is the source of record here. Each run re-checks the counts (`data/audit/count-reconciliation.md`).
 - **Final permits have no coordinates.** The Socrata dataset locates them only by UTM, PLSS section and footage, which the rule drops; they keep county, division, district, township and range.
-- **Not included:** the permit action history (`wellpermitactionhistory`), which can only be queried by action name and date range; see the follow-up issue linked from #99.
+- **Not included:** the permit action history (`wellpermitactionhistory`), which can only be queried by action name and date range; tracked in [#140](https://github.com/CUPIDS-Lab/co-water-data/issues/140).
 
 ## How to run
 
