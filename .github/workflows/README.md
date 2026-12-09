@@ -8,6 +8,7 @@ pipeline needs no workflow edit.
 |---|---|---|
 | [`pipelines-ci.yml`](pipelines-ci.yml) | PRs / pushes touching `pipelines/**` | `uv sync --extra dev` → `uv run pytest` → an **offline demo** of the full retrieve→publish flow. The fast guardrail; no network, no secrets. |
 | [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
+| [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) | daily `cron: 37 18 * * *` (11:37 MST / 12:37 MDT) + manual dispatch | Snapshots DWR's active administrative calls (one anonymous request) and commits the day's new `pipelines/admin-calls/data/processed/snapshots/active_calls_<date>.csv` to `main` through `persist-snapshots.sh` (#96). Append-only; no secret needed (`CDSS_API_KEY` is used if set). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
 
 ## The pipeline contract
@@ -92,7 +93,10 @@ creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
   `persist-snapshots` job (the only job with `contents: write`) commits files new to
   the repo via [`persist-snapshots.sh`](../scripts/persist-snapshots.sh). It never
   overwrites a committed snapshot and fails if a refresh produced a different copy
-  of one. It runs on live runs of `main` only. If you later choose to commit
+  of one. It runs on live runs of `main` only. The daily
+  [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) (#96) uses the
+  same script for admin-calls' daily snapshots of DWR's active-calls list, which DWR
+  overwrites in place. If you later choose to commit
   deliverables or open a data-review PR, bump the refresh job to `contents: write`
   (+ `pull-requests: write`).
 

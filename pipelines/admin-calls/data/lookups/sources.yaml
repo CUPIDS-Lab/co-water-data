@@ -1,0 +1,48 @@
+# Non-secret per-source configuration for the admin-calls pipeline.
+# Edited by hand; read by admin_calls.config.load_sources_config().
+# Secrets (the CDSS API key) come from the environment / dwr_api.json, never here.
+#
+# ✅ CONFIRMED markers were verified against the live API on 2026-12-09 (see
+#    docs/survey-notes.md).
+
+base_url: "https://dwr.state.co.us/Rest/GET/api/v2"
+
+# The columns requested with `fields=` (#93: request named columns only, so a
+# column DWR adds later is never cached without review). These are all 25 columns
+# the help page documents for both endpoints; none is a personal field.
+fields:
+  - callNumber
+  - callType
+  - dateTimeSet
+  - dateTimeReleased
+  - waterSourceName
+  - locationWdid
+  - locationWdidStreammile
+  - locationStructureName
+  - priorityWdid
+  - priorityStructureName
+  - priorityAdminNumber
+  - priorityOrderNumber
+  - priorityDate
+  - priorityNumber
+  - boundingWdid
+  - boundingStructureName
+  - setComments
+  - releaseComment
+  - division
+  - locationStructureLatitude
+  - locationStructureLongitude
+  - boundingStructureLatitude
+  - boundingStructureLongitude
+  - modified
+  - moreInformation
+
+dwr_calls_active:
+  endpoint: "administrativecalls/active/"       # ✅ 42 calls on 2026-12-08; one page
+  page_size: 50000
+
+dwr_calls_historical:
+  endpoint: "administrativecalls/historical/"   # ✅ 36,094 calls (1950-04-03 →); one page
+  # The default page is 50,000 rows (the maximum is 500,000). The full history fits
+  # one page today; fetch.py follows PageCount with pageIndex if it ever does not.
+  page_size: 50000
