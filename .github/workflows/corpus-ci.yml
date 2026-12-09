@@ -9,11 +9,11 @@ name: corpus-ci
 
 on:
   pull_request:
-    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources.json",
+    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources*.json",
             ".github/workflows/corpus-ci.yml"]
   push:
     branches: [main]
-    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources.json",
+    paths: ["corpus/**", "pipelines/_core/**", "docs/planning/colorado_environmental_data_sources*.json",
             ".github/workflows/corpus-ci.yml"]
   workflow_dispatch:
 

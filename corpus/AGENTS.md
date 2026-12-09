@@ -16,7 +16,8 @@ and `context/methodology.md`.
   links only (methodology section 6.1). `articles` holds pointers (`raw_html_key`,
   `text_key`), never text; a test enforces that no table has a text column.
 - **The catalog is read-only.** `dictionary.from_catalog` reads
-  `docs/planning/colorado_environmental_data_sources.json`; it never edits it.
+  the newest dated catalog vintage
+  (`docs/planning/colorado_environmental_data_sources.<YYYY-MM-DD>.json`); it never edits it.
 
 ## Conventions
 
