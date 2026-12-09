@@ -30,6 +30,14 @@ endpoints:
     fields: [abbrev, parameter, measDate, measValue, measUnit, flagA, flagB, measCount, modified]
     date_format: "%m/%d/%Y"
 
+  # Hourly aggregates of every in-scope series (--hourly, #153). Same fields as daily;
+  # measDate carries the hour. The response includes the midnight of endDate, so a
+  # request ends at the next water year's first hour and clean drops that hour.
+  hourly:
+    path: telemetrystations/telemetrytimeserieshour
+    fields: [abbrev, parameter, measDate, measValue, measUnit, flagA, flagB, measCount, modified]
+    date_format: "%m/%d/%Y"
+
   # One-time archive snapshots (--archive): how DWR computes flow from stage.
   # measMadeBy (staff initials, #93) and measRemarks (free text) are never requested.
   dischargemeasurements:
@@ -52,6 +60,11 @@ anonymous_days: 30
 # Full-history backfill (--backfill, #153): each station batch from its earliest
 # parameterPorStart, asked this many water years at a time (one window per request).
 backfill_years: 5
+
+# Hourly retrieval plan (#153): the rows one keyed day is assumed to carry, for the
+# batch table's day estimates. DWR does not publish the keyed limit; on 2026-12-09
+# the shared key passed about 2.45 million rows before a 403 (#128).
+hourly_rows_per_keyed_day: 2400000
 
 # Series published elsewhere (the seed builder marks them out of scope, so no series
 # has two copies in the Hub). Paths are relative to pipelines/.

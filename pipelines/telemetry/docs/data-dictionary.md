@@ -70,6 +70,21 @@ Those descriptions are DWR's conventional meanings, not a definition DWR publish
 | `measCount` | int | Readings behind the value (96 = a full day of 15-minute data) |
 | `modified` | text | When DWR last changed the value |
 
+## `telemetry_hourly/wy<YYYY>.csv` (from `telemetrytimeserieshour`, `--hourly`, in-scope series only, #153)
+
+One file per complete water year (October 1 to September 30, named for the year it ends). If a year would pass Dataverse's 2.5 GiB per-file limit, it is written as one file per DWR division instead (`wy<YYYY>-div<D>.csv`). Rows are ordered by division, parameter and station batch, then by `abbrev`, `parameter` and `measDate` within each batch. `telemetry_hourly/provenance.csv` lists every raw page behind the published years.
+
+| column | type | meaning |
+|---|---|---|
+| `abbrev`, `parameter`, `measDate` | text, text, text | Key. `measDate` is the hour as DWR publishes it, `YYYY-MM-DD HH:MM` in local (Mountain) time; DWR does not say whether the hour is labeled by its start or its end |
+| `measValue` | float | DWR's hourly aggregate of the hour's readings |
+| `measUnit` | text | Unit of `measValue` |
+| `flagA`, `flagB` | text | DWR data flags, as in `telemetry_daily` |
+| `measCount` | int | Readings behind the value (4 = a full hour of 15-minute data) |
+| `modified` | text | When DWR last changed the value |
+
+The 15-minute raw values (`telemetrytimeseriesraw`) are not pulled (maintainer decision, #153).
+
 ## Archive tables (`--archive`)
 
 - **`discharge_measurements`** (`telemetrydischargemeasurement`): field measurements DWR hydrographers make to check a gage's rating. `discharge` (cfs), `gageHeight` (ft), `gageHeightChange`, `shiftAdjustment` (the rating shift the measurement implies, ft), `percentDifference` (from the rating), `meanVelocity` (ft/s), `sectionArea` (ft²), `channelWidth` (ft), `measDuration` (h), `measMethod`, `measSections`, `meterNo`. `measMadeBy` (staff initials) and `measRemarks` (free text) are never requested. No key: `measNo` is often blank or repeated.
