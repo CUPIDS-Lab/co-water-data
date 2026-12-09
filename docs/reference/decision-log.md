@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Drop the disposal and breach-response procedures (#83)
+
+- **Context:** #83 drafted disposal and breach-response procedures for Restricted and Sensitive data (`docs/governance/disposal-and-breach-response.md`, PR #114), and the corpus ingest gate (`cejcorpus.config.BLOCKING_ISSUES`) required #83 to be closed before any article ingest.
+- **Decision (maintainer):** not needed; the project handles public data. The draft is kept, marked not adopted, and #83 is removed from the corpus ingest gate. #32–#36 still gate ingest.
+- **Why:** the maintainer's judgment that the corpus's inputs (published articles, public bylines) and the DWR data are public, so a formal breach procedure adds overhead without a matching risk.
+- **Consequences:** GOVERNANCE.md's summary points to the draft as reference only. If the project ever holds non-public personal data (for example licensed-database exports or private journalist records), revisit this entry and #83.
+
 ## 2026-12-09 — Retire the board's Priority / Size / Level fields (#90)
 
 - **Context:** the 2026-06-23 entry below moved priority, size and level from labels to Project fields, with `ROADMAP.md` as their source of truth. #90 retired `ROADMAP.md`, and the board-sync workflow sets only Status, so the three fields had no source and were set by hand or not at all.
