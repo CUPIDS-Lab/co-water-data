@@ -2,9 +2,11 @@
 
 A tidy, documented, reproducible dataset of **Colorado reservoir storage** —
 volume, pool elevation, and releases — liberated from three public APIs
-(CO DWR/CDSS, USBR Reclamation RISE, Northern Water) into a single long-format
+(CO DWR/CDSS — the Colorado Division of Water Resources' data platform; USBR Reclamation RISE — the U.S. Bureau of Reclamation's Reclamation Information Sharing Environment; Northern Water) into a single long-format
 CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements
 issue [#9](https://github.com/CUPIDS-Lab/co-water-data/issues/9).
+
+Acronyms and specialist terms (DWR, CDSS, RISE, C-BT, USBR, …) are spelled out in the repo [glossary](../../docs/reference/GLOSSARY.md).
 
 | source | reservoir_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|
@@ -29,7 +31,7 @@ uses* note in `AGENTS.md`.
 ```bash
 cd pipelines/reservoir-storage
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (32 tests, offline)
+uv run pytest                # verify the scaffold (35 tests, offline)
 uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top to bottom
 ```
 

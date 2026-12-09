@@ -123,3 +123,18 @@ tags: [plan, revision, project, refactor, ci, cupids]
 4. **Phase 6** (QA parity) — ongoing; do streamflow/snowpack first since their reconciliations already pass.
 
 After each phase: open a single-concern PR, let CI go green, **`git fetch` and verify `origin/main`** before merge (the ground moves). Keep the reservoir publish-gating untouched — it is the standard the rest should rise to.
+
+---
+
+## Tracking (added 2026-12-09)
+
+This is a dated record and is not edited to track progress. Its findings are tracked in issues ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90)):
+
+- Phase 0 (hygiene, isolation note): resolved by PR [#51](https://github.com/CUPIDS-Lab/co-water-data/pull/51).
+- Phase 1 (self-description): resolved by PR [#52](https://github.com/CUPIDS-Lab/co-water-data/pull/52); the remaining basin-count and rename drift by [#87](https://github.com/CUPIDS-Lab/co-water-data/issues/87).
+- Phase 2 (finish climate-stations): resolved by PR [#53](https://github.com/CUPIDS-Lab/co-water-data/pull/53).
+- Phase 3 (issue and milestone reconciliation): resolved by PR [#57](https://github.com/CUPIDS-Lab/co-water-data/pull/57).
+- Phase 4 (shared core): resolved by [#54](https://github.com/CUPIDS-Lab/co-water-data/issues/54).
+- Phase 5 (CI matrix): resolved by [#55](https://github.com/CUPIDS-Lab/co-water-data/issues/55).
+- Phase 6 (QA parity, README test-count gate): resolved by [#56](https://github.com/CUPIDS-Lab/co-water-data/issues/56) and [#55](https://github.com/CUPIDS-Lab/co-water-data/issues/55).
+- Phase 7 (landing runbook): resolved by PR [#59](https://github.com/CUPIDS-Lab/co-water-data/pull/59).
