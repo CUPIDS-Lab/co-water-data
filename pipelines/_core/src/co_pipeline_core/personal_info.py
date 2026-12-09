@@ -76,6 +76,20 @@ WELL_ROW_DROP: frozenset[str] = frozenset({
 #: Kept but generalized to :data:`PRECISION_DEG` on well rows (rule 3).
 GENERALIZE: frozenset[str] = frozenset({"latitude", "longitude"})
 
+#: Socrata mirrors whose column names don't carry the REST spelling's meaning, mapped
+#: to the REST column (or rule) they stand for. Checked only with ``socrata=True``,
+#: because the words are generic. ``wumm-7awb`` (well permits, checked 2026-12-09)
+#: names the well's street address ``address`` / ``city`` / ``stateorprovince`` /
+#: ``postal_code``, and ``location`` is a point that repeats latitude/longitude at
+#: full precision. Add a dataset's aliases here when a pipeline first reads it.
+SOCRATA_ALIASES: dict[str, str] = {
+    "address": "physicalAddress",
+    "city": "physicalCity",
+    "stateorprovince": "physicalStateOrProvince",
+    "postal_code": "physicalPostalCode",
+    "location": "latitude/longitude at full precision",
+}
+
 
 class PersonalInfoError(ValueError):
     """A column list or a table carries a column the personal-information rule drops."""
@@ -89,27 +103,33 @@ def _key(name: str) -> str:
 _ALWAYS = {_key(c) for c in ALWAYS_DROP}
 _WELL_ROW = {_key(c) for c in WELL_ROW_DROP}
 _PREFIXES = tuple(_key(p) for p in PREFIXES)
+_SOCRATA = {_key(c) for c in SOCRATA_ALIASES}
 
 
-def is_personal(column: str, *, mixed: bool = False) -> bool:
+def is_personal(column: str, *, mixed: bool = False, socrata: bool = False) -> bool:
     """True if rule 2 drops ``column``.
 
     ``mixed=True`` is for datasets whose rows are not all wells (structures, water
     rights): there the :data:`WELL_ROW_DROP` columns are allowed, because
-    :func:`blank_well_rows` blanks them on the well rows.
+    :func:`blank_well_rows` blanks them on the well rows. ``socrata=True`` also
+    checks the :data:`SOCRATA_ALIASES` of a data.colorado.gov mirror.
     """
     k = _key(column)
     if k in _ALWAYS or k.startswith(_PREFIXES):
         return True
+    if socrata and k in _SOCRATA:
+        return True
     return (not mixed) and k in _WELL_ROW
 
 
-def personal_columns(columns: Iterable[str], *, mixed: bool = False) -> list[str]:
+def personal_columns(columns: Iterable[str], *, mixed: bool = False,
+                     socrata: bool = False) -> list[str]:
     """The members of ``columns`` that rule 2 drops, in their original order."""
-    return [c for c in columns if is_personal(c, mixed=mixed)]
+    return [c for c in columns if is_personal(c, mixed=mixed, socrata=socrata)]
 
 
-def check_fields(fields: Iterable[str] | str, *, mixed: bool = False) -> list[str]:
+def check_fields(fields: Iterable[str] | str, *, mixed: bool = False,
+                 socrata: bool = False) -> list[str]:
     """Raise :class:`PersonalInfoError` if ``fields`` names a dropped column.
 
     ``fields`` is a column list or the comma-separated string sent as ``fields=`` /
@@ -118,7 +138,7 @@ def check_fields(fields: Iterable[str] | str, *, mixed: bool = False) -> list[st
         FIELDS = personal_info.check_fields(["receipt", "permit", "latitude", ...])
     """
     cols = [f.strip() for f in fields.split(",")] if isinstance(fields, str) else list(fields)
-    bad = personal_columns(cols, mixed=mixed)
+    bad = personal_columns(cols, mixed=mixed, socrata=socrata)
     if bad:
         raise PersonalInfoError(
             f"personal columns {bad} must not be fetched or published "
@@ -126,9 +146,10 @@ def check_fields(fields: Iterable[str] | str, *, mixed: bool = False) -> list[st
     return cols
 
 
-def drop_personal(df: pd.DataFrame, *, mixed: bool = False) -> pd.DataFrame:
+def drop_personal(df: pd.DataFrame, *, mixed: bool = False,
+                  socrata: bool = False) -> pd.DataFrame:
     """Return ``df`` without the columns rule 2 drops (for sources that can't select)."""
-    return df.drop(columns=personal_columns(df.columns, mixed=mixed))
+    return df.drop(columns=personal_columns(df.columns, mixed=mixed, socrata=socrata))
 
 
 def is_well_type(structure_type: pd.Series) -> pd.Series:

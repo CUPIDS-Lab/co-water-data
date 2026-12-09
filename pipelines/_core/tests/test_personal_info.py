@@ -25,6 +25,12 @@ def test_check_fields_rejects_dropped_columns_in_any_spelling():
                 ["physicalWhatever"], ["wellId", "wellName"], ["utmX"], ["section"]):
         with pytest.raises(pi.PersonalInfoError):
             pi.check_fields(bad)
+    # Socrata mirrors: generic words checked only when asked
+    assert pi.check_fields(["receipt", "address", "location"])
+    with pytest.raises(pi.PersonalInfoError):
+        pi.check_fields("receipt,permit,address,postal_code,location", socrata=True)
+    with pytest.raises(pi.PersonalInfoError):
+        pi.check_fields(["receipt", "utm_x", "coordsew_dir"], socrata=True)
     # mixed datasets may fetch the well-row columns; they are blanked per row instead
     assert pi.check_fields(["wdid", "structureName", "structureType", "utmX"], mixed=True)
     with pytest.raises(pi.PersonalInfoError):
