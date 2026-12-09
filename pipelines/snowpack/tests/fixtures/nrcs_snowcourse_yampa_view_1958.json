@@ -1,0 +1,93 @@
+[
+ {
+  "stationTriplet": "06J10:CO:SNOW",
+  "data": [
+   {
+    "stationElement": {
+     "elementCode": "SNWD",
+     "ordinal": 1,
+     "durationName": "SEMIMONTHLY",
+     "dataPrecision": 0,
+     "storedUnitCode": "in",
+     "originalUnitCode": "in",
+     "beginDate": "1951-02-01 00:00",
+     "endDate": "2100-01-01 00:00",
+     "derivedData": false
+    },
+    "values": [
+     {
+      "month": 1,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-03-01 00:00",
+      "value": 40
+     },
+     {
+      "month": 2,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-03-01 00:00",
+      "value": 56
+     },
+     {
+      "month": 3,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-04-01 00:00",
+      "value": 45
+     },
+     {
+      "month": 4,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-04-30 00:00",
+      "value": 41
+     }
+    ]
+   },
+   {
+    "stationElement": {
+     "elementCode": "WTEQ",
+     "ordinal": 1,
+     "durationName": "SEMIMONTHLY",
+     "dataPrecision": 1,
+     "storedUnitCode": "in",
+     "originalUnitCode": "in",
+     "beginDate": "1951-02-01 00:00",
+     "endDate": "2100-01-01 00:00",
+     "derivedData": false
+    },
+    "values": [
+     {
+      "month": 1,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-03-01 00:00",
+      "value": 10.9
+     },
+     {
+      "month": 2,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-03-01 00:00",
+      "value": 12.4
+     },
+     {
+      "month": 3,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-04-01 00:00",
+      "value": 15.9
+     },
+     {
+      "month": 4,
+      "monthPart": "2",
+      "year": 1958,
+      "collectionDate": "1958-04-30 00:00",
+      "value": 16.6
+     }
+    ]
+   }
+  ]
+ }
+]
