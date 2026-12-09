@@ -1,4 +1,4 @@
-"""The output contract: three processed tables, two of them also kept as snapshots.
+"""The output contract: five processed tables, two of them also kept as snapshots.
 
 - ``irrigated_parcels``: one row per irrigated parcel per mapped year, attributes
   only. No geometry, no parcel id (GOVERNANCE.md rule 2, #93).
@@ -6,6 +6,10 @@
   district, crop and irrigation method, with DWR division and district names (#94).
 - ``gis_archive``: one row per upstream zip: URL, size, sha256, ``Last-Modified``,
   retrieval time and the layers read. The archive record of the exact bytes.
+- ``parcel_uses`` (#161): Divisions 4-7 from DWR REST ``structures/parcelusets``, one
+  row per parcel per ditch WDID per mapped year; no parcel id or structure name.
+- ``parcel_use_acres`` (#161): prorated acres and rows by division, water district,
+  year, crop and irrigation method, with DWR names.
 
 Column names are snake_case renamings of the geodatabase fields
 (:data:`PARCEL_RENAME`). ``cal_year`` is the year in the layer's name;
@@ -23,10 +27,18 @@ _ACRES = ["region", "cal_year", "division", "division_name", "water_district",
 _ARCHIVE = ["archive", "file", "url", "description", "bytes", "sha256", "last_modified",
             "retrieved_at", "layers", "first_year", "last_year", "parcel_rows", "run_id"]
 
+_USES = ["division", "water_district", "wdid", "cal_year", "crop_type", "irrig_type",
+         "acres_prorated", "acres_total", "sw_wdid_count", "gw_wdid_count", "modified",
+         "run_id"]
+_USE_ACRES = ["division", "division_name", "water_district", "water_district_name",
+              "cal_year", "crop_type", "irrig_type", "rows", "acres_prorated", "run_id"]
+
 COLUMNS: dict[str, list[str]] = {
     "irrigated_parcels": _PARCELS,
     "irrigated_acres": _ACRES,
     "gis_archive": _ARCHIVE,
+    "parcel_uses": _USES,
+    "parcel_use_acres": _USE_ACRES,
 }
 #: Unique keys (``None``: parcels have no published id, so no key).
 KEYS: dict[str, list[str] | None] = {
@@ -34,12 +46,16 @@ KEYS: dict[str, list[str] | None] = {
     "irrigated_acres": ["region", "cal_year", "division", "water_district", "crop_type",
                         "irrig_type"],
     "gis_archive": ["archive"],
+    "parcel_uses": None,
+    "parcel_use_acres": ["division", "water_district", "cal_year", "crop_type", "irrig_type"],
 }
 #: Never null.
 REQUIRED: dict[str, list[str]] = {
     "irrigated_parcels": ["region", "layer", "cal_year", "acres"],
     "irrigated_acres": ["region", "cal_year", "parcels", "acres"],
     "gis_archive": ["archive", "file", "url", "bytes", "sha256", "retrieved_at"],
+    "parcel_uses": ["division", "water_district", "wdid", "cal_year", "acres_prorated"],
+    "parcel_use_acres": ["division", "water_district", "cal_year", "rows", "acres_prorated"],
 }
 TABLES = list(COLUMNS)
 
@@ -48,10 +64,18 @@ PARCEL_RENAME = {"CAL_YEAR": "source_cal_year", "DIV": "division",
                  "CROP_SRC": "crop_source", "IRRIG_TYPE": "irrig_type", "ACRES": "acres"}
 SW_COLUMNS = [f"SW_WDID{i}" for i in range(1, 10)]
 GW_COLUMNS = [f"GW_ID{i}" for i in range(1, 21)]
+#: DWR REST ``structures/parcelusets`` fields -> ``parcel_uses`` columns (#161).
+PARCEL_USE_RENAME = {"calYear": "cal_year", "landUse": "crop_type", "irrigType": "irrig_type",
+                     "acresProrated": "acres_prorated", "acresTotal": "acres_total",
+                     "assocSwWdid": "sw_wdid_count", "assocGwWdid": "gw_wdid_count"}
+PARCEL_USES_SORT = ["division", "water_district", "wdid", "cal_year", "crop_type",
+                    "irrig_type", "acres_total"]
 #: Joins the up-to-9 ditch WDIDs and up-to-20 well ids of one parcel.
 LIST_SEP = ";"
 INT_COLUMNS = {"cal_year", "source_cal_year", "division", "water_district", "parcels",
-               "bytes", "first_year", "last_year", "parcel_rows"}
+               "bytes", "first_year", "last_year", "parcel_rows", "rows", "sw_wdid_count",
+               "gw_wdid_count"}
+FLOAT_COLUMNS = {"acres", "acres_prorated", "acres_total"}
 TEXT_COLUMNS = {"crop_type", "crop_source", "irrig_type"}
 
 
@@ -61,7 +85,7 @@ def coerce(df: pd.DataFrame) -> pd.DataFrame:
     for col in out.columns:
         if col in INT_COLUMNS:
             out[col] = pd.to_numeric(out[col], errors="coerce").round().astype("Int64")
-        elif col == "acres":
+        elif col in FLOAT_COLUMNS:
             out[col] = pd.to_numeric(out[col], errors="coerce")
         elif col in TEXT_COLUMNS:
             s = out[col].astype("string").str.strip()
@@ -79,8 +103,9 @@ def validate(table: str, df: pd.DataFrame) -> pd.DataFrame:
     req = REQUIRED[table]
     if df[req].isna().any().any():
         raise ValueError(f"{table}: null value in {req}")
-    if "acres" in df and (df["acres"] < 0).any():
-        raise ValueError(f"{table}: negative acres")
+    for col in FLOAT_COLUMNS & set(df.columns):
+        if (df[col] < 0).any():
+            raise ValueError(f"{table}: negative {col}")
     key = KEYS[table]
     if key:
         dup = df[df.duplicated(key, keep=False)]

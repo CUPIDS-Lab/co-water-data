@@ -9,9 +9,9 @@ from pathlib import Path
 import pandas as pd
 from co_pipeline_core import personal_info
 
-from irrigated_lands import fetch, parsers, schema, sources
+from irrigated_lands import fetch, parcel_uses, parsers, schema, sources
 
-FETCH_FIELDS = [sources.columns()]
+FETCH_FIELDS = [sources.columns(), parcel_uses.fields()]
 MIXED = False
 
 
@@ -19,6 +19,7 @@ def test_fetch_column_lists_are_person_free():
     for fields in FETCH_FIELDS:
         personal_info.check_fields(fields, mixed=MIXED)
         assert not set(parsers.PARCEL_IDS) & set(fields)
+        assert "structureName" not in fields
 
 
 def test_processed_schema_is_person_free(demo_frames):

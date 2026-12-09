@@ -1,0 +1,155 @@
+"""Divisions 4-7 from DWR REST ``structures/parcelusets`` (#161), offline.
+
+The fixtures under ``tests/fixtures/rest/`` are trimmed real pages (2026-12-09): the
+DWR envelope (PageNumber, PageCount, ResultCount, ResultDateTime) and a few rows of
+the requested columns.
+"""
+import json
+from urllib.parse import parse_qs, urlparse
+
+import pandas as pd
+import pytest
+from co_pipeline_core import personal_info
+
+from irrigated_lands import config, parcel_uses, schema
+
+FIXTURES = parcel_uses.config.PROJECT_DIR / "tests" / "fixtures" / "rest"
+
+
+class _Resp:
+    def __init__(self, status: int, body: bytes = b""):
+        self.status_code, self.content, self.text = status, body, body.decode()
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+class _FakeSession:
+    """Answers by water district: a fixture page, a 404 or a 403."""
+
+    def __init__(self, answers: dict[str, _Resp], default: _Resp):
+        self.answers, self.default, self.urls = answers, default, []
+        self.headers: dict = {}
+
+    def get(self, url, **_):
+        self.urls.append(url)
+        wd = parse_qs(urlparse(url).query)["wdid"][0].rstrip("*")
+        return self.answers.get(wd, self.default)
+
+
+@pytest.fixture(autouse=True)
+def _no_wait(monkeypatch):
+    monkeypatch.setattr(config, "RATE_LIMIT_SECONDS", 0)
+
+
+def test_requests_cover_divisions_4_to_7_and_district_47():
+    reqs = parcel_uses.requests_for()
+    publish = [r for r in reqs if r.purpose == "publish"]
+    assert {r.division for r in publish} == {4, 5, 6, 7}
+    assert len(publish) == 41
+    assert any(r.water_district == 47 and r.division == 6 for r in publish)
+    assert [(r.water_district, r.purpose) for r in reqs if r.purpose == "crosscheck"] == [
+        (3, "crosscheck")]
+
+
+def test_page_url_uses_the_district_wildcard_and_person_free_fields():
+    req = parcel_uses.Request(47, 6, "publish")
+    q = parse_qs(urlparse(parcel_uses.page_url(req, 2)).query)
+    assert q["wdid"] == ["47*"] and q["pageIndex"] == ["2"]
+    cols = q["fields"][0].split(",")
+    assert cols == parcel_uses.fields()
+    assert "structureName" not in cols
+    assert "parcelId" not in cols          # not yet: #178 adds parcel IDs to both sources
+
+
+def test_name_fields_cannot_be_configured():
+    cfg = config.load_sources_config()
+    for bad in ("structureName", "parcelName"):
+        cfg["rest"]["fields"] = [*cfg["rest"]["fields"], bad]
+        with pytest.raises(personal_info.PersonalInfoError):
+            parcel_uses.fields(cfg)
+        cfg["rest"]["fields"].remove(bad)
+
+
+def test_minimize_drops_unrequested_columns():
+    doc = {"ResultList": [{"wdid": "4700500", "parcelId": 12345, "calYear": 2020}]}
+    assert parcel_uses.minimize(doc, ["wdid", "calYear"])["ResultList"] == [
+        {"wdid": "4700500", "calYear": 2020}]
+
+
+def test_fetch_records_404_as_empty_and_stops_on_403(sandbox):
+    page = (FIXTURES / "publish" / "wd47_p1.json").read_bytes()
+    sess = _FakeSession({"47": _Resp(200, page), "50": _Resp(403, b"Exceeded Daily Data Limit")},
+                        default=_Resp(404))
+    manifest = parcel_uses.fetch_all(sess=sess, log=lambda *_: None)
+    assert manifest["publish/wd47_p1"]["rows"] == 5 and manifest["publish/wd47_p1"]["sha256"]
+    assert manifest["publish/wd28_p1"]["file"] == ""          # 404: zero records
+    assert "publish/wd50_p1" not in manifest and "publish/wd51_p1" not in manifest
+    errors = json.loads((config.AUDIT / "fetch_errors_rest.json").read_text())
+    assert [e["name"] for e in errors] == ["wd50"]
+    with pytest.raises(parcel_uses.MissingDistricts, match="wd50"):
+        parcel_uses.load("publish")
+
+
+def test_demo_seed_loads_fixture_rows_with_district_and_division(sandbox):
+    parcel_uses.seed_demo(FIXTURES)
+    raw = parcel_uses.load("publish")
+    assert sorted(raw["water_district"].unique()) == [47, 72]
+    assert set(zip(raw["water_district"], raw["division"], strict=True)) == {(47, 6), (72, 5)}
+    assert len(parcel_uses.load("crosscheck")) == 4
+
+
+def test_tables_build_validate_and_add_up(sandbox):
+    parcel_uses.seed_demo(FIXTURES)
+    uses = parcel_uses.build_parcel_uses(parcel_uses.load(), "r1")
+    acres = parcel_uses.build_acres(uses, "r1")
+    for name, df in (("parcel_uses", uses), ("parcel_use_acres", acres)):
+        assert list(df.columns) == schema.COLUMNS[name]
+        schema.validate(name, df)
+    assert uses["wdid"].str.fullmatch(r"\d{7}").all()
+    assert (uses["acres_prorated"] <= uses["acres_total"] + 1e-9).all()
+    assert acres["rows"].sum() == len(uses)
+    assert abs(acres["acres_prorated"].sum() - uses["acres_prorated"].sum()) < 0.05
+    assert set(acres["division_name"]) == {"Yampa/White", "Colorado"}
+    # DWR's undated parcel set (calYear 0) is kept as published, not dropped
+    assert (uses["cal_year"] == 0).sum() == 2
+
+
+def _parcels(rows):
+    return pd.DataFrame(rows, columns=["cal_year", "acres", "sw_wdids"])
+
+
+def _rest(rows):
+    df = pd.DataFrame(rows, columns=["wdid", "calYear", "acresProrated"])
+    return df.assign(water_district=3)
+
+
+def test_crosscheck_prorates_parcels_over_their_ditches():
+    parcels = _parcels([(2020, 10.0, "0300500"), (2020, 6.0, "0300500;0300600"),
+                        (2020, 4.0, "")])                          # groundwater only
+    rest = _rest([("0300500", 2020, 10.0), ("0300500", 2020, 3.0), ("0300600", 2020, 3.0)])
+    x = parcel_uses.crosscheck(parcels, rest)
+    assert (x["compared"], x["agree"], x["parcel_counts_equal"]) == (2, 2, 2)
+    assert x["only_in_gis"] == x["only_in_rest"] == 0
+
+
+def test_crosscheck_flags_disagreement_and_one_sided_ditches():
+    parcels = _parcels([(2020, 10.0, "0300500"), (2015, 5.0, "0300700"),
+                        (2020, 9.0, "0800100")])                  # another district: ignored
+    rest = _rest([("0300500", 2020, 12.0), ("0300900", 2020, 1.0)])
+    x = parcel_uses.crosscheck(parcels, rest)
+    assert (x["compared"], x["agree"]) == (1, 0)
+    assert x["only_in_gis"] == 1 and x["only_in_rest"] == 1
+    assert x["worst"][0]["wdid"] == "0300500"
+
+
+def test_audit_reports_the_rest_pull(demo_frames):
+    report = json.loads((config.AUDIT / "audit.json").read_text())
+    assert {d["division"] for d in report["rest_divisions"]} == {5, 6}
+    assert report["rest_cal_year_0"]["rows"] == 2
+    assert report["rest_fetch_errors"] == []
+    # the fixture geodatabases hold no District 3 parcels: nothing to compare offline
+    assert report["rest_crosscheck"]["compared"] == 0
+    text = (config.AUDIT / "summary-latest.md").read_text()
+    assert "## Divisions 4-7" in text

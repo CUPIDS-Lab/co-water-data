@@ -1,0 +1,361 @@
+"""Divisions 4-7 from DWR REST: ``structures/parcelusets`` by water district (#161).
+
+The file server has no irrigated-lands geodatabase for Divisions 4-7 (or District 47,
+which is in Division 6), and ``cdss.colorado.gov``, which links their shapefiles,
+refuses scripted requests. DWR's REST endpoint ``structures/parcelusets`` serves the
+same parcels from the same database: one row per parcel per surface-water structure
+(ditch) that can deliver to it, per mapped year, with crop, irrigation method, the
+parcel's acres and the acres prorated over its ditches.
+
+The endpoint requires ``wdid`` but accepts a wildcard, so ``wdid=38*`` returns every
+structure of water district 38 in one call: about 41 calls for the four divisions
+(244,241 rows on 2026-12-09). ``fields`` leaves out ``structureName`` (refused
+here: a structure's name can be a person's) and, for now, ``parcelId`` (#178 adds the
+parcel IDs to both sources together); the list goes through
+``personal_info.check_fields``. A key (``CDSS_API_KEY``) raises the daily limits but
+is not needed for this volume.
+
+Districts in ``crosscheck_districts`` are pulled to the same raw tree and used only by
+:func:`crosscheck`, which compares them with the geodatabase parcels: summed over a
+ditch and year, ``acresProrated`` must equal the parcels' acres divided by their
+number of ditch WDIDs (it did, for all 501 ditch-years of District 3 on 2026-12-09).
+
+DWR answers 404 for a query with zero records and 403 once the daily limit is spent.
+A 404 is recorded as an empty district; a 403 or any other failure is logged to
+``data/audit/fetch_errors_rest.json``, and :func:`load` then refuses to build a
+table that would silently lack a district.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlencode, urlparse
+
+import pandas as pd
+from co_pipeline_core import fetch as _corefetch
+from co_pipeline_core import personal_info, reference
+from co_pipeline_core.provenance import sha256_file
+
+from irrigated_lands import config, schema
+
+REST = "rest"
+
+
+class LimitReached(Exception):
+    """HTTP 403: the CDSS daily limit is spent."""
+
+
+class MissingDistricts(Exception):
+    """A configured water district has no recorded pull (fetch failed)."""
+
+
+@dataclass(frozen=True)
+class Request:
+    """One water district's pull."""
+
+    water_district: int
+    division: int
+    purpose: str          # "publish" | "crosscheck"
+
+    @property
+    def name(self) -> str:
+        return f"wd{self.water_district:02d}"
+
+    def page_path(self, page: int) -> Path:
+        return config.PARCEL_USES_DIR / self.purpose / f"{self.name}_p{page}.json"
+
+
+def fields(cfg: dict | None = None) -> list[str]:
+    """The REST columns requested, checked by ``personal_info.check_fields``.
+    ``structureName`` is refused too: a structure's name can be a person's name."""
+    cfg = cfg or config.load_sources_config()
+    cols = personal_info.check_fields(list(cfg[REST]["fields"]))
+    if "structureName" in cols:
+        raise personal_info.PersonalInfoError("structureName must not be fetched")
+    return cols
+
+
+def requests_for(cfg: dict | None = None) -> list[Request]:
+    """Every water district of the configured divisions, then the cross-check ones."""
+    cfg = cfg or config.load_sources_config()
+    rest = cfg[REST]
+    wd = reference.load("waterdistrict")[["division", "waterDistrict"]].dropna()
+    div_of = dict(zip(wd["waterDistrict"].astype(int), wd["division"].astype(int), strict=True))
+    divisions = {int(d) for d in rest["divisions"]}
+    out = [Request(w, div_of[w], "publish") for w in sorted(div_of) if div_of[w] in divisions]
+    out += [Request(int(w), div_of[int(w)], "crosscheck")
+            for w in rest.get("crosscheck_districts", [])]
+    return out
+
+
+def page_url(req: Request, page: int, cfg: dict | None = None) -> str:
+    cfg = cfg or config.load_sources_config()
+    rest = cfg[REST]
+    q = {"format": "json", "wdid": f"{req.water_district:02d}*",
+         "fields": ",".join(fields(cfg)), "pageSize": int(rest["page_size"]),
+         "pageIndex": page}
+    return f"{rest['base_url'].rstrip('/')}/{rest['endpoint'].strip('/')}/?{urlencode(q, safe='*,')}"
+
+
+def _now() -> str:
+    return _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def session(api_key: str | None = None):
+    """A plain ``requests`` session with the generic User-Agent and, when a key is set,
+    the ``Token`` header on requests to the CDSS host only (dropped off-host)."""
+    import requests
+    from requests.auth import AuthBase
+
+    key = config.cdss_api_key() if api_key is None else api_key
+    host = _corefetch.CDSS_HOST
+
+    class _Session(requests.Session):
+        def rebuild_auth(self, prepared, response):
+            super().rebuild_auth(prepared, response)
+            if urlparse(prepared.url).hostname != host:
+                prepared.headers.pop("Token", None)
+
+    class _CdssToken(AuthBase):
+        def __call__(self, r):
+            if urlparse(r.url).hostname == host:
+                r.headers["Token"] = key
+            return r
+
+    sess = _Session()
+    sess.headers.update({"User-Agent": config.USER_AGENT})
+    if key:
+        sess.auth = _CdssToken()
+    return sess
+
+
+def check_payload(content: bytes) -> dict:
+    """Parse a body; raise ``ValueError`` unless it is a DWR result page."""
+    try:
+        doc = json.loads(content)
+    except ValueError as err:
+        raise ValueError(f"not JSON ({content[:80]!r})") from err
+    if not isinstance(doc, dict) or "ResultList" not in doc:
+        raise ValueError(f"unexpected body ({content[:120]!r})")
+    return doc
+
+
+def minimize(doc: dict, cols: list[str]) -> dict:
+    """Keep only the requested columns in every row (belt and braces for the personal-information rule)."""
+    keep = set(cols)
+    doc = dict(doc)
+    doc["ResultList"] = [{k: v for k, v in row.items() if k in keep}
+                         for row in doc["ResultList"]]
+    return doc
+
+
+def _get(sess, url: str):
+    resp = _corefetch.get_with_retry(sess, url, max_retries=config.MAX_RETRIES,
+                                     timeout=config.REQUEST_TIMEOUT,
+                                     retry_codes=(429, 500, 502, 503))
+    if resp.status_code == 403:
+        raise LimitReached(f"HTTP 403: {resp.text[:80].strip()} (the CDSS daily "
+                           "request or row limit is spent; retry tomorrow)")
+    if resp.status_code != 404:
+        resp.raise_for_status()
+    time.sleep(config.RATE_LIMIT_SECONDS)
+    return resp
+
+
+def read_manifest() -> dict:
+    p = config.PARCEL_USES_MANIFEST
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def write_manifest(manifest: dict) -> None:
+    config.PARCEL_USES_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    config.PARCEL_USES_MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+
+
+def _record(manifest: dict, req: Request, page: int, path: Path | None, rows: int,
+            url: str, cfg: dict) -> None:
+    key = f"{req.purpose}/{req.name}_p{page}"
+    manifest[key] = {"purpose": req.purpose, "water_district": req.water_district,
+                     "division": req.division, "page": page, "url": url, "rows": rows,
+                     "retrieved_at": _now(), "license": cfg[REST]["license"],
+                     "file": path.name if path else "",
+                     "bytes": path.stat().st_size if path else 0,
+                     "sha256": sha256_file(path) if path else ""}
+
+
+def fetch_request(sess, req: Request, manifest: dict, cfg: dict) -> int:
+    """Download every page of one district; return the rows saved (0 on a 404)."""
+    cols = fields(cfg)
+    page, pages, rows = 1, 1, 0
+    while page <= pages:
+        url = page_url(req, page, cfg)
+        resp = _get(sess, url)
+        if resp.status_code == 404:          # DWR: zero records
+            _record(manifest, req, page, None, 0, url, cfg)
+            return rows
+        doc = minimize(check_payload(resp.content), cols)
+        path = req.page_path(page)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.part")
+        tmp.write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+        tmp.replace(path)
+        n = len(doc["ResultList"])
+        _record(manifest, req, page, path, n, url, cfg)
+        rows += n
+        pages = int(doc.get("PageCount") or 1)
+        page += 1
+    return rows
+
+
+def fetch_all(*, log=print, cfg: dict | None = None, sess=None) -> dict:
+    """Pull every configured district; refresh the manifest and the error log."""
+    cfg = cfg or config.load_sources_config()
+    sess = sess or session()
+    reqs = requests_for(cfg)
+    manifest: dict = {}
+    errors: list[dict] = []
+    log(f"fetching parcel uses for {len(reqs)} water district(s) from DWR REST")
+    for req in reqs:
+        try:
+            n = fetch_request(sess, req, manifest, cfg)
+        except LimitReached as err:
+            errors.append({"source": REST, "name": req.name, "error": str(err), "at": _now()})
+            log(f"  ✗ {req.name}: {err}; stopping")
+            break
+        except Exception as err:  # noqa: BLE001  (durable, not fatal)
+            errors.append({"source": REST, "name": req.name,
+                           "error": f"{type(err).__name__}: {err}", "at": _now()})
+            log(f"  ✗ {req.name}: {type(err).__name__}: {err}")
+            continue
+        log(f"  ✓ {req.name} ({req.purpose}): {n:,} rows")
+    write_manifest(manifest)
+    config.AUDIT.mkdir(parents=True, exist_ok=True)
+    (config.AUDIT / "fetch_errors_rest.json").write_text(json.dumps(errors, indent=2) + "\n")
+    return manifest
+
+
+def seed_demo(fixtures: Path, cfg: dict | None = None) -> dict:
+    """Offline demo: copy the trimmed real pages in ``fixtures/<purpose>/`` into the raw
+    tree and record every other configured district as empty (as a 404 would)."""
+    cfg = cfg or config.load_sources_config()
+    manifest: dict = {}
+    for req in requests_for(cfg):
+        page, src = 1, fixtures / req.purpose / f"{req.name}_p1.json"
+        url = page_url(req, page, cfg)
+        if not src.exists():
+            _record(manifest, req, page, None, 0, url, cfg)
+            continue
+        doc = minimize(check_payload(src.read_bytes()), fields(cfg))
+        path = req.page_path(page)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+        _record(manifest, req, page, path, len(doc["ResultList"]), url, cfg)
+    write_manifest(manifest)
+    return manifest
+
+
+def load(purpose: str = "publish", cfg: dict | None = None) -> pd.DataFrame:
+    """The raw rows of every district pulled for ``purpose``, with district and division.
+
+    Raises :class:`MissingDistricts` if a configured district has no manifest entry.
+    """
+    cfg = cfg or config.load_sources_config()
+    manifest = read_manifest()
+    wanted = [r for r in requests_for(cfg) if r.purpose == purpose]
+    have = {(m["purpose"], m["water_district"]) for m in manifest.values()}
+    missing = [r.name for r in wanted if (purpose, r.water_district) not in have]
+    if missing:
+        raise MissingDistricts(f"no {purpose} pull recorded for {', '.join(missing)}")
+    frames = []
+    for m in sorted(manifest.values(), key=lambda m: (m["water_district"], m["page"])):
+        if m["purpose"] != purpose or not m["file"]:
+            continue
+        doc = check_payload((config.PARCEL_USES_DIR / purpose / m["file"]).read_bytes())
+        df = pd.DataFrame(doc["ResultList"], columns=fields(cfg))
+        frames.append(df.assign(water_district=m["water_district"], division=m["division"]))
+    if not frames:
+        return pd.DataFrame(columns=[*fields(cfg), "water_district", "division"])
+    return pd.concat(frames, ignore_index=True)
+
+
+def build_parcel_uses(raw: pd.DataFrame, run_id: str) -> pd.DataFrame:
+    """Raw REST rows -> the ``parcel_uses`` table (snake_case, stable types)."""
+    df = raw.rename(columns=schema.PARCEL_USE_RENAME).assign(run_id=run_id)
+    df = schema.coerce(df.reindex(columns=schema.COLUMNS["parcel_uses"]))
+    for col in ("acres_prorated", "acres_total"):
+        df[col] = df[col].round(4)
+    return df.sort_values(schema.PARCEL_USES_SORT, kind="stable").reset_index(drop=True)
+
+
+def build_acres(uses: pd.DataFrame, run_id: str) -> pd.DataFrame:
+    """Prorated acres and rows by division, water district, year, crop and method."""
+    key = schema.KEYS["parcel_use_acres"]
+    g = (uses.groupby(key, dropna=False, sort=True)
+         .agg(rows=("acres_prorated", "size"), acres_prorated=("acres_prorated", "sum"))
+         .reset_index())
+    g["acres_prorated"] = g["acres_prorated"].round(2)
+    div = reference.load("waterdivision")[["division", "divisionName"]]
+    wd = reference.load("waterdistrict")[["waterDistrict", "waterDistrictName"]]
+    for frame, col in ((div, "division"), (wd, "waterDistrict")):
+        frame[col] = pd.to_numeric(frame[col], errors="coerce").astype("Int64")
+    g = (g.merge(div.rename(columns={"divisionName": "division_name"}), on="division",
+                 how="left")
+          .merge(wd.rename(columns={"waterDistrict": "water_district",
+                                    "waterDistrictName": "water_district_name"}),
+                 on="water_district", how="left"))
+    g = schema.coerce(g.assign(run_id=run_id).reindex(columns=schema.COLUMNS["parcel_use_acres"]))
+    return g.sort_values(key, kind="stable", na_position="last").reset_index(drop=True)
+
+
+#: A ditch-year agrees when the two prorated sums differ by at most this share.
+CROSSCHECK_TOLERANCE = 0.001
+
+
+def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
+    """Compare REST ``acresProrated`` with the geodatabase parcels, per ditch and year.
+
+    For each geodatabase parcel, its acres are split evenly over its ditch WDIDs
+    (``sw_wdids``); summed per (WDID, year) that must equal the REST rows' summed
+    ``acresProrated``, and the parcel count must equal the REST row count. Only
+    WDID-years present on both sides and in the cross-check districts are compared.
+    """
+    if rest_raw.empty or parcels.empty:
+        return {"compared": 0}
+    p = parcels[["cal_year", "acres", "sw_wdids"]].copy()
+    p = p[p["sw_wdids"].fillna("") != ""]
+    p["wdid"] = p["sw_wdids"].str.split(schema.LIST_SEP)
+    p["n_sw"] = p["wdid"].str.len()
+    p = p.explode("wdid")
+    p["prorated"] = p["acres"].astype(float) / p["n_sw"]
+    districts = {f"{int(w):02d}" for w in rest_raw["water_district"].unique()}
+    p = p[p["wdid"].str[:2].isin(districts)]
+    gis = (p.groupby(["wdid", "cal_year"])
+           .agg(gis_acres=("prorated", "sum"), gis_parcels=("prorated", "size")).reset_index())
+    r = rest_raw.assign(cal_year=pd.to_numeric(rest_raw["calYear"]).astype("Int64"),
+                        acres=pd.to_numeric(rest_raw["acresProrated"]))
+    rest = (r.groupby(["wdid", "cal_year"])
+            .agg(rest_acres=("acres", "sum"), rest_rows=("acres", "size")).reset_index())
+    gis["cal_year"] = gis["cal_year"].astype("Int64")
+    m = gis.merge(rest, on=["wdid", "cal_year"], how="outer", indicator=True)
+    both = m[m["_merge"] == "both"].copy()
+    both["rel_diff"] = ((both["rest_acres"] - both["gis_acres"]).abs()
+                        / both["rest_acres"].where(both["rest_acres"] > 0, 1.0))
+    agree = both["rel_diff"] <= CROSSCHECK_TOLERANCE
+    worst = both.sort_values("rel_diff", ascending=False).head(5)
+    return {
+        "districts": sorted(districts),
+        "compared": len(both),
+        "agree": int(agree.sum()),
+        "parcel_counts_equal": int((both["gis_parcels"] == both["rest_rows"]).sum()),
+        "only_in_gis": int((m["_merge"] == "left_only").sum()),
+        "only_in_rest": int((m["_merge"] == "right_only").sum()),
+        "gis_acres": round(float(both["gis_acres"].sum()), 1),
+        "rest_acres": round(float(both["rest_acres"].sum()), 1),
+        "worst": [{"wdid": w, "cal_year": int(y), "gis_acres": round(float(g), 3),
+                   "rest_acres": round(float(a), 3), "rel_diff": round(float(d), 5)}
+                  for w, y, g, a, d in zip(worst["wdid"], worst["cal_year"], worst["gis_acres"],
+                                           worst["rest_acres"], worst["rel_diff"], strict=True)],
+    }
