@@ -5,6 +5,7 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 ## [Unreleased]
 
 ### Added
+- **Streamflow: DWR's numeric station id on the seed** ([#181](https://github.com/CUPIDS-Lab/co-water-data/issues/181)). `sites.csv` (seed and published table) gains `dwr_station_num`, CDSS `surfacewaterstations` `stationNum`, which the builder already requested. It is filled on all 2,403 DWR rows, unique, and blank on USGS rows. The seed was regenerated from live catalogs on 2026-12-09; apart from the new column, two `end_date`s moved forward.
 - **Telemetry: hourly values for every in-scope series** ([#153](https://github.com/CUPIDS-Lab/co-water-data/issues/153), maintainer decision 2026-12-09: hourly, no 15-minute raw).
   - `--hourly` retrieves the full record in batches of one water year x one DWR division, newest first. Each request covers one parameter and at most 50 stations, so DWR returns only in-scope rows.
   - It resumes from the first missing page and never clears anything. A 403 exits 5, and `summary-latest-hourly.md` names the resume command and the request it stopped at.

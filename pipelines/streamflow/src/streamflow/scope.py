@@ -49,7 +49,7 @@ from collections import Counter, defaultdict
 import pandas as pd
 from co_pipeline_core import personal_info
 
-SEED_COLUMNS = ["source", "site_id", "site_name", "basin", "usgs_site_no",
+SEED_COLUMNS = ["source", "site_id", "site_name", "basin", "usgs_site_no", "dwr_station_num",
                 "latitude", "longitude", "elevation_ft", "county", "division",
                 "water_district", "start_date", "end_date", "operator", "station_class",
                 "class_basis", "scope", "status", "notes", personal_info.PRECISION_COLUMN]
@@ -288,6 +288,8 @@ def build_seed(usgs_locations: list[dict], usgs_series: list[dict], dwr_stations
             "source": "dwr_cdss", "site_id": abbrev,
             "site_name": name,
             "basin": basin, "usgs_site_no": no,
+            # DWR's numeric station id (stationNum; #181), one per abbrev.
+            "dwr_station_num": r.get("stationNum"),
             "latitude": r.get("latitude"), "longitude": r.get("longitude"),
             # DWR's record has no elevation: borrow the USGS gage's (same physical gage)
             "elevation_ft": (mirror or {}).get("alt"),
@@ -306,7 +308,7 @@ def build_seed(usgs_locations: list[dict], usgs_series: list[dict], dwr_stations
     well = seed["_well"].fillna(False).astype(bool)
     seed = personal_info.generalize_coords(seed, exempt=~well).drop(columns="_well")
     seed = seed.reindex(columns=SEED_COLUMNS)
-    for col in ("division", "water_district"):
+    for col in ("dwr_station_num", "division", "water_district"):
         seed[col] = pd.to_numeric(seed[col], errors="coerce").astype("Int64")
     seed = seed.sort_values(["source", "site_id"], ascending=[False, True])
     return seed.drop_duplicates(["source", "site_id"]).reset_index(drop=True)
