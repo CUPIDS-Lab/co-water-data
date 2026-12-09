@@ -42,7 +42,7 @@ jobs:
   refresh:
     needs: discover
     runs-on: ubuntu-latest
-    timeout-minutes: 120         # RISE full-history pulls are large (records to the 1930s)
+    timeout-minutes: 300         # streamflow's active tier is ~1,120 full-history series (#76); RISE pulls are large too
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
@@ -51,6 +51,16 @@ jobs:
         working-directory: pipelines/${{ matrix.pipeline }}
     steps:
       - uses: actions/checkout@v4
+
+      # streamflow's active tier writes ~6 GB of raw JSON, a ~3 GB HTTP cache and a
+      # ~2 GB CSV (#76); remove preinstalled toolchains it does not use to make room.
+      - name: Free runner disk (streamflow only)
+        if: matrix.pipeline == 'streamflow'
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
+
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -61,10 +71,12 @@ jobs:
 
       - name: Refresh — retrieve → audit → clean → audit/reconcile → publish
         env:
-          CDSS_API_KEY: ${{ secrets.CDSS_API_KEY }}   # optional; raises CDSS rate limits
+          CDSS_API_KEY: ${{ secrets.CDSS_API_KEY }}   # raises CDSS rate limits; streamflow's ~800 DWR series need it
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}   # optional; raises USGS Water Data API rate limits
           # streamflow only: slow the DWR pull so the full-history burst doesn't trip
           # the CDSS 403 IP throttle when no API key is set (reservoir ignores it).
+          # streamflow's CLI defaults to --tier active (the in-scope gages still
+          # reporting); discontinued gages are a one-off extract, not refreshed here.
           STREAMFLOW_RATE_LIMIT: "2"
         run: uv run python -m ${{ matrix.module }}.pipeline --mode ${{ github.event.inputs.mode || 'live' }} --fresh
 

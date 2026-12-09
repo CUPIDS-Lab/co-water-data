@@ -169,8 +169,17 @@ def _make_emitter(progress):
     return _corefetch.make_emitter(progress, _progress_message)
 
 
+def _is_throttle(err: Exception) -> bool:
+    """A throttle that outlasted the retries: CDSS 403 / USGS 429 (raised by the
+    core retry helper as ``RateLimited``) or an HTTP error carrying those codes."""
+    if isinstance(err, _corefetch.RateLimited):
+        return True
+    code = getattr(getattr(err, "response", None), "status_code", None)
+    return code in (403, 429)
+
+
 def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None,
-              force: bool = False, progress=True) -> list[Artifact]:
+              force: bool = False, progress=True, tier: str = "active") -> list[Artifact]:
     """Discover + download every artifact; refresh the sha256 manifest.
 
     Never raises on a single bad artifact: a 404 (no data) is skipped silently,
@@ -178,8 +187,15 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
     continues. Returns the list of artifacts that actually produced a file.
 
     ``sites`` restricts to a subset of ``site_id`` values — the sampling hook for
-    a fast end-to-end run over a handful of gages. ``progress`` reports how far
-    along the run is; pass ``False`` to silence or a callable for raw events.
+    a fast end-to-end run over a handful of gages. ``tier`` picks the refresh tier
+    when no ``sites`` are given (``active`` by default; see ``Source.discover``).
+    ``progress`` reports how far along the run is; pass ``False`` to silence or a
+    callable for raw events.
+
+    Circuit breaker: after ``config.MAX_CONSECUTIVE_THROTTLES`` artifacts in a row
+    from one source fail on a throttle, the rest of that source is skipped and
+    logged as one error entry (``skipped_after_throttle``). A re-run with
+    ``--no-fresh`` resumes, because saved files are not fetched again.
     """
     sess = _session()
     usgs_sess = _usgs_session()
@@ -188,7 +204,7 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
 
     # discover() is cheap (builds URLs, no I/O) — materialize it so we have a
     # denominator for "X/Y" without it being a hard promise about timing.
-    plan = [(slug, src, list(src.discover(sites=sites)))
+    plan = [(slug, src, list(src.discover(sites=sites, tier=tier)))
             for slug, src in registry.items()
             if not sources or slug in sources]
     total = sum(len(arts) for _, _, arts in plan)
@@ -202,7 +218,19 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
 
     for slug, src, arts in plan:
         emit({"phase": "source", "source": slug, "count": len(arts)})
-        for art in arts:
+        throttled = 0
+        for i, art in enumerate(arts):
+            if throttled >= config.MAX_CONSECUTIVE_THROTTLES:
+                skipped = len(arts) - i
+                errors.append({"source": slug, "url": None,
+                               "error": f"skipped_after_throttle: {skipped} artifact(s) not "
+                                        f"requested after {throttled} consecutive throttled "
+                                        "requests (set an API key, or re-run with --no-fresh "
+                                        "once the limit resets)",
+                               "skipped": [a.metadata.get("site_id") for a in arts[i:]],
+                               "at": _dt.datetime.utcnow().isoformat() + "Z"})
+                done += skipped
+                break
             emit({"phase": "tick", "done": done, "total": total, "fetched": len(fetched),
                   "no_data": no_data, "errors": len(errors),
                   "site": art.metadata.get("site_name")})
@@ -212,8 +240,10 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
                 errors.append({"source": slug, "url": art.url,
                                "error": f"{type(err).__name__}: {err}",
                                "at": _dt.datetime.utcnow().isoformat() + "Z"})
+                throttled = throttled + 1 if _is_throttle(err) else 0
                 path = None
             else:
+                throttled = 0
                 if path is None:
                     no_data += 1
                 else:

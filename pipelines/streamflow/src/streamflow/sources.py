@@ -55,32 +55,47 @@ class Source(ABC):
     license: str         # source's own license (propagated to provenance)
 
     @abstractmethod
-    def discover(self, sites: set[str] | None = None) -> Iterator[Artifact]:
+    def discover(self, sites: set[str] | None = None, tier: str = "active") -> Iterator[Artifact]:
         """Enumerate available artifacts upstream. Cheap; builds URLs, no downloads.
 
         ``sites`` optionally restricts to a subset of ``site_id`` values (the
-        sampling hook — a handful of gages for a fast end-to-end run)."""
+        sampling hook — a handful of gages for a fast end-to-end run). ``tier``
+        (``active``, the default / ``discontinued`` / ``all``) picks the refresh
+        tier when no ``sites`` are given; see :meth:`_stations`."""
 
     @abstractmethod
     def ingest(self, artifact: Artifact) -> pd.DataFrame:
         """Read the local saved response and return a canonical-schema frame."""
 
     # shared helper -----------------------------------------------------------
-    def _stations(self, sites: set[str] | None = None) -> pd.DataFrame:
-        """Starter gage list for this source, from the curated seed.
+    def _stations(self, sites: set[str] | None = None, tier: str = "active") -> pd.DataFrame:
+        """This source's gages from the seed (``data/lookups/sites.csv``).
 
-        Replace/extend by running the enumeration step in ``streamflow.stations``
-        (each API exposes a station catalog). ``sites`` filters by ``site_id`` OR
-        ``usgs_site_no`` — so a USGS site number selects BOTH that USGS gage and the
-        DWR station that re-serves it (the two sources use different id namespaces:
-        USGS numbers vs DWR abbrevs). That is what makes the cross-link usable as a
-        single sampling key."""
-        seed = pd.read_csv(config.SITES_CSV, dtype=str)
-        sub = seed[seed["source"] == self.name].copy()
+        Without ``sites``: the gages whose ``scope`` is ``in`` (the #76 rule; see
+        ``streamflow.scope``), narrowed to one refresh ``tier`` — ``active`` (the
+        monthly refresh), ``discontinued`` (the one-off historical extract) or
+        ``all``.
+
+        With ``sites``: exactly those gages, whatever their scope or tier, so an
+        explicit request for a deferred or discontinued station is honored.
+        ``sites`` matches ``site_id`` OR ``usgs_site_no``, so a USGS site number
+        selects BOTH that USGS gage and the DWR station cross-linked to it (the two
+        sources use different id namespaces: USGS numbers vs DWR abbrevs)."""
+        if tier not in TIERS:
+            raise ValueError(f"tier must be one of {TIERS}, not {tier!r}")
+        seed = pd.read_csv(config.SITES_CSV, dtype=str, keep_default_na=False)
+        sub = seed[seed["source"] == self.name]
         if sites:
             keep = sub["site_id"].isin(sites) | sub["usgs_site_no"].isin(sites)
-            sub = sub[keep].copy()
-        return sub
+            return sub[keep].copy()
+        sub = sub[sub["scope"] == "in"]
+        if tier != "all":
+            sub = sub[sub["status"] == tier]
+        return sub.copy()
+
+
+#: Refresh tiers (the seed's ``status`` values, plus ``all``).
+TIERS = ("active", "discontinued", "all")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -101,7 +116,7 @@ class UsgsNwis(Source):
     #: vintage -> parser module under ``streamflow.parsers``
     PARSERS = {"ogcapi": "usgs_waterdata", "current": "usgs_nwis"}
 
-    def discover(self, sites: set[str] | None = None) -> Iterator[Artifact]:
+    def discover(self, sites: set[str] | None = None, tier: str = "active") -> Iterator[Artifact]:
         cfg = config.load_sources_config()[self.name]
         vintage = cfg.get("vintage", "ogcapi")
         base = cfg["base_url"].rstrip("/")
@@ -110,7 +125,7 @@ class UsgsNwis(Source):
         stat_id = cfg.get("statistic_id", "00003")       # daily mean
         limit = int(cfg.get("page_limit", 50000))
         start, end = cfg.get("start_date") or "", cfg.get("end_date") or ""
-        for _, row in self._stations(sites).iterrows():
+        for _, row in self._stations(sites, tier).iterrows():
             for variable, param_cd in params_for.items():
                 q = {
                     "f": "json",
@@ -148,7 +163,7 @@ class DwrCdss(Source):
     label = "Colorado DWR / CDSS surface water (HydroBase REST API v2)"
     license = "Public / 'as-is' (Colorado DWR; no warranty, indemnification)"
 
-    def discover(self, sites: set[str] | None = None) -> Iterator[Artifact]:
+    def discover(self, sites: set[str] | None = None, tier: str = "active") -> Iterator[Artifact]:
         cfg = config.load_sources_config()[self.name]
         base = cfg["base_url"].rstrip("/")
         endpoint = cfg["timeseries_endpoint"]            # surfacewater/surfacewatertsday/
@@ -160,7 +175,7 @@ class DwrCdss(Source):
         # station's period of record.
         start = cfg.get("start_date") or "01/01/1900"
         end = cfg.get("end_date") or _today_mmddyyyy()
-        for _, row in self._stations(sites).iterrows():
+        for _, row in self._stations(sites, tier).iterrows():
             for variable, meas_type in params_for.items():
                 q = {
                     "format": "json",
