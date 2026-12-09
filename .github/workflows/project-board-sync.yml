@@ -3,7 +3,7 @@
 # issues an open PR names (Closes/Fixes/Refs #N) → In progress; new issues → Todo.
 # Hand-set columns are left alone. Logic + rules: .github/scripts/project_sync.py.
 #
-# Needs the repo secret PROJECT_TOKEN (GITHUB_TOKEN cannot write org Projects):
+# Needs the secret CUPIDS_TOKEN (or PROJECT_TOKEN); GITHUB_TOKEN cannot write org Projects:
 # a classic PAT with `project` + `repo` scopes, or a fine-grained token on the
 # CUPIDS-Lab org with Projects: read & write and this repo's Issues + Pull requests:
 # read. Without it the job logs a notice and exits green.
@@ -40,7 +40,8 @@ jobs:
         run: python3 .github/scripts/test_project_sync.py
       - name: Sync the board
         env:
-          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          # The org's token is stored as CUPIDS_TOKEN; PROJECT_TOKEN still works as a fallback.
+          PROJECT_TOKEN: ${{ secrets.CUPIDS_TOKEN || secrets.PROJECT_TOKEN }}
           PROJECT_NUMBER: "1"
           ITEM: ${{ github.event.issue.number || github.event.pull_request.number }}
         run: |
