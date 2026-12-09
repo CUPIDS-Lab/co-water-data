@@ -31,7 +31,7 @@ uses* note in `AGENTS.md`.
 ```bash
 cd pipelines/reservoir-storage
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (50 tests, offline)
+uv run pytest                # verify the scaffold (58 tests, offline)
 uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top to bottom
 ```
 
@@ -39,8 +39,10 @@ uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top t
 
 1. **Retrieve** — fetch raw responses → immutable `data/original/` + manifest.
 2. **Audit** — profile the retrieval (did we get data? shapes? counts?).
-3. **Cleanup** — parse → tidy long → screen out impossible values → validate →
-   `data/processed/*.csv` (removed rows: `data/audit/screened_out.csv`).
+3. **Cleanup** — parse → tidy long → screen out impossible values (including
+   storage above the reservoir's capacity, from `data/lookups/reservoir_capacities.csv`)
+   → validate → `data/processed/*.csv` (removed rows: `data/audit/screened_out.csv`;
+   flat-lined storage kept but listed in `data/audit/flat_storage_runs.csv`).
 4. **Publish** — finalize the CSV deliverable + audit summary + reconcile (our
    storage on dated anchor days vs. Reclamation's published values; must pass).
 

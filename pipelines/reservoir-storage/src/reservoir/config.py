@@ -26,6 +26,7 @@ PROVENANCE_CSV = PROCESSED / "provenance.csv"
 MANIFEST = ORIGINAL / "manifest.json"
 SOURCES_YAML = LOOKUPS / "sources.yaml"
 CONCEPTS_YAML = LOOKUPS / "concepts.yaml"
+CAPACITIES_CSV = LOOKUPS / "reservoir_capacities.csv"   # scripts/build_reservoir_capacities.py
 
 # ── HTTP defaults ────────────────────────────────────────────────────────────
 USER_AGENT = _core.user_agent("reservoir-storage")
