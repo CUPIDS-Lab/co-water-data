@@ -9,6 +9,13 @@ A running, dated record of design and data decisions and *why* they were made �
 - **Why:** the maintainer's judgment that the corpus's inputs (published articles, public bylines) and the DWR data are public, so a formal breach procedure adds overhead without a matching risk.
 - **Consequences:** GOVERNANCE.md's summary points to the draft as reference only. If the project ever holds non-public personal data (for example licensed-database exports or private journalist records), revisit this entry and #83.
 
+## 2026-12-09 — Retire the board's Priority / Size / Level fields (#90)
+
+- **Context:** the 2026-06-23 entry below moved priority, size and level from labels to Project fields, with `ROADMAP.md` as their source of truth. #90 retired `ROADMAP.md`, and the board-sync workflow sets only Status, so the three fields had no source and were set by hand or not at all.
+- **Decision (maintainer):** retire the three fields. Urgency is the `blocking` label plus the milestone; scope is the issue's checklist. The Task and Data-issue forms drop their Priority / Size / Level dropdowns.
+- **Why:** a field nobody keeps current misleads more than it helps, and the milestone and `blocking` label already carry what the board needs to sort by.
+- **Consequences:** a maintainer deletes the three fields from the Project board in the web UI (the sync never touched them). Supersedes the 2026-06-23 "Cut label clutter" entry's field half; its label half stands.
+
 ## 2026-12-09 — Admin calls: reference labels in the call table, not in the snapshots (#122)
 
 - **Context:** #122 adds DWR division and district names to every DWR pipeline. An admin call names its division but not the calling structure's water district, and the daily snapshots under `data/original/` are append-only files whose columns are fixed.
