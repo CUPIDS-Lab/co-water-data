@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Keep the wiki as a mirror generated from the README (#88; revises "Retire the GitHub wiki")
+
+- **Context:** the wiki was retired earlier the same day, but it was still switched on and still showed pages from June (the old repo name, 56 sources, streamflow and snowpack "planned", the news study). The maintainer asked for it to be synced to the docs and pipelines instead.
+- **Decision:** keep the wiki as a **read-only mirror**. `.github/scripts/build_wiki.py` generates Home, Pipelines and _Sidebar from `README.md` (its pipeline table and "Where things stand" section, links made absolute); `wiki-sync.yml` pushes them on every README change, replacing every other page; `repo-hygiene.yml` builds them on every PR. The pushes need a classic PAT as the `WIKI_TOKEN` secret.
+- **Why:** the earlier retirement was about drift from hand edits. Generating the pages from the README in CI removes the hand step, and the README stays the single source. Students who open the Wiki tab now see current pages that send them to the repository.
+- **Consequences:** documentation is still written only in the repository. Renaming the README's "Where things stand" heading or its pipeline table header breaks the build, and repo-hygiene fails the PR. Until `WIKI_TOKEN` is set, a maintainer pushes the generated pages by hand.
+
 ## 2026-12-09 — Dataverse: one dataset per pipeline, its id committed in `dataverse/persistent-id.txt` (#200)
 
 - **Context:** every pipeline's deposit kit created a new dataset on each run. The persistent id it got back went to a git-ignored `.dataverse-deposit.json` that nothing read, and a CI runner starts with no local state, so a monthly deposit would have opened a new dataset every month. #36 and #79 need the refresh to add versions to one dataset (one DOI).
