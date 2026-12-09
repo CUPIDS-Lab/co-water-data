@@ -29,6 +29,7 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 
 ### Changed
 - **Folded `docs/governance/collaboration-protocol.md` into `CONTRIBUTING.md`** ("Working together": joining and leaving, cadence and coordinator, inclusive meetings, reporting from the data). With the journalism partnership gone, the protocol was too thin to stand alone (maintainer decision).
+- **Groundwater: `usgsSiteId` is published as-is on every well** ([#186](https://github.com/CUPIDS-Lab/co-water-data/issues/186), maintainer decision 2026-12-09). The decision includes wells whose coordinates are rounded to 0.01°: the ID is an authoritative public ID with no name attached (#103, GOVERNANCE.md). The data dictionary now says that for a well with this ID, the rounding does not hide its location. A 15-digit USGS site number encodes latitude and longitude to the second, a median of 46 m from DWR's coordinate.
 - **Streamflow: the monthly refresh is a recent window merged onto the history** ([#128](https://github.com/CUPIDS-Lab/co-water-data/issues/128), maintainer decision 2026-12-09).
   - `--recent` pulls both sources from October 1 of the previous water year, and `--base` merges the run onto the deposited history. On `(source, site_id, datetime, variable)` the run's row wins; history rows outside the window are kept (`streamflow.history`).
   - A month's window is about 800 DWR calls and at most about 550,000 DWR rows, so the run fits the daily limit and stops failing with exit 4. A base that ends before the window exits 5.
