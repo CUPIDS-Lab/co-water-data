@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlencode
 
+from co_pipeline_core import personal_info
+
 from dwr_reference import config
 
 REST, GIS = "dwr_rest", "dwr_gis"
@@ -43,7 +45,9 @@ def discover(tables: set[str] | None = None, cfg: dict | None = None) -> Iterato
             continue
         yield Artifact(
             source=REST, name=name,
-            url=rest_url(rest["base_url"], spec["path"], spec["fields"], rest["page_size"]),
+            # GOVERNANCE.md rule 1/2 (#93): refuse to request a person-identifying column
+            url=rest_url(rest["base_url"], spec["path"],
+                         personal_info.check_fields(spec["fields"]), rest["page_size"]),
             local_path=config.REST_DIR / f"{name}.json", license=rest["license"],
             metadata={"fields": list(spec["fields"]), "endpoint": spec["path"]})
     for layer, spec in gis["layers"].items():

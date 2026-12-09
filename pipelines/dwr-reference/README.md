@@ -64,7 +64,7 @@ To check a copy: `curl -sO https://dnrftp.state.co.us/CDSS/GIS/Water_Districts.z
 - **`divrecobservationcodes` reuses a code.** `U` meant "User Supplied" for 1850–2010 and "User Supplied - Unknown Reliability" from 2011; join on the code *and* the record's year.
 - **A stream appears once per district it crosses** (`stream_network` keys on `gnisId, waterDistrict`). `tributaryToLevel` 0 marks a mainstem that leaves the state (no parent stream).
 - **Identifiers are text.** `gnisId` and `TributaryToGnisId` carry leading zeros (`00010001`); read them as strings.
-- **No personal information.** None of these tables names a person (issue [#93](https://github.com/CUPIDS-Lab/co-water-data/issues/93)). Requests still name their columns with `fields=`, the parser rejects any column it did not ask for, and `tests/test_personal_columns.py` fails if a requested or published column is on the GOVERNANCE.md drop list.
+- **No personal information.** None of these tables names a person (issue [#93](https://github.com/CUPIDS-Lab/co-water-data/issues/93)). Requests still name their columns with `fields=`, the parser rejects any column it did not ask for, and `tests/test_personal_info.py` fails (via `co_pipeline_core.personal_info`) if a requested or published column is on the GOVERNANCE.md drop list.
 
 ## Version check
 
