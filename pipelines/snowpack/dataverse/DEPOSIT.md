@@ -1,20 +1,25 @@
 # Depositing Colorado Snowpack (SWE) to Dataverse
 
-This dataset can be archived in a [Dataverse](https://dataverse.org) repository (default: `https://dataverse.harvard.edu`) to get a **citable DOI** and make its data, code, and documentation findable and reusable (the *Findable* + *Accessible* in FAIR). This guide and the two scripts beside it (`deposit-dataverse.sh`, `deposit_dataverse.py`) deposit from `dataset.json` — the citation-metadata manifest for this pipeline. The kit was generated from the CUPIDS Lab `data-project` skill (Harvard Dataverse deposit, L5) and mirrors the sibling `streamflow` kit.
+This dataset can be archived in a [Dataverse](https://dataverse.org) repository (default: `https://dataverse.harvard.edu`) to get a **citable DOI** and make its data and documentation findable and reusable (the *Findable* + *Accessible* in FAIR). This guide and the two scripts beside it (`deposit-dataverse.sh`, `deposit_dataverse.py`) deposit from `dataset.json` — the citation-metadata manifest for this pipeline. The kit was generated from the CUPIDS Lab `data-project` skill (Harvard Dataverse deposit, L5) and mirrors the sibling `streamflow` kit.
 
 ## What gets deposited
 
 | From the pipeline | Uploaded as category | Folder in the dataset |
 | --- | --- | --- |
-| `data/processed/` (`snowpack.csv`, `provenance.csv`) | **Data** | `data/processed` |
-| `src/snowpack/` · `notebooks/` (the re-runnable pipeline) | **Code** | `code` |
-| `README.md`, `AGENTS.md`, `docs/` (data dictionary, recipes, survey notes) | **Documentation** | `documentation` |
-| `data/lookups/` (`sites.csv` station metadata — name, lat/long, elevation, county, period of record; plus `sources.yaml`, `concepts.yaml`) | **Documentation** | `data/lookups` |
+| `README.md`, `LICENSE-data.md` (written for each deposit: what the data are, how to cite and load them, checksums and row counts, how to rebuild this version; CC BY 4.0 plus the sources' terms) | **Documentation** | top level |
+| `data/processed/` (`snowpack.csv`, `provenance.csv`) | **Data** | `data` |
+| `docs/` (data dictionary, recipes, survey notes) | **Documentation** | `documentation` |
+| `data/lookups/` (`sites.csv` station metadata — name, lat/long, elevation, county, period of record; plus `sources.yaml`, `concepts.yaml`) | **Documentation** | `documentation/reference-tables` |
+| `data/audit/` (the run's QA evidence: `summary-latest.md` and the small `.md` / `.csv` / `.json` outputs; rule below) | **Documentation** | `quality` |
 | title · author · contact · description · subject · keywords | citation metadata | — |
 
-`data/original/` (the immutable raw cache) is **not** uploaded — the deliverable is the regenerable `data/processed` output plus the pipeline. The dataset's subject is **Earth and Environmental Sciences**; the data license is **CC BY 4.0** (code is MIT). Edit `dataset.json` to add authors, keywords, related publications, or a different subject (from Dataverse's controlled list).
+`data/original/` (the immutable raw cache) is **not** uploaded — the deliverable is the regenerable `data/processed` output. The dataset's subject is **Earth and Environmental Sciences**; the data license is **CC BY 4.0** (code is MIT). Edit `dataset.json` to add authors, keywords, related publications, or a different subject (from Dataverse's controlled list).
 
 > **Keep the two-network caveat in the deposited metadata.** SNOTEL and snow courses are *nearby-not-identical* sites — complementary, not duplicate. This, plus the water-year-cumulative nature of `precip_accum_in` and the missing≠zero rule, is stated in `dataset.json`'s description and documented fully in `data/lookups/concepts.yaml` and the data dictionary.
+
+**Not deposited: the code (#79).** `src/` and `notebooks/` stay in the repository. The generated `README.md` names the exact commit that built the version (`GITHUB_SHA` in CI, else `git rev-parse HEAD`), links the pipeline at that commit, and gives the commands that rebuild it (from [`deposit-readme.json`](deposit-readme.json), which also sets the main table, the API-key note and the sources' license terms). A real deposit is refused while the pipeline or `pipelines/_core` has uncommitted changes (`DATAVERSE_ALLOW_DIRTY=1` overrides it, and the README then says so). The pipeline's own `README.md` and `AGENTS.md` are developer guides and are not deposited. `quality/` holds the top level of `data/audit/` only: `.md`, `.csv` and `.json` files, the newest copy of each per-run file (`summary-<timestamp>.md`), nothing over 5 MiB. Every upload turns Dataverse's tabular ingest off (`tabIngest: false`), so each CSV stays byte for byte as published, with no `.tab` copy. See `pipelines/_core/README.md`, "Dataverse deposits".
+
+**Moving from the old layout.** Deposits made before #79 used the folders `data/processed`, `code` and `data/lookups`. A file under a new path is a new file, so the next version of a dataset deposited that way deletes the old paths and adds the new ones. No production dataset existed when the layout changed.
 
 ## Configure the target
 

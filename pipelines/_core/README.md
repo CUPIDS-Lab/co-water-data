@@ -34,7 +34,7 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [x] `personal_info` — the DWR personal-information rule (#93, helper #115): `check_fields` (raises if a `fields=` / `$select=` list or a processed schema names a column `GOVERNANCE.md` §Personal information in public agency records drops, in any spelling; `socrata=True` adds the `SOCRATA_ALIASES` of data.colorado.gov mirrors), `drop_personal` / `blank_well_rows` (sources that can't select columns; mixed structure datasets), `generalize_coords` (0.01° + `coord_precision_deg`, with an `exempt=` mask for public monitoring-network wells), `over_precise_rows` and `single_well_cells` (the audit count). `AUTHORITATIVE_IDS` lists example agency ID numbers (WDID, permit, receipt, `wellId`, `parcelId`, `PARCEL_ID`, `MASTER_ID` ...) that the rule never drops (maintainer decision 2026-12-09, #103). Its test parses the GOVERNANCE.md table, so the code and the policy can't drift; [`templates/test_personal_info.py`](templates/test_personal_info.py) is the rule-6 test each DWR pipeline copies
 - [x] `socrata` — data.colorado.gov SODA reads (#101): `resource_url` (explicit `$select` checked by `personal_info.check_fields(socrata=True)`, stable `$order`, `$limit`/`$offset`), `fetch_rows` (pages to a short page; rejects unselected columns), `dataset_metadata` (name, `rowsUpdatedAt`, license only, never the attribution link: GOVERNANCE.md rule 5). No app token
-- [x] `dataverse` — the Dataverse deposit kit, once for every pipeline (#200): one dataset (one DOI) per pipeline, a new draft version per deposit. Each `pipelines/<name>/dataverse/deposit_dataverse.py` is a thin `dataverse.Kit` (its upload folders) over `dataverse.main`; its curl twin sources [`scripts/dataverse-deposit.sh`](scripts/dataverse-deposit.sh). See [Dataverse deposits](#dataverse-deposits-one-dataset-one-doi)
+- [x] `dataverse` — the Dataverse deposit kit, once for every pipeline (#200): one dataset (one DOI) per pipeline, a new draft version per deposit. Each `pipelines/<name>/dataverse/deposit_dataverse.py` is a thin `dataverse.Kit` (its exclusions, any extra folders) over `dataverse.main`; its curl twin sources [`scripts/dataverse-deposit.sh`](scripts/dataverse-deposit.sh). `deposit_readme` writes each deposit's `README.md` and `LICENSE-data.md` for both twins (standard library only, #79). See [Dataverse deposits](#dataverse-deposits-one-dataset-one-doi)
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
 All fourteen pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
@@ -53,11 +53,56 @@ cd pipelines/_core && uv sync --extra dev && uv run pytest
 
 ## Dataverse deposits: one dataset, one DOI
 
-Every pipeline's `dataverse/` kit holds its citation metadata (`dataset.json`), its
-`DEPOSIT.md`, and two thin entry points over the shared logic: `deposit_dataverse.py`
-(`co_pipeline_core.dataverse`, Native API over `requests`) and `deposit-dataverse.sh`
-(`scripts/dataverse-deposit.sh`, curl + jq). The two do the same calls and must stay in step;
-`tests/test_dataverse.py` runs both against a fake Native API (`tests/fake_dataverse.py`).
+Every pipeline's `dataverse/` kit holds its citation metadata (`dataset.json`), the inputs
+to its generated README (`deposit-readme.json`), its `DEPOSIT.md`, and two thin entry points
+over the shared logic: `deposit_dataverse.py` (`co_pipeline_core.dataverse`, Native API over
+`requests`) and `deposit-dataverse.sh` (`scripts/dataverse-deposit.sh`, curl + jq + python3).
+The two do the same calls and must stay in step; `tests/test_dataverse.py` runs both against a
+fake Native API (`tests/fake_dataverse.py`).
+
+**What a dataset holds: data and documentation, no code (#79, decision log 2026-12-09).** Every
+pipeline's dataset has the same layout, written for a reader:
+
+```
+README.md            written for this deposit: what the data are, how to cite, how to load the
+                     main table, the file list, checksums and row counts, and how to rebuild it
+LICENSE-data.md      written for this deposit: CC BY 4.0 for our compilation, plus the sources'
+                     terms (U.S. public domain, or the State of Colorado's verbatim disclaimer)
+data/                data/processed/ (tables, provenance.csv, snapshots/)        category Data
+documentation/       docs/ (data dictionary, variables.csv, survey notes, ...)   Documentation
+documentation/reference-tables/   data/lookups/                                  Documentation
+quality/             the run's QA evidence from data/audit/ (rule below)         Documentation
+```
+
+- **No code.** `src/` and `notebooks/` are not deposited: alone they could not run (no
+  `pipelines/_core`, no lockfile) and they are MIT, not CC BY. The README names the exact commit
+  (`GITHUB_SHA` in CI, else `git rev-parse HEAD`), links the pipeline at that commit, and gives
+  the commands (`uv sync --locked`, then the pipeline's live command from `deposit-readme.json`).
+  The pipeline's own `README.md` and `AGENTS.md` (developer guides) are not deposited either.
+- **Uncommitted code is refused.** A real deposit stops (exit 2) when the pipeline folder or
+  `pipelines/_core` has uncommitted changes, since the commit in the README would not rebuild
+  the version. Outputs (`data/processed`, `data/audit`, `data/original`) and
+  `dataverse/persistent-id.txt` do not count. `DATAVERSE_ALLOW_DIRTY=1` deposits anyway and the
+  README says so and lists the changed files; a dry run only warns. A run with no known commit
+  (no git, no `GITHUB_SHA`) is refused.
+- **Both twins write the same bytes.** `co_pipeline_core/deposit_readme.py` uses the standard
+  library only: the Python twin imports it, the curl twin runs it with `python3 -I`. One
+  implementation was simpler than keeping a bash copy in step, and the curl twin already needs a
+  shell with Python on every runner. The files hold no date or host, so an unchanged
+  re-deposit on the same commit leaves them unchanged.
+- **`quality/` rule (both twins).** The top level of `data/audit/` only; `.md`, `.csv` and `.json`
+  only; of a per-run file (`summary-20261209T220918Z.md`, `summary-2026-12-09.md`) only the
+  newest of its kind, so older runs' copies stay out; nothing over 5 MiB (the run prints what it
+  left out). Sub-folders, images and other files stay out.
+- **No tabular ingest.** Every upload, add and replace, sends `tabIngest: false`, so Dataverse
+  keeps each file byte for byte (no `.tab` copy). The 6.12.1 Native API guide documents
+  `tabIngest` for "Add a File to a Dataset"; its "Replacing Files" section does not mention it, but
+  the demo server honors it on replace (`docs/audits/qa/2026-12-09-dataverse-reader-layout-trial.md`).
+- **Kits.** The layout is the default in both twins; a kit only names exclusions
+  (`Kit(exclude=...)` / `DV_EXCLUDE`, e.g. telemetry's `telemetry_hourly`) or extra folders
+  (`dwr-reference` adds its boundary shapefiles as `data/boundary-shapefiles`, via
+  `upload_dirs` / `DV_EXTRA_UPLOADS`). Folder names use only letters, digits, `_`, `-`, `.`,
+  `/` and spaces, as Dataverse requires.
 
 **Where the dataset's id lives.** `dataverse/persistent-id.txt`, committed, with two values:
 `persistentId` (the DOI, e.g. `doi:10.7910/DVN/ABC123`) and `server` (the Dataverse it is on).
@@ -76,14 +121,17 @@ the collection: decision log, 2026-12-09, #200.)
 | `--publish` | Publishes the draft as a major version after the run (`POST .../actions/:publish`). Dataverse may finish publishing in the background (HTTP 202, `WORKFLOW_IN_PROGRESS`), so the kit waits out the locks and confirms the version is released. Only with the flag, never in CI (`GITHUB_ACTIONS=true` is refused). Without it every run stops at a draft. |
 
 **Files in a new version.** Files are matched on their folder in the dataset plus their name
-(for a file Dataverse ingested as tabular data, the original name, e.g. `streamflow.csv`, not
-`streamflow.tab`). Each local file is then **kept** if its checksum equals the draft's copy
+(for a file Dataverse ingested as tabular data before #79, the original name, e.g.
+`streamflow.csv`, not `streamflow.tab`). Each local file is then **kept** if its checksum equals the draft's copy
 (nothing uploaded), **replaced** in place if it changed (`POST /api/files/{id}/replace`, which keeps
 the file's history across versions), or **added** if new; a file in the draft that this deposit
 no longer has is **deleted** from the draft (published versions keep it). Replace-by-name was chosen
 over delete-and-upload because it keeps each file's lineage in Dataverse and skips re-uploading
-unchanged files. A file keeps its sub-folder under its upload folder (`code/streamflow/parsers/…`),
-so names can't collide; a collision that remains is an error. A real run refuses when there are no
+unchanged files. A file keeps its sub-folder under its upload folder (`data/snapshots/…`),
+so names can't collide; a collision that remains is an error. A file under a new path is a new
+file: a dataset deposited with the layout before #79 (`code/`, `data/processed/`,
+`data/lookups/`) gets those files deleted from its next draft and the new paths added (no
+production dataset existed when the layout changed). A real run refuses when there are no
 Data files (an empty `data/processed` must not empty a version). Every write first waits out
 ingest locks. The Python client builds each upload in memory (791 MiB peak for snowpack's 397 MB CSV in the
 demo trial, against 13 MiB for the curl twin), so for a file over about 1 GB use the curl twin,

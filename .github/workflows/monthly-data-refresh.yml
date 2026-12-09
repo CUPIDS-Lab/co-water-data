@@ -81,9 +81,10 @@ jobs:
         run: uv run pytest -q
 
       # streamflow (#128): pull the recent window and merge it onto the history base.
-      # STREAMFLOW_BASE_URL is the deposited streamflow.csv's download URL (for a
-      # Dataverse file ingested as tabular data, add format=original so the CSV
-      # comes back unchanged); STREAMFLOW_BASE_PROVENANCE_URL, its provenance.csv.
+      # STREAMFLOW_BASE_URL is the deposited data/streamflow.csv's download URL (deposits
+      # since #79 turn tabular ingest off; for an older file Dataverse ingested as tabular
+      # data, add format=original so the CSV comes back unchanged);
+      # STREAMFLOW_BASE_PROVENANCE_URL, its provenance.csv.
       - name: Fetch the streamflow history base (streamflow only)
         if: matrix.pipeline == 'streamflow' && (github.event.inputs.mode || 'live') == 'live'
         env:
