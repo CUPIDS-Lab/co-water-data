@@ -469,9 +469,6 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
-publish = [
-    { name = "pydataverse" },
-]
 
 [package.metadata]
 requires-dist = [
@@ -480,7 +477,6 @@ requires-dist = [
     { name = "jupyterlab", specifier = ">=4.2" },
     { name = "nbstripout", marker = "extra == 'dev'", specifier = ">=0.8" },
     { name = "pandas", specifier = ">=2.2" },
-    { name = "pydataverse", marker = "extra == 'publish'", specifier = ">=0.3" },
     { name = "pyogrio", specifier = ">=0.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.2" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -489,7 +485,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
     { name = "tenacity", specifier = ">=8.5" },
 ]
-provides-extras = ["dev", "publish"]
+provides-extras = ["dev"]
 
 [[package]]
 name = "co-pipeline-core"
@@ -1601,19 +1597,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/cb/27/eeb9f307bf07060f3d9f9aa0fb8c15b01bdfded0a941e4b2719c7f94cacd/pycparser-3.12.tar.gz", hash = "sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6", size = 158785, upload-time = "2026-10-22T13:40:03.56Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl", hash = "sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e", size = 62600, upload-time = "2026-10-22T13:40:02.021Z" },
-]
-
-[[package]]
-name = "pydataverse"
-version = "0.3.5"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx" },
-    { name = "jsonschema" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b9/6c/7c74fe772d87afd7e56eed82b3399a96602bd57916f24000f8ae8c9836b1/pydataverse-0.3.5.tar.gz", hash = "sha256:bd3c4bdd98d57fcc6344c7931ee2485acd623743565f90a08bb8f07cf0241601", size = 86640, upload-time = "2025-08-15T14:29:56.086Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/3e/3b/cd2e205c086e02ada383367a6cf15940ddc9829a8d687b17a68abfce9d0d/pydataverse-0.3.5-py3-none-any.whl", hash = "sha256:ff34ddbb1c55a6ddf8797fb80b7f21fe644438ac8600357157d683dedd209e71", size = 95604, upload-time = "2025-08-15T14:29:55.17Z" },
 ]
 
 [[package]]
