@@ -6,7 +6,7 @@ Who holds the river: a tidy, documented, reproducible copy of the **Colorado Div
 |---|---|---|---|
 | `data/processed/net-amounts.csv` | net-amount right: the current decreed amount at a structure and priority | `right_id` (natural key `wdid` + `admin_number` + `order_number` + `unit`) | ~173,000 |
 | `data/processed/transactions.csv` | decree transaction: one court action (adjudication, change, transfer, alternate point, abandonment, ...) | `transaction_id` (joins net amounts on `wdid` + `admin_number` + `order_number`) | ~311,000 |
-| `data/processed/structures.csv` | structure (ditch, reservoir, well, ...) | `wdid` | |
+| `data/processed/structures.csv` | structure (ditch, reservoir, well, ...), with DWR division and district names (#122) | `wdid` | |
 | `data/processed/provenance.csv` | saved response page | `source` + `vintage` | |
 
 This is **not a time series**, so it does not use the long `(source, site_id, datetime, variable)` shape of the sibling pipelines. Full column definitions: [`docs/data-dictionary.md`](docs/data-dictionary.md).
@@ -24,7 +24,7 @@ This is **not a time series**, so it does not use the long `(source, site_id, da
 ```bash
 cd pipelines/water-rights
 uv sync --extra dev
-uv run pytest -q                                            # 28 tests, offline
+uv run pytest -q                                            # 30 tests, offline
 uv run python -m water_rights.pipeline --mode demo --fresh  # offline smoke test (fixtures)
 uv run python -m water_rights.pipeline --mode live --fresh --water-districts 6   # one district (Boulder Creek)
 uv run python -m water_rights.pipeline --mode live --fresh  # statewide, by division
