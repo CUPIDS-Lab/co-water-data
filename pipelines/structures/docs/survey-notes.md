@@ -19,6 +19,7 @@ What was confirmed live before building, so the next maintainer knows which fact
 
 - Annual (and monthly) values come split by `measInterval`: Adams Tunnel's 2012 total diversion has a `Daily` row (299,068 AF, 512 records) and a `Monthly` row (85.9 AF, 9 records). The key therefore includes `measInterval`.
 - Total classes: `waterClassNum` = `1`+WDID (DivTotal), `2`+WDID (RelTotal), `3`+WDID (DivComment). `waterclasses` writes `Total (Diversions)`, the record endpoints `Total (Diversion)`.
+- `wdidAcctId` (checked live 2026-12-09, #181; one call for Adams, Moffat and Roberts tunnels, 105 classes): it is the `.nnn` account suffix of the WDID in `wcIdentifier` on every class that has one (21, all at Adams Tunnel: accounts 1, 2 and 4) and null on the rest, including the total and comment classes. The same WDIDs returned 37 classes on 2026-12-08 and 105 on 2026-12-09.
 - `waterclasses` returned class 118564 at 0602901 twice, identical except for the use description ("Change of Use Return Flows" / "Cumulative Accretion to river").
 - Observation codes include lower-case `k` and `c` in old records; `divrecobservationcodes` defines only upper case.
 - Telemetry: 1,442 active stations; 677 typed `Diversion Structure` (642 distinct WDIDs; three stations list two WDIDs as `"0304603, 4704603"`, giving 645 WDIDs in the seed). Station types: Diversion Structure 677, Stream Gage 566, Storage Structure 142, Groundwater Level 57.
