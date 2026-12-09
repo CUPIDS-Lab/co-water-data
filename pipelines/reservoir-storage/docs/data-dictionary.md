@@ -48,11 +48,20 @@ parser is usually wrong.
 - **Description:** What is measured.
 - **Vocabulary / units:** `storage_af` (acre-ft) · `pct_capacity` (percent) ·
   `elevation_ft` (ft) · `release_cfs` (cfs) · `inflow_cfs` (cfs).
+- **`elevation_ft` is feet above sea level.** CDSS reports some stations' gage
+  height (stage on a local datum) under the same `ELEV` parameter; those values fall
+  outside 3,000-12,500 ft and are screened out (#40), not published as elevations.
 
 ## `value`
 - **Type:** `Float64` (nullable)
 - **Description:** The measurement, in the unit given by `unit`. NA preserved
-  (suppressed/absent readings) — never silently zero-filled.
+  (suppressed/absent readings) — never silently zero-filled. A real `0` stays `0`
+  (#39).
+- **Screening:** values that fail the plausibility screen (`src/reservoir/screen.py`,
+  #40) are removed, not corrected: `storage_af < 0`, `release_cfs < 0`,
+  `elevation_ft` outside 3,000-12,500 ft, more than 200 ft from its 31-day centered
+  rolling median, or more than 1,000 ft from its series median. Each run lists the
+  removed rows in `data/audit/screened_out.csv`.
 
 ## `unit`
 - **Type:** `string`
@@ -76,7 +85,8 @@ parser is usually wrong.
 Defects found auditing the built CSV against `data-bulletproofing-checklist.md` and `data-quality-checklist.md`. Documented here so downstream users are not surprised; tracked in issues #38–#41. **Do not treat the current `data/processed` output as publication-ready until the blocking items clear.**
 
 - **Reconciliation not run (blocking — [#38](https://github.com/CUPIDS-Lab/co-water-data/issues/38)).** No passing reconciliation exists; `data/audit/reconcile.json` holds placeholder values. The values have not been independently confirmed against the agencies' current-storage pages.
-- **Impossible values present (blocking — [#40](https://github.com/CUPIDS-Lab/co-water-data/issues/40)).** The output contains an elevation of ~70,235 ft (Dillon, 1 row), ~2,903 negative elevations, and ~134 negative `release_cfs`. No range gate screens these yet.
+- **Impossible values — screened 2026-12-09 ([#40](https://github.com/CUPIDS-Lab/co-water-data/issues/40)).** `reservoir.screen` now removes them before the CSV is written and lists each removed row, with its rule, in `data/audit/screened_out.csv`. On the 2026-12-09 pull (20 RISE + 90 of 118 DWR reservoirs; the rest hit the CDSS daily limit) it removed 225,915 of 2,129,743 rows: 224,991 `elevation_out_of_range`, 458 `elevation_off_series`, 86 `elevation_spike`, 380 `negative_release`, 0 `negative_storage`. Dillon's 70,235.71 ft (1996-07-19), 14,326 ft and 14,908 ft readings are among them. Almost all of the out-of-range rows are **gage heights**: 34 of the 77 DWR stations with an `ELEV` series report a stage on a local datum (about -107 to 200 ft) for their whole record, and 17 more for part of it (Cheesman for 61% of its record). A gage height is not a pool elevation, so it is not published as `elevation_ft`. The 380 negative releases are all RISE: Willow Creek (227), Pinewood (78), Morrow Point (31), Marys Lake (18), Ruedi (14), Turquoise (11) and Horsetooth (1). Willow Creek, Pinewood and Marys Lake are pump-back or pumped-storage sites, so a negative value may record water pumped in through the outlet; it is still not a release.
+- **Suspect values the screen does not catch.** The screen only removes values no reservoir can have. Some remaining values are implausible for their reservoir but not impossible in general: DWR Bear Creek (`BCRRESCO`) storage reads 391,113 acre-ft on 1996-10-15 and sits flat at 41,932 acre-ft for days in April 2005, against a usual ~2,000 acre-ft. A per-reservoir capacity check would catch these; it needs capacities the seed does not carry yet. RISE Horsetooth storage reads 0 on 27 days in 1986-1990 alongside a placeholder elevation of exactly 5,000.00 ft (the elevations are screened; the storage zeros are published as reported).
 - **RISE zeros read as missing — fixed 2026-12-09 ([#39](https://github.com/CUPIDS-Lab/co-water-data/issues/39)).** The RISE parser used `result or value`, so a real `0` became NA. It now keeps `0` as `0.0` and only a `null` becomes NA. On the 2026-12-09 full RISE pull (20 reservoirs, 1,062,380 rows) this moves **4,544 rows from NA to 0**: 4,498 `release_cfs` (days with releases shut off), 32 `storage_af` and 14 `elevation_ft`. RISE NA counts fall to 1,002 storage / 9 release / 1,328 elevation, which are real `null` results (e.g. Blue Mesa storage 1966-02-01 to 1968-11-29). The 32 storage zeros are Horsetooth (27 days, 1986-10-20 to 1990-06-21), Marys Lake (4 days, 1987-10-09 to 1987-10-12) and Lake Powell on 1963-06-28 (the first day of record). The Horsetooth zeros coincide with an elevation of exactly 5,000.00 ft and look like placeholders rather than an empty reservoir; they are published as reported. DWR storage zeros (9,600 rows) were never affected: the DWR parser reads `measValue` directly.
 - **`qa_flag` corruption ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The DWR flag join emits the literal string `"None None"` in ~268k rows (`"O None"` in ~134k) instead of empty/NA.
 - **Record-count shortfall ([#41](https://github.com/CUPIDS-Lab/co-water-data/issues/41)).** The CSV covers ~53 reservoirs vs. the 138 enumerated (the rest returned 404/no-data); the shortfall is not yet documented, so a silent drop is indistinguishable from real no-data.

@@ -1,0 +1,12 @@
+{
+  "_comment": "Trimmed real CDSS telemetrytimeseriesday response: BKIRESCO ELEV around 2026-10-11, retrieved 2026-12-09 from dwr.state.co.us/Rest/GET/api/v2. This station reports ELEV as a gage height on a local datum (values -40 to 77 ft), not a pool elevation above sea level.",
+  "ResultList": [
+    {"abbrev": "BKIRESCO", "parameter": "ELEV", "measDate": "2026-10-09T00:00:00", "measValue": -0.57302, "measUnit": "ft", "flagA": "O", "flagB": null, "measCount": 96, "modified": "2026-10-10T00:34:53.697"},
+    {"abbrev": "BKIRESCO", "parameter": "ELEV", "measDate": "2026-10-10T00:00:00", "measValue": -0.554895, "measUnit": "ft", "flagA": "O", "flagB": null, "measCount": 96, "modified": "2026-10-11T00:35:01.313"},
+    {"abbrev": "BKIRESCO", "parameter": "ELEV", "measDate": "2026-10-11T00:00:00", "measValue": -0.13802, "measUnit": "ft", "flagA": "O", "flagB": null, "measCount": 96, "modified": "2026-10-12T00:34:39.1"},
+    {"abbrev": "BKIRESCO", "parameter": "ELEV", "measDate": "2026-10-12T00:00:00", "measValue": 0.492083, "measUnit": "ft", "flagA": "O", "flagB": null, "measCount": 96, "modified": "2026-10-13T00:34:45.92"},
+    {"abbrev": "BKIRESCO", "parameter": "ELEV", "measDate": "2026-10-13T00:00:00", "measValue": 1.031562, "measUnit": "ft", "flagA": "O", "flagB": null, "measCount": 96, "modified": "2026-10-14T00:34:54.067"}
+  ],
+  "ResultCount": 5,
+  "PageCount": 1
+}

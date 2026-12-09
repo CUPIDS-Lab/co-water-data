@@ -10,7 +10,9 @@ Stages
 1. retrieve   ``fetch.fetch_all`` (live) | offline 1-reservoir demo seed (``--mode demo``)
 2. audit-raw  ``audit.profile_raw``     — did the fetch return data? (catches an
               empty/failed pull *before* it pollutes the deliverable)
-3. clean      ``clean.run(fail_on_empty=…)`` → tidy CSV + provenance. The
+3. clean      ``clean.run(fail_on_empty=…)`` → screen → tidy CSV + provenance.
+              Impossible values are removed and listed in
+              ``data/audit/screened_out.csv`` (``reservoir.screen``). The
               composite-key de-dup inside ``clean.run`` *is* the append: a full
               rebuild yields a superset of last month plus the new rows, and
               self-heals upstream revisions/backfills a pure append would miss.
@@ -32,7 +34,7 @@ import argparse
 import shutil
 from pathlib import Path
 
-from reservoir import audit, clean, config, fetch
+from reservoir import audit, clean, config, fetch, screen
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
 EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
@@ -119,7 +121,7 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
 
     log("[4/5] audit · processed + coverage + variables"
         + (" + reconcile" if reconcile_expected else ""))
-    summary = audit.audit_processed()
+    summary = audit.audit_processed() + screen.summary_markdown(config.AUDIT)
     audit.coverage_report()
     audit.variables_report()
     rc = EX_OK
