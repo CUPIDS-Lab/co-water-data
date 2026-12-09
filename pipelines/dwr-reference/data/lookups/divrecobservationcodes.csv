@@ -1,0 +1,11 @@
+obsCode,startIyr,endIyr,obsCodeLong,obsDescr
+*,1850,,Observed,Observed diversion records represent information that DWR obtains in person from a ratable measurement structure. 
+~,2025,,ADAT,ADAT model generated data
+C,1997,,Calculated,Information that has been calculated based on other diversion records.
+E,2002,,Estimated,"Information from DWR that cannot be corroborated with readings, chart records or some other tangible source of evidence."
+K,2011,,User Supplied - Known Reliability,Reading was taken by a user at an acceptable physical measurement device operating within design limits.
+M,2017,,Modeled,Information that has been determined using a model
+R,2017,,Recorded,Amount Recorded by Device
+S,2017,,Estimated (in Person),Amount Estimated during field visit
+U,1850,2010,User Supplied,User supplied data.
+U,2011,,User Supplied - Unknown Reliability,Reading taken by a user without an acceptable physical measurement device or an acceptable physical device NOT operating within design limits.

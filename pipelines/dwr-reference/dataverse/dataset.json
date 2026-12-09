@@ -1,0 +1,171 @@
+{
+  "datasetVersion": {
+    "license": {
+      "name": "CC BY 4.0",
+      "uri": "http://creativecommons.org/licenses/by/4.0/"
+    },
+    "metadataBlocks": {
+      "citation": {
+        "displayName": "Citation Metadata",
+        "fields": [
+          {
+            "typeName": "title",
+            "typeClass": "primitive",
+            "multiple": false,
+            "value": "Colorado Division of Water Resources Reference Tables and Boundaries"
+          },
+          {
+            "typeName": "alternativeURL",
+            "typeClass": "primitive",
+            "multiple": false,
+            "value": "https://github.com/CUPIDS-Lab/co-water-data"
+          },
+          {
+            "typeName": "author",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "authorName": {
+                  "typeName": "authorName",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Keegan, Brian"
+                },
+                "authorAffiliation": {
+                  "typeName": "authorAffiliation",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "CUPIDS Lab"
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "datasetContact",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "datasetContactName": {
+                  "typeName": "datasetContactName",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Keegan, Brian"
+                },
+                "datasetContactEmail": {
+                  "typeName": "datasetContactEmail",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "accounts@brianckeegan.com"
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "dsDescription",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "The code lists that Colorado Division of Water Resources (DWR) datasets join through, liberated from the DWR REST API v2 and the CDSS GIS file server into versioned CSV lookups: the seven water divisions, 78 water districts, counties, designated groundwater basins, groundwater management districts, time-series flag definitions, telemetry parameters, climate measurement types, diversion-record type and observation codes, well-permit actions and other DWR reference tables (15 in all); the statewide stream network (6,923 stream-by-district rows from analysisservices/watersourcerouteframework: each stream's GNIS id, the stream it joins and the stream mile of that confluence); and the attribute tables of the CDSS boundary shapefiles for water divisions, water districts, designated basins and groundwater management districts. The original boundary zips are included byte-for-byte as a dated archive, with their sha256 checksums recorded in data/lookups/manifest.csv. Column names are DWR's own so each lookup joins to any DWR REST response. Caveats: the boundary shapefiles date from 1996-2016; divisions and districts reconcile exactly with REST, groundwater management districts do not (13 polygons vs 14 names). No table names a person."
+                }
+              },
+              {
+                "dsDescriptionValue": {
+                  "typeName": "dsDescriptionValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "State of Colorado data disclaimer, required verbatim by the State's Terms of Service (https://dwr.state.co.us/Tools/TermsOfUse.htm): The data presented here may have been modified, processed, or incorporated into other data, products, or analyses, and may differ from the original source data obtained from the State of Colorado. The State of Colorado has not verified the appropriateness or accuracy of the data's use for this purpose.\n\nTHE STATE OF COLORADO MAKES NO REPRESENTATIONS OR WARRANTY AS TO THE COMPLETENESS, ACCURACY, TIMELINESS, OR CONTENT OF ANY DATA MADE AVAILABLE UNDER THESE TERMS OF SERVICE. THE STATE OF COLORADO EXPRESSLY DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.\n\nThe source data is subject to change as corrections, modifications, and updates are made. Use of the data is at one's own risk."
+                }
+              }
+            ]
+          },
+          {
+            "typeName": "subject",
+            "typeClass": "controlledVocabulary",
+            "multiple": true,
+            "value": [
+              "Earth and Environmental Sciences"
+            ]
+          },
+          {
+            "typeName": "keyword",
+            "typeClass": "compound",
+            "multiple": true,
+            "value": [
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Colorado"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "water"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "water rights administration"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "water districts"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "water divisions"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "stream network"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "GIS boundaries"
+                }
+              },
+              {
+                "keywordValue": {
+                  "typeName": "keywordValue",
+                  "typeClass": "primitive",
+                  "multiple": false,
+                  "value": "Colorado Division of Water Resources"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

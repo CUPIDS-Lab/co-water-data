@@ -1,0 +1,250 @@
+{
+ "PageNumber": 1,
+ "PageCount": 1,
+ "ResultCount": 22,
+ "ResultDateTime": "2026-12-08T23:20:25.3715443-07:00",
+ "ResultList": [
+  {
+   "division": 1,
+   "waterDistrict": 1,
+   "gnisId": "00010001",
+   "gnisName": "Long Draw",
+   "streamLength": 5.53,
+   "tributaryToLevel": 3,
+   "TributaryToGnisId": "00180489",
+   "tribGnisName": "Coal Creek",
+   "tributaryToStreamMile": 0.2
+  },
+  {
+   "division": 1,
+   "waterDistrict": 1,
+   "gnisId": "00010002",
+   "gnisName": "Yerby Draw",
+   "streamLength": 11.34,
+   "tributaryToLevel": 2,
+   "TributaryToGnisId": "00169581",
+   "tribGnisName": "Crow Creek",
+   "tributaryToStreamMile": 61.39
+  },
+  {
+   "division": 7,
+   "waterDistrict": 32,
+   "gnisId": "00012522",
+   "gnisName": "Toh Dahstini Wash",
+   "streamLength": 0.84,
+   "tributaryToLevel": 1,
+   "TributaryToGnisId": "01454998",
+   "tribGnisName": "San Juan River",
+   "tributaryToStreamMile": 1.54
+  },
+  {
+   "division": 1,
+   "waterDistrict": 2,
+   "gnisId": "00020001",
+   "gnisName": "Grange Hall Creek (AKA Brewers Gulch)",
+   "streamLength": 6.28,
+   "tributaryToLevel": 1,
+   "TributaryToGnisId": "00201759",
+   "tribGnisName": "South Platte River",
+   "tributaryToStreamMile": 228.6
+  },
+  {
+   "division": 1,
+   "waterDistrict": 3,
+   "gnisId": "00020001",
+   "gnisName": "Grange Hall Creek (AKA Brewers Gulch)",
+   "streamLength": 6.28,
+   "tributaryToLevel": 1,
+   "TributaryToGnisId": "00201759",
+   "tribGnisName": "South Platte River",
+   "tributaryToStreamMile": 228.6
+  },
+  {
+   "division": 1,
+   "waterDistrict": 1,
+   "gnisId": "00169581",
+   "gnisName": "Crow Creek",
+   "streamLength": 83.76,
+   "tributaryToLevel": 1,
+   "TributaryToGnisId": "00201759",
+   "tribGnisName": "South Platte River",
+   "tributaryToStreamMile": 163.52
+  },
+  {
+   "division": 1,
+   "waterDistrict": 1,
+   "gnisId": "00180489",
+   "gnisName": "Coal Creek",
+   "streamLength": 36.51,
+   "tributaryToLevel": 2,
+   "TributaryToGnisId": "00169581",
+   "tribGnisName": "Crow Creek",
+   "tributaryToStreamMile": 18.38
+  },
+  {
+   "division": 1,
+   "waterDistrict": 1,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 2,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 3,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 4,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 6,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 7,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 8,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 9,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 23,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 64,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 1,
+   "waterDistrict": 80,
+   "gnisId": "00201759",
+   "gnisName": "South Platte River",
+   "streamLength": 348.28,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 7,
+   "waterDistrict": 29,
+   "gnisId": "01454998",
+   "gnisName": "San Juan River",
+   "streamLength": 196.5,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 7,
+   "waterDistrict": 32,
+   "gnisId": "01454998",
+   "gnisName": "San Juan River",
+   "streamLength": 196.5,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 7,
+   "waterDistrict": 34,
+   "gnisId": "01454998",
+   "gnisName": "San Juan River",
+   "streamLength": 196.5,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  },
+  {
+   "division": 7,
+   "waterDistrict": 78,
+   "gnisId": "01454998",
+   "gnisName": "San Juan River",
+   "streamLength": 196.5,
+   "tributaryToLevel": 0,
+   "TributaryToGnisId": null,
+   "tribGnisName": null,
+   "tributaryToStreamMile": null
+  }
+ ]
+}

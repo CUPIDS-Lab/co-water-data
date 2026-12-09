@@ -30,10 +30,11 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `fetch` — session + retry/backoff + throttled progress + per-artifact manifest; `make_session(..., cdss_api_key=)` sends the CDSS key in the `Token` header (CDSS host only) and keeps credentials out of the request cache
 - [x] `clean` — cleanup orchestration
 - [x] `audit` — shared profiling (base + per-pipeline hooks)
+- [x] `reference` — the one shared copy of the DWR reference lookups (water divisions and districts, counties, basins, flags, the stream network …) that `pipelines/dwr-reference/` commits; `reference.load(name)` reads them with stable types for any pipeline's joins, and `water_district_of_wdid` maps a WDID to its district (#94)
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
-All four pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`) now
+All five pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`) now
 depend on it via the uv path dependency above and run green against it; a change here
 is exercised against every pipeline by the CI matrix.
 
