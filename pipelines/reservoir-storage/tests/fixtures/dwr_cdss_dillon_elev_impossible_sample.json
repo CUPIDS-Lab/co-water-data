@@ -1,0 +1,14 @@
+{
+  "_comment": "Trimmed real CDSS telemetrytimeseriesday response: Dillon Reservoir (DILRESCO) ELEV, 1996-07-15..21 and 1999-10-10..17, retrieved 2026-12-09 from dwr.state.co.us/Rest/GET/api/v2. Holds the 70,235.71 ft, 14,326 ft and 14,908 ft readings plus a 9,998 ft spike; the pool is near 9,000 ft.",
+  "ResultList": [
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1996-07-18T00:00:00", "measValue": 14326.185, "measUnit": "ft", "flagA": null, "flagB": "*", "measCount": 8, "modified": "1996-07-18T15:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1996-07-19T00:00:00", "measValue": 70235.71, "measUnit": "ft", "flagA": null, "flagB": "+", "measCount": 8, "modified": "1996-07-19T11:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1999-10-13T00:00:00", "measValue": 14908.444444, "measUnit": "ft", "flagA": null, "flagB": "+", "measCount": 9, "modified": "1999-10-13T23:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1999-10-14T00:00:00", "measValue": 9997.828409, "measUnit": "ft", "flagA": null, "flagB": "*", "measCount": 24, "modified": "1999-10-14T23:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1999-10-15T00:00:00", "measValue": 9016.243774, "measUnit": "ft", "flagA": null, "flagB": " ", "measCount": 24, "modified": "1999-10-15T23:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1999-10-16T00:00:00", "measValue": 9016.079142, "measUnit": "ft", "flagA": null, "flagB": " ", "measCount": 24, "modified": "1999-10-16T23:00:00"},
+    {"abbrev": "DILRESCO", "parameter": "ELEV", "measDate": "1999-10-17T00:00:00", "measValue": 9015.93164, "measUnit": "ft", "flagA": null, "flagB": " ", "measCount": 24, "modified": "1999-10-17T23:00:00"}
+  ],
+  "ResultCount": 7,
+  "PageCount": 1
+}
