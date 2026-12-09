@@ -33,7 +33,7 @@ Columns and their meanings: [`docs/data-dictionary.md`](docs/data-dictionary.md)
 ```bash
 cd pipelines/well-permits
 uv sync --extra dev
-uv run pytest -q                                   # 15 tests, offline
+uv run pytest -q                                   # 16 tests, offline
 uv run python -m well_permits.pipeline --mode demo # offline: fixtures → clean → audit
 uv run python -m well_permits.pipeline --mode live # cheap count check (the monthly CI job)
 CDSS_API_KEY=... uv run python -m well_permits.pipeline --mode snapshot   # the full dated pull
