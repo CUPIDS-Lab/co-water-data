@@ -2,6 +2,15 @@
 
 Thanks for working on the Colorado Environmental Data Hub. This guide explains how to make changes here in a way that keeps the project reproducible, legible, and safe for the data it holds. Read `AGENTS.md` for the non-negotiables and `CODE_OF_CONDUCT.md` for community norms before you start. New contributors: the two `good-first-issue` catalog-hardening tasks ([#2](https://github.com/CUPIDS-Lab/co-water-data/issues/2), [#3](https://github.com/CUPIDS-Lab/co-water-data/issues/3)) are a good first landing.
 
+## Students start here (INFO 4871/5871, Spring 2027)
+
+The course plan is tracked in [#77](https://github.com/CUPIDS-Lab/co-water-data/issues/77). The class has fewer than 20 students, so each student or pair owns one pipeline or one issue. In week 1:
+
+1. **Accept the collaborator invitation** to `CUPIDS-Lab/co-water-data`. You will push branches to this repository and open pull requests from them. Do not fork it.
+2. **Register your own free CDSS API key** and keep it to yourself (see [Your CDSS API key](#your-cdss-api-key) below). There is no shared course key.
+3. **Set up the pipeline you own** ([Environment setup](#environment-setup)) and run its tests. The tests are offline and need no key.
+4. **Pick up your issue** from the [issue list](https://github.com/CUPIDS-Lab/co-water-data/issues) or the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), and make changes on a branch ([Branch, PR, and review workflow](#branch-pr-and-review-workflow)).
+
 ## Environment setup
 
 Reproducibility starts with a pinned environment so that another person — or another agent — gets the same results from the same inputs. The Hub uses **`uv`**, and each liberation pipeline under `pipelines/<name>/` is **self-contained** with its own pinned lockfile. Set up the pipeline you're working on, not the whole repo:
@@ -18,7 +27,35 @@ uv run pytest           # confirm the package + tests pass in the clean env
 
 ## Branch, PR, and review workflow
 
-Work on a branch named for the change, following the repo's convention of a kind prefix: `data/<slug>` for dataset work, `docs/<slug>` for documentation, `scaffold/<slug>` for structure, `fix/<slug>` for corrections (e.g. `data/2026-q3-reservoir-refresh`). Never commit directly to `main`. Open a pull request early, even as a draft, so others can see where the work is going before it hardens. Every PR needs a review from someone other than the author; `.github/CODEOWNERS` routes each path to the role responsible for it, so request the owner of the files you touched. Use `.github/PULL_REQUEST_TEMPLATE.md`. Keep PRs small and focused on one concern — a reviewer can reason about a tight change but not a sprawling one.
+Contributors, students included, are collaborators on this repository: clone it, push your branch to it, and open the pull request from that branch. Forks are not used. A branch in the repository runs the same CI as everyone else's, and a reviewer can check it out without adding a remote.
+
+```bash
+git switch main && git pull                         # start from the current main
+git switch -c data/<your-slug>                      # one branch per change
+# ...edit, then stage the files you changed by name (not `git add .`)...
+git add pipelines/<name>/src/<pkg>/clean.py
+git commit                                          # say why, not only what
+git push -u origin data/<your-slug>                 # then open the PR on GitHub
+```
+
+Work on a branch named for the change, following the repo's convention of a kind prefix: `data/<slug>` for dataset work, `docs/<slug>` for documentation, `scaffold/<slug>` for structure, `fix/<slug>` for corrections (e.g. `data/2026-q3-reservoir-refresh`). Never commit directly to `main`. Open a pull request early, even as a draft, so others can see where the work is going before it hardens. `.github/CODEOWNERS` routes each path to the role responsible for it, so request a review from the owner of the files you touched. `main` is protected: a PR merges only when its CI is green. The branch rule does not require an approving review. Use `.github/PULL_REQUEST_TEMPLATE.md`. Keep PRs small and focused on one concern — a reviewer can reason about a tight change but not a sprawling one. Delete nothing on someone else's branch, and don't push to a branch you didn't create without asking its author.
+
+## Your CDSS API key
+
+Most pipelines read Colorado DWR / CDSS data from the DWR REST API (`https://dwr.state.co.us/Rest/GET/api/v2/`). Without a key, DWR allows about 1,000 requests and 600,000 rows a day per address, and answers HTTP 403 once that is spent. A classroom on one campus network can use that up in minutes, so **each person uses their own key**. There is no shared course key.
+
+- **Get one (free).** Open the DWR REST help page, `https://dwr.state.co.us/Rest/GET/Help`, register for an account and sign in. Your API key is shown on that page once you are signed in.
+- **Keep it out of git.** Put it in a `.env` file at the repository root (git-ignored), starting from [`.env.example`](.env.example):
+
+  ```bash
+  cp .env.example .env        # then fill in CDSS_API_KEY=... in .env
+  set -a; source .env; set +a # load it into this shell before you run a pipeline
+  ```
+
+  The pipelines read `CDSS_API_KEY` from the environment. They also accept a git-ignored `dwr_api.json` (`{"CDSS_API_KEY": "..."}`) in the pipeline folder or the repository root. The key travels in an HTTP `Token` header, never in a URL, so it doesn't end up in logs, provenance files or cached responses.
+- **Never commit it**, paste it into a notebook cell, an issue, a PR or a chat, or share it with a classmate. Before you push, check `git diff --staged` for it. If a key leaks, regenerate it from your DWR account and tell the instructor.
+- **You don't need it for tests.** `uv run pytest` and `--mode demo` are offline, and so are the checks CI runs on a PR. The monthly refresh uses the repository's own secret, not yours.
+- **Keep live pulls small.** Your key has its own daily limit. Use a pipeline's sampling options (for example `--sites`, `--water-districts`) while you develop, and leave full statewide pulls to the monthly CI refresh.
 
 ## Commit messages explain WHY
 
@@ -34,7 +71,7 @@ Notebooks are playgrounds, not products. Each pipeline is **thin notebooks over 
 
 ## Keep secrets and sensitive data out of the repo
 
-Credentials, tokens, and raw sensitive data never belong in version control, including inside notebook cells and their outputs. Read configuration and secrets from the environment or a git-ignored `.env`, and keep `.env.example` free of real values (API keys like `CDSS_API_KEY` or `DATAVERSE_API_TOKEN` are referenced by name, never inlined). This project will handle **conditionally sensitive-human** data once the news corpus ingests article text + journalist records: desensitize before anything leaves the controlled tier, follow the access tiers in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing that data. Licensed-database exports (Nexis Uni, ProQuest, NewsBank, Factiva) are **restricted** and never committed — see `contributed-data-intake.md`.
+Credentials, tokens, and raw sensitive data never belong in version control, including inside notebook cells and their outputs. Read configuration and secrets from the environment or a git-ignored `.env` (or a pipeline's git-ignored `dwr_api.json`), and keep `.env.example` free of real values (API keys like `CDSS_API_KEY` or `DATAVERSE_API_TOKEN` are referenced by name, never inlined). See [Your CDSS API key](#your-cdss-api-key). This project will handle **conditionally sensitive-human** data once the news corpus ingests article text + journalist records: desensitize before anything leaves the controlled tier, follow the access tiers in `GOVERNANCE.md`, and complete the `responsible-data-checklist.md` before ingesting or sharing that data. Licensed-database exports (Nexis Uni, ProQuest, NewsBank, Factiva) are **restricted** and never committed — see `contributed-data-intake.md`.
 
 ## Discoverability is a feature
 
@@ -50,4 +87,4 @@ Before requesting review, confirm:
 - [ ] No secrets or sensitive data in the diff (code, config, or notebook outputs); no licensed-database content committed.
 - [ ] `uv.lock` updated if dependencies changed; `uv run pytest` passes in a clean `uv sync` environment.
 - [ ] Docs updated (`README.md`, the relevant `DATA-DICTIONARY.md`, `decision-log.md`, `CHANGELOG.md`) for any user-visible or non-obvious change.
-- [ ] The right `.github/CODEOWNERS` reviewer is requested.
+- [ ] The right `.github/CODEOWNERS` reviewer is requested; the branch is pushed to this repository (not a fork) and CI is green.
