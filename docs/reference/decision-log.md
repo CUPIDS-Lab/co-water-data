@@ -2,6 +2,23 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Telemetry: full history by backfill, not by the monthly refresh; hourly and raw left to the maintainer (#153)
+
+- **Context:** #153 asks for the keyed full period of record for the 2,555 in-scope telemetry series, and whether to pull DWR's hourly and raw 15-minute series.
+  - Some parameters reach back to the 1980s. The full daily history is at most 13.7 million station-days. 2,150 series start before the keyed default window, which runs from the start of the previous water year.
+  - Hourly is about 24 times the daily rows, and raw about 96 times (97 values a day, both midnights included). Over the full record, that is roughly 330 million and 1.3 billion rows.
+- **Decision:**
+  - The full history is a one-off `--backfill` run. It sends one request per 50-station batch per five water years, 202 requests and about 480 calls once paged, and is resumable with `--no-fresh`.
+  - The monthly refresh keeps its default window. A deposit merges onto the backfill vintage.
+  - Hourly and raw series are not pulled. That choice is the maintainer's, in #153.
+- **Why:**
+  - Five-year windows keep each request at a few pages while holding the call count well under the anonymous 1,000.
+  - The row total, not the calls, is what DWR's daily limit binds. The keyed limit is shared with the other DWR pipelines.
+  - Raw values for every series would cost more than 12 days of the anonymous row limit for each month of data, so they need a narrower scope or a limit increase from DWR first.
+- **Consequences:**
+  - The backfill was not run on 2026-12-09: the shared key's daily limit was spent (see the streamflow entry for #128 of the same date). Run it on a day with quota to spare.
+  - The sizes are in `pipelines/telemetry/docs/survey-notes.md`.
+
 ## 2026-12-09 — Groundwater: one copy of USGS levels, a generated cross-walk, monthly runs merge onto history (#155)
 
 - **Context:** #155 asks for the cross-walk from DWR's `usgsSiteId` to USGS groundwater sites, where USGS-measured levels should live so no series has two copies, and whether the monthly CI should merge its two-year window onto the last history vintage. 20,847 DWR wells carry a `usgsSiteId`; 15 of those are RGDSS ids, not USGS. Most DWR measurements are USGS's. A 15-digit USGS site number encodes the site's latitude and longitude to the second: for the 20,115 rounded wells carrying one, the encoded point is a median 46 m from DWR's own coordinate.

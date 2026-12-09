@@ -90,6 +90,50 @@ def plan_daily(series: pd.DataFrame, start: _dt.date, end: _dt.date,
     return reqs
 
 
+def _water_year_start(day: _dt.date) -> _dt.date:
+    return _dt.date(water_year(day) - 1, 10, 1)
+
+
+def plan_backfill(series: pd.DataFrame, end: _dt.date, *, years: int | None = None,
+                  since: _dt.date | None = None, cfg: dict | None = None) -> list[Request]:
+    """Full-history daily values (#153): each station batch from the water year of its
+    earliest ``parameterPorStart`` to ``end``, in non-overlapping windows of ``years``
+    water years (``backfill_years`` in sources.yaml).
+
+    Batches and parameter unions are those of :func:`plan_daily`, so a station's rows
+    never come from two requests of one window. Short windows keep each request
+    answerable (DWR's response time grows with the window) and make the pull
+    resumable page by page with ``--no-fresh``. ``since`` (optional) is a floor: no
+    window starts before it, for a partial backfill."""
+    cfg = cfg or config.load_sources_config()
+    years = int(years or cfg.get("backfill_years", 5))
+    fmt = cfg["endpoints"]["daily"]["date_format"]
+    por = pd.to_datetime(series["parameterPorStart"].astype("string").str.slice(0, 10),
+                         errors="coerce")
+    first_by_station = por.groupby(series["abbrev"]).min()
+    by_station = series.groupby("abbrev")["parameter"].apply(lambda s: sorted(set(s)))
+    stations = sorted(by_station.index)
+    size = int(cfg["abbrev_batch"])
+    reqs = []
+    for i in range(0, len(stations), size):
+        batch = stations[i:i + size]
+        params = sorted({p for a in batch for p in by_station[a]})
+        firsts = first_by_station.reindex(batch).dropna()
+        first = firsts.min().date() if len(firsts) else end
+        if since is not None:
+            first = max(first, since)
+        lo = _water_year_start(first)
+        while lo <= end:
+            hi = min(_dt.date(lo.year + years, 9, 30), end)
+            reqs.append(_request(cfg, "daily", f"backfill-{i // size + 1:03d}-wy{lo.year + 1}", {
+                "abbrev": ",".join(batch), "parameter": ",".join(params),
+                "startDate": max(lo, first).strftime(fmt), "endDate": hi.strftime(fmt)}))
+            if hi >= end:
+                break
+            lo = _dt.date(hi.year, 10, 1)
+    return reqs
+
+
 def plan_archive(endpoints: Iterable[str] = ARCHIVE_ENDPOINTS,
                  cfg: dict | None = None) -> list[Request]:
     """The one-time archive snapshots: every row of each endpoint, page by page."""
