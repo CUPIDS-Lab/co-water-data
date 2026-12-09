@@ -68,7 +68,7 @@ generated from the `data-project-skill` (PR #7). Every monthly run:
 The actual deposit is **opt-in and draft-only** — it never mints/publishes a DOI
 unattended (the skill's hard rule: a deposit stops at a draft for human review).
 Set the repo variable `DATAVERSE_DEPOSIT=true` to have the monthly run upload the
-fresh `data/processed` as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes.
+fresh `data/processed` as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes. The deposit uses the curl twin (`deposit-dataverse.sh`), which streams large files instead of holding them in memory (#229).
 
 | Setting | Kind | Purpose |
 |---|---|---|

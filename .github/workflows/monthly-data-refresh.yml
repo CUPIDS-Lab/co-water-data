@@ -188,7 +188,9 @@ jobs:
             echo "::warning::${{ matrix.pipeline }} has no Dataverse dataset yet (dataverse/persistent-id.txt is empty): deposit skipped. The first deposit is a person running deposit_dataverse.py --create (dataverse/DEPOSIT.md)."
             exit 0
           fi
-          uv run python dataverse/deposit_dataverse.py --no-publish   # a new draft version; a person publishes
+          # The curl twin streams each upload; the Python kit holds a file in memory
+          # (about 800 MiB for snowpack's 397 MB CSV, ~4 GB for streamflow's ~2 GB), #229.
+          ./dataverse/deposit-dataverse.sh --no-publish   # a new draft version; a person publishes
 
   persist-snapshots:
     # Commit new dated snapshots (#78) to the branch. Append-only: adds files that
