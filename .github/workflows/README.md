@@ -73,7 +73,7 @@ fresh `data/processed` to a **draft** dataset; a maintainer reviews and publishe
 | `DATAVERSE_URL` | variable | installation, e.g. `https://dataverse.harvard.edu` (script default) |
 | `DATAVERSE_COLLECTION` | variable | target collection alias — **must exist and be published** |
 | `DATAVERSE_API_TOKEN` | secret | API token for the depositing account (treat like a password) |
-| `CDSS_API_KEY` | secret | *(optional)* raises CO DWR/CDSS rate limits; the run works without it |
+| `CDSS_API_KEY` | secret | raises CO DWR/CDSS rate limits. Optional for reservoir and climate-stations; **needed for streamflow**, whose monthly pull is ~800 DWR series (#76). Without it the anonymous daily limit stops the DWR part partway; the run still finishes and lists the skipped gages in `fetch_errors.json` |
 | `USGS_API_KEY` | secret | *(optional)* raises USGS Water Data API rate limits (streamflow); sent only to USGS, as a header |
 
 **First deposit vs. monthly versioning.** The kit's scripts *create* a draft dataset;

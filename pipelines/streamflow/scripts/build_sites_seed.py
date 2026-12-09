@@ -1,173 +1,173 @@
 #!/usr/bin/env python3
-"""Regenerate the curated gage seed `data/lookups/sites.csv` (reproducible).
+"""Regenerate the gage seed `data/lookups/sites.csv` by enumeration (#76).
 
-Curated major-river USGS gages across Colorado's basins; official names,
-coordinates, elevation, county and period of record come from the USGS Water Data
-OGC API (`monitoring-locations` + `time-series-metadata`; the WaterServices site
-service it replaced is decommissioned 2027-02-22, #74). Each gage's DWR mirror
-(abbrev) — plus the DWR record's own coordinates, county and POR — is resolved live
-via the CDSS `usgsSiteId` cross-link. Stdlib-only so it runs without the package env.
+The seed lists every Colorado station with a daily-discharge record from both
+sources, each with a `scope` (`in` / `deferred:<reason>` / `out:<reason>`) and a
+`status` (`active` / `discontinued`). The rule itself lives in
+`streamflow.scope` (pure, unit-tested); this script only fetches the catalogs:
 
-Run: python scripts/build_sites_seed.py [--out PATH]
-Set CO_WATER_CONTACT (e.g. an email) to add a contact to the User-Agent; set
-USGS_API_KEY for a higher USGS rate limit (sent as a header, only to USGS).
+1. USGS Water Data OGC API `time-series-metadata`: every daily-mean discharge
+   series (00060/00003) in a Colorado bounding box -> the candidate gages and their
+   period of record.
+2. USGS `monitoring-locations` for those gages (in batches): name, coordinates,
+   altitude, county, site type and hydrologic unit; only `state_code=08` is kept.
+3. CDSS `surfacewaterstations` (one call): every DWR-served station, with its
+   operator (`dataSource`), USGS cross-link, coordinates and period of record.
+4. CDSS `telemetrystation` (one call): DWR's own `stationType` for active stations
+   (Stream Gage / Diversion Structure / Storage Structure), used to classify
+   stations USGS does not type.
+5. `data/lookups/station_class_review.csv`: hand-reviewed classes that override 2-4.
 
-Checked 2026-12-09: against the committed seed, the OGC-based build reproduces every
-row's name, coordinates, elevation and county; only end_date (snapshot date) moves.
+Four CDSS calls at most and about ten USGS calls; no key is needed. Set
+CDSS_API_KEY (sent only to dwr.state.co.us, as the `Token` header) or
+USGS_API_KEY (sent only to api.waterdata.usgs.gov, as `X-Api-Key`) to raise the
+rate limits. Set CO_WATER_CONTACT to add a contact to the User-Agent.
 
-Station-metadata columns (lat/long/elevation_ft/county/start_date/end_date) are
-sidecar metadata about each gage; the processed output joins back to this seed by
-(source, site_id). DWR's surfacewaterstations record carries no elevation, so each
-DWR mirror borrows `elevation_ft` from the USGS gage it re-serves (same physical
-gage). See docs/data-dictionary.md ("Station metadata").
+CDSS lists some stations with no `abbrev` (almost all are USGS gages DWR lists
+without serving them). The daily endpoint is keyed by `abbrev`, so they cannot be
+pulled from CDSS; the USGS record covers them. The script reports their count.
+
+`--raw-dir DIR` saves each catalog response there (and reuses a saved one instead
+of fetching it again), so a build can be repeated or audited from the exact
+catalogs it used, and so a build does not spend the anonymous CDSS daily limit twice.
+
+Run: uv run python scripts/build_sites_seed.py [--out PATH] [--as-of YYYY-MM-DD] [--raw-dir DIR]
 """
-import argparse, csv, json, os, re, time, urllib.parse, urllib.request
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
+PIPELINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PIPELINE / "src"))
+sys.path.insert(0, str(PIPELINE.parent / "_core" / "src"))
+
+import pandas as pd
+
+from streamflow import config, scope
+
 _contact = os.environ.get("CO_WATER_CONTACT", "").strip()
-UA = ("co-water-data/streamflow (CUPIDS Lab; https://github.com/CUPIDS-Lab/co-water-data"
+UA = ("co-water-data/streamflow (research data pipeline; https://github.com/CUPIDS-Lab/co-water-data"
       + (f"; {_contact}" if _contact else "") + ")")
-USGS_API_KEY = os.environ.get("USGS_API_KEY", "").strip()
+USGS_HOST, CDSS_HOST = "api.waterdata.usgs.gov", "dwr.state.co.us"
 OGC = "https://api.waterdata.usgs.gov/ogcapi/v1/collections"
-_ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-_ap.add_argument("--out", type=Path,
-                 default=Path(__file__).resolve().parent.parent / "data" / "lookups" / "sites.csv")
-OUT = _ap.parse_args().out
-COLUMNS = ["source", "site_id", "site_name", "basin", "usgs_site_no",
-           "latitude", "longitude", "elevation_ft", "county", "start_date",
-           "end_date", "notes"]
+CDSS = "https://dwr.state.co.us/Rest/GET/api/v2"
+CO_BBOX = "-109.1,36.9,-102.0,41.05"     # Colorado plus a margin; state_code filters after
+BATCH = 150                               # monitoring-location ids per request
+REVIEW_CSV = config.LOOKUPS / "station_class_review.csv"
 
-# Optional CDSS API key (raises rate limits / avoids the 403 throttle) from the
-# git-ignored dwr_api.json at the pipeline root. Keyless still works but throttles.
-def _cdss_key():
-    p = Path(__file__).resolve().parent.parent / "dwr_api.json"
-    try:
-        if p.exists():
-            d = json.loads(p.read_text())
-            return d.get("CDSS_API_KEY") or d.get("api_key") or d.get("apiKey") or ""
-    except Exception:
-        pass
-    return ""
 
-CDSS_KEY = _cdss_key()
-
-# (usgs_site_no, basin) — curated mainstem gages, all 8 Colorado basins.
-CURATED = [
-    ("09058000","Colorado"),("09070500","Colorado"),("09095500","Colorado"),
-    ("09163500","Colorado"),("09057500","Colorado"),("09070000","Colorado"),
-    ("09085000","Colorado"),
-    ("09114500","Gunnison"),("09128000","Gunnison"),("09152500","Gunnison"),
-    ("09147500","Gunnison"),
-    ("09165000","Dolores-San Miguel"),("09169500","Dolores-San Miguel"),
-    ("09172500","Dolores-San Miguel"),
-    ("09342500","San Juan"),("09361500","San Juan"),
-    ("09304500","White"),
-    ("09239500","Yampa-Green"),("09251000","Yampa-Green"),("09260000","Yampa-Green"),
-    ("08220000","Rio Grande"),("08251500","Rio Grande"),("08246500","Rio Grande"),
-    ("06714000","South Platte"),("06754000","South Platte"),("06764000","South Platte"),
-    ("06752000","South Platte"),("06738000","South Platte"),
-    ("07091200","Arkansas"),("07094500","Arkansas"),("07099970","Arkansas"),
-    ("07124000","Arkansas"),("07106500","Arkansas"),
-]
-
-def get(url):
+def get_json(url: str) -> dict:
     headers = {"User-Agent": UA}
-    if USGS_API_KEY and urllib.parse.urlparse(url).netloc == "api.waterdata.usgs.gov":
-        headers["X-Api-Key"] = USGS_API_KEY        # only ever sent to USGS
+    host = urllib.parse.urlparse(url).hostname
+    if host == USGS_HOST and config.USGS_API_KEY:
+        headers["X-Api-Key"] = config.USGS_API_KEY          # only ever sent to USGS
+    if host == CDSS_HOST and config.CDSS_API_KEY:
+        headers["Token"] = config.CDSS_API_KEY              # only ever sent to CDSS
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=90) as r:
-        return r.status, r.read().decode("utf-8", "replace")
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or attempt == 3:
+                raise
+        time.sleep(5 * 2 ** attempt)
+    raise RuntimeError("unreachable")
 
 
-def get_features(url):
+def ogc_features(url: str) -> list[dict]:
     """GET an OGC API Features query, following the `next` cursor."""
-    feats = []
+    feats: list[dict] = []
     while url:
-        _, body = get(url)
-        page = json.loads(body)
+        page = get_json(url)
         feats.extend(page.get("features", []) or [])
         url = next((ln["href"] for ln in page.get("links", []) if ln.get("rel") == "next"), None)
+        time.sleep(0.5)
     return feats
 
 
-ids = ",".join(f"USGS-{s}" for s, _ in CURATED)
+def cdss_results(path: str) -> list[dict]:
+    """GET a CDSS catalog, following its PageNumber/PageCount pages."""
+    out, page, count = [], 1, 1
+    while page <= count:
+        body = get_json(f"{CDSS}/{path}?format=json&pageSize=50000&pageIndex={page}")
+        out.extend(body.get("ResultList", []) or [])
+        count, page = int(body.get("PageCount") or 1), page + 1
+        time.sleep(1)
+    return out
 
-# 1) monitoring-locations: name, coordinates, elevation (vertical_datum), county.
-usgs = {}
-for f in get_features(f"{OGC}/monitoring-locations/items?" + urllib.parse.urlencode(
-        {"f": "json", "id": ids, "limit": 1000})):
-    p = f.get("properties", {}) or {}
-    no = p.get("monitoring_location_number") or str(f.get("id", "")).removeprefix("USGS-")
-    lon, lat = ((f.get("geometry") or {}).get("coordinates") or ["", ""])[:2]
-    usgs[no] = {
-        "name": re.sub(r"\s+", " ", p.get("monitoring_location_name") or "").strip(),
-        "lat": lat, "lon": lon,
-        "alt": "" if p.get("altitude") is None else p["altitude"],
-        "county": (p.get("county_name") or "").removesuffix(" County").strip(),
-    }
 
-# 2) time-series-metadata: daily-mean discharge period of record (begin / end).
-for f in get_features(f"{OGC}/time-series-metadata/items?" + urllib.parse.urlencode(
-        {"f": "json", "skipGeometry": "true", "limit": 1000, "monitoring_location_id": ids,
-         "parameter_code": "00060", "statistic_id": "00003",
-         "computation_period_identifier": "Daily"})):
-    p = f.get("properties", {}) or {}
-    no = str(p.get("monitoring_location_id", "")).removeprefix("USGS-")
-    b, e = (p.get("begin") or "")[:10], (p.get("end") or "")[:10]
-    if no in usgs:
-        cur = usgs[no]
-        cur["start"] = min(x for x in [cur.get("start"), b] if x) if (cur.get("start") or b) else ""
-        cur["end"] = max(x for x in [cur.get("end"), e] if x) if (cur.get("end") or e) else ""
+def cached(raw_dir: Path | None, name: str, fetch) -> list[dict]:
+    """``fetch()`` once, saved as ``raw_dir/name.json``; reuse the file if it exists."""
+    path = raw_dir / f"{name}.json" if raw_dir else None
+    if path and path.exists():
+        print(f"  {name}: reusing {path}")
+        return json.loads(path.read_text())
+    data = fetch()
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+    return data
 
-# 3) DWR mirror per gage (abbrev + the DWR record's own coordinates/county/POR).
-dwr = {}
-for no, _ in CURATED:
-    try:
-        u = ("https://dwr.state.co.us/Rest/GET/api/v2/surfacewater/"
-             "surfacewaterstations/?format=json&usgsSiteId=" + no)
-        if CDSS_KEY:
-            u += "&apiKey=" + urllib.parse.quote(CDSS_KEY, safe="")
-        st, body = get(u)
-        if st == 200:
-            rl = json.loads(body).get("ResultList", []) or []
-            if rl:
-                r = rl[0]
-                dwr[no] = {
-                    "abbrev": r.get("abbrev"),
-                    "name": re.sub(r"\s+", " ", (r.get("stationName") or "")).strip(),
-                    "lat": r.get("latitude") or "",
-                    "lon": r.get("longitude") or "",
-                    "county": (r.get("county") or "").strip().title(),
-                    "start": (r.get("startDate") or "")[:10],
-                    "end": (r.get("endDate") or "")[:10],
-                }
-    except Exception as e:
-        print("  DWR err", no, e)
-    time.sleep(0.3)
 
-rows = []
-for no, basin in CURATED:
-    u = usgs.get(no)
-    if not u:
-        continue
-    rows.append(["usgs_nwis", no, u["name"], basin, no, u["lat"], u["lon"],
-                 u["alt"], u["county"], u.get("start", ""), u.get("end", ""),
-                 "USGS stream gage"])
-for no, basin in CURATED:
-    d = dwr.get(no)
-    if not d or not d.get("abbrev"):
-        continue
-    # DWR's surfacewaterstations has no elevation -> borrow the USGS gage's altitude
-    # (the DWR row re-serves the same physical gage).
-    elev = usgs.get(no, {}).get("alt", "")
-    rows.append(["dwr_cdss", d["abbrev"], d["name"] or usgs.get(no, {}).get("name", ""),
-                 basin, no, d["lat"], d["lon"], elev, d["county"], d["start"],
-                 d["end"], f"DWR surface-water station; re-serves USGS {no}"])
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", type=Path, default=config.SITES_CSV)
+    ap.add_argument("--as-of", type=dt.date.fromisoformat, default=dt.date.today(),
+                    help="date the active/discontinued status is measured from (default today)")
+    ap.add_argument("--raw-dir", type=Path, default=None,
+                    help="save the catalog responses here, and reuse ones already saved")
+    args = ap.parse_args()
+    raw = args.raw_dir
 
-with open(OUT, "w", newline="") as fh:
-    w = csv.writer(fh, lineterminator="\n")
-    w.writerow(COLUMNS)
-    w.writerows(rows)
-n_u = sum(r[0] == "usgs_nwis" for r in rows); n_d = sum(r[0] == "dwr_cdss" for r in rows)
-n_geo = sum(1 for r in rows if r[5] and r[6])
-print(f"wrote {OUT.name}: {len(rows)} rows ({n_u} usgs + {n_d} dwr); {n_geo} with coordinates")
+    series = cached(raw, "usgs_series", lambda: ogc_features(
+        f"{OGC}/time-series-metadata/items?" + urllib.parse.urlencode({
+            "f": "json", "skipGeometry": "true", "limit": 10000, "bbox": CO_BBOX,
+            "parameter_code": "00060", "statistic_id": "00003",
+            "computation_period_identifier": "Daily"})))
+    ids = sorted({str(f["properties"]["monitoring_location_id"]) for f in series})
+    print(f"USGS: {len(series)} daily discharge series at {len(ids)} locations in the box")
+
+    def locations_fetch() -> list[dict]:
+        out: list[dict] = []
+        for i in range(0, len(ids), BATCH):
+            out += ogc_features(f"{OGC}/monitoring-locations/items?" + urllib.parse.urlencode(
+                {"f": "json", "limit": 1000, "id": ",".join(ids[i:i + BATCH])}))
+        return out
+
+    locations = cached(raw, "usgs_locations", locations_fetch)
+    stations = cached(raw, "dwr_stations",
+                      lambda: cdss_results("surfacewater/surfacewaterstations/"))
+    telemetry = cached(raw, "dwr_telemetry",
+                       lambda: cdss_results("telemetrystations/telemetrystation/"))
+    no_abbrev = [r for r in stations if not r.get("abbrev")]
+    print(f"CDSS: {len(stations)} surface-water stations ({len(no_abbrev)} without an abbrev, "
+          f"{sum(r.get('dataSource') == 'USGS' for r in no_abbrev)} of them USGS gages; not listed), "
+          f"{len(telemetry)} telemetry stations")
+
+    review = pd.read_csv(REVIEW_CSV, dtype=str) if REVIEW_CSV.exists() else None
+    seed = scope.build_seed(locations, series, stations, telemetry, review, as_of=args.as_of)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    seed.to_csv(args.out, index=False, lineterminator="\n")
+
+    print(f"wrote {args.out.name}: {len(seed)} rows "
+          f"({(seed.source == 'usgs_nwis').sum()} usgs + {(seed.source == 'dwr_cdss').sum()} dwr)")
+    print(scope.summarize(seed).to_string(index=False))
+    if review is not None:
+        missing = set(zip(review.source, review.site_id)) - set(zip(seed.source, seed.site_id))
+        if missing:
+            print(f"warning: {len(missing)} reviewed station(s) not in the catalogs: {sorted(missing)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

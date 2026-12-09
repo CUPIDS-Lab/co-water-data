@@ -1,0 +1,28 @@
+source,site_id,station_class,note,reviewed_on
+usgs_nwis,09013000,conveyance,"Alva B. Adams Tunnel, east portal: Colorado-Big Thompson transmountain tunnel (USGS type SB-TSM would read as a mine tunnel); deferred to #97",2026-12-09
+usgs_nwis,09022500,conveyance,"Moffat Water Tunnel, east portal: Denver Water transmountain tunnel (USGS type FA-OF, outfall); deferred to #97",2026-12-09
+dwr_cdss,ADANETCO,conveyance,"Adams Tunnel at east portal, computed flow: transmountain tunnel; deferred to #97",2026-12-09
+dwr_cdss,HFCWASCO,conveyance,"Charles Hansen Feeder Canal wasteway to the Big Thompson: canal spill, though DWR telemetry types it Stream Gage",2026-12-09
+dwr_cdss,0500536A,conveyance,Clough Private Ditch,2026-12-09
+dwr_cdss,1700556B,conveyance,Lacon Wasteway 1 (canal wasteway),2026-12-09
+dwr_cdss,1700556C,conveyance,Lacon Wasteway 2 (canal wasteway),2026-12-09
+dwr_cdss,1700556D,conveyance,Lacon Wasteway 3 (canal wasteway),2026-12-09
+dwr_cdss,BCSCBCCO,conveyance,Boulder Creek Supply Canal to Boulder Creek (Northern Water),2026-12-09
+dwr_cdss,BFCINFCO,conveyance,Boulder Reservoir inlet from the Boulder Feeder Canal (Northern Water),2026-12-09
+dwr_cdss,BFCLYOCO,conveyance,Boulder Creek Feeder Canal near Lyons (Northern Water),2026-12-09
+dwr_cdss,BLDRLHCO,conveyance,Boulder Reservoir delivery to the Boulder-Left Hand Ditch,2026-12-09
+dwr_cdss,BOCYPLCO,conveyance,Boulder City Pipeline,2026-12-09
+dwr_cdss,BWRTO1CO,conveyance,Boulder and Whiterock Ditch turnout 1,2026-12-09
+dwr_cdss,BWRTO2CO,conveyance,Boulder and Whiterock Ditch turnout 2,2026-12-09
+dwr_cdss,FARDTACO,conveyance,Farmers Ditch tail,2026-12-09
+dwr_cdss,HFCLOVCO,conveyance,Hansen Feeder Canal Loveland turnout (Northern Water),2026-12-09
+dwr_cdss,HSCCLPCO,conveyance,Hansen Supply Canal to the Cache la Poudre (Northern Water),2026-12-09
+dwr_cdss,LITTH1CO,conveyance,Little Thompson No. 1 Ditch,2026-12-09
+dwr_cdss,LITTH2CO,conveyance,Little Thompson No. 2 Ditch,2026-12-09
+dwr_cdss,LPBDITCO,conveyance,Lupton Bottom Ditch,2026-12-09
+dwr_cdss,LWBDITCO,conveyance,Lower Boulder Ditch,2026-12-09
+dwr_cdss,SVSLYOCO,conveyance,Saint Vrain Supply Canal near Lyons (Northern Water),2026-12-09
+dwr_cdss,SVSSUPCO,conveyance,Saint Vrain Supply Canal delivery to the Supply Ditch,2026-12-09
+dwr_cdss,WGPPMPCO,conveyance,Windy Gap pump pipeline canal,2026-12-09
+dwr_cdss,COLKBDCO,river,"Colorado River at the K Barger Ditch near Kremmling: a river gage whose name mentions a ditch",2026-12-09
+dwr_cdss,SANSANCO,river,"Sangre de Cristo Creek above the Trinchera Canal: a creek gage whose name mentions a canal",2026-12-09

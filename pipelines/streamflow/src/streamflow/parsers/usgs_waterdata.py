@@ -39,7 +39,7 @@ from streamflow.sources import Artifact
 
 APPROVAL = {"approved": "A", "provisional": "P"}
 # Qualifiers the legacy dv service reported as NWIS codes, mapped back to those codes
-# so flags compare across vintages (checked on all 33 seed gages, 2026-12-09).
+# so flags compare across vintages (checked on all 33 gages of the 2026-06 curated seed, 2026-12-09).
 # Qualifiers the legacy service never emitted (OTHERAGENCY, EQUIP, BACKWATER, DRY,
 # FORCEINTERPOLATION, RATINGDEV, DAYUNKNOWN, ...) are kept verbatim: new information.
 QUALIFIER = {"ESTIMATED": "e", "ICE": "Ice", "SEASONAL": "Ssn", "REVISED": "R",

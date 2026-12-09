@@ -18,6 +18,15 @@ Stages
               ``reconcile`` is the optional accuracy gate vs. agency published flow.
 5. publish    finalize the local deliverable + a stable-named ``summary-latest.md``.
 
+Refresh tiers (#76)
+-------------------
+The seed lists every Colorado gage with a daily-discharge record; ``--tier``
+picks which in-scope gages a run pulls when ``--sites`` is not given:
+``active`` (default; the monthly refresh -> ``streamflow.csv``), ``discontinued``
+(the one-off frozen historical extract -> ``streamflow-discontinued.csv``) or
+``all`` (-> ``streamflow-all.csv``). ``--sites`` names gages explicitly, whatever
+their scope or tier, and writes the tier's file.
+
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
@@ -67,24 +76,24 @@ def _clear_original() -> None:
 
 
 def retrieve(*, mode: str, fresh: bool, sources: list[str] | None,
-             sites: set[str] | None) -> int:
+             sites: set[str] | None, tier: str = "active") -> int:
     """Stage 1. ``fresh`` clears ``data/original/`` first (full rebuild) so the
     CSV reflects exactly this run. Returns the raw-file count afterwards."""
     if fresh and config.ORIGINAL.exists():
         _clear_original()
     config.ORIGINAL.mkdir(parents=True, exist_ok=True)
     if mode == "live":
-        fetch.fetch_all(sources=sources, sites=sites)
+        fetch.fetch_all(sources=sources, sites=sites, tier=tier)
     else:
         _seed_demo()
     return len(_raw_files())
 
 
-def publish(summary: str) -> Path:
+def publish(summary: str, tier: str = "active") -> Path:
     """Stage 5 (local). Finalize a stable-named summary the CI surfaces in the run
     and uploads as an artifact. External publication to **Dataverse** is wired in
     the workflow, not here (see ``.github/workflows`` and ``dataverse/``)."""
-    out = config.AUDIT / "summary-latest.md"
+    out = config.AUDIT / ("summary-latest.md" if tier == "active" else f"summary-latest-{tier}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(summary)
     return out
@@ -92,11 +101,13 @@ def publish(summary: str) -> Path:
 
 def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = None,
         sites: set[str] | None = None, fail_on_empty: bool = True,
-        reconcile_expected: dict | None = None, do_publish: bool = True, log=print) -> int:
+        reconcile_expected: dict | None = None, do_publish: bool = True, log=print,
+        tier: str = "active") -> int:
     """Run all stages. Returns a process exit code (see module docstring)."""
+    csv, prov_csv = config.outputs_for(tier)
     log(f"[1/5] retrieve · mode={mode} fresh={fresh} sources={sources or 'all'} "
-        f"sites={'all' if not sites else len(sites)}")
-    n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites)
+        f"sites={'tier ' + tier if not sites else len(sites)}")
+    n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites, tier=tier)
     log(f"      {n_raw} raw file(s) under {config.ORIGINAL}")
     if n_raw == 0:
         log("✗ retrieval produced no raw files — empty/failed pull; aborting before clean.")
@@ -107,25 +118,26 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
 
     log(f"[3/5] clean · fail_on_empty={fail_on_empty}")
     try:
-        data, _prov = clean.run(sources=sources, sites=sites, fail_on_empty=fail_on_empty)
+        data, _prov = clean.run(sources=sources, sites=sites, fail_on_empty=fail_on_empty,
+                                tier=tier, canonical_csv=csv, provenance_csv=prov_csv)
     except RuntimeError as err:  # zero rows with fail_on_empty=True → loud failure
         log(f"✗ {err}")
         return EX_EMPTY
-    log(f"      rows={len(data):,} gages={data['site_id'].nunique()} → {config.CANONICAL_CSV}")
+    log(f"      rows={len(data):,} gages={data['site_id'].nunique()} → {csv}")
 
     log("[4/5] audit · processed + coverage + variables + cross-source"
         + (" + reconcile" if reconcile_expected else ""))
-    summary = audit.audit_processed()
-    audit.coverage_report()
-    audit.variables_report()
-    xs = audit.reconcile_cross_source()
+    summary = audit.audit_processed(csv)
+    audit.coverage_report(csv)
+    audit.variables_report(csv)
+    xs = audit.reconcile_cross_source(csv=csv)
     if len(xs):
         worst = xs.sort_values("agree_rate").iloc[0]
         log(f"      cross-source: {len(xs)} paired gage(s); "
             f"worst agreement {worst['agree_rate']:.0%} ({worst['usgs_site_no']})")
     rc = EX_OK
     if reconcile_expected:
-        res = audit.reconcile(reconcile_expected)
+        res = audit.reconcile(reconcile_expected, csv=csv)
         bad = res[~res["match"]]
         if len(bad):
             log(f"✗ reconcile: {len(bad)} mismatch(es) — investigate before publishing.")
@@ -135,7 +147,7 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
 
     if do_publish:
         log("[5/5] publish · finalize deliverable + summary-latest.md")
-        publish(summary)
+        publish(summary, tier)
     else:
         log("[5/5] publish · skipped (--no-publish)")
     return rc
@@ -155,7 +167,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sources", default=None,
                    help="comma-separated source slugs (usgs_nwis,dwr_cdss); default all")
     p.add_argument("--sites", default=None,
-                   help="comma-separated site_ids to restrict to (the sampling hook); default all")
+                   help="comma-separated site_ids or USGS site numbers (the sampling hook; "
+                        "overrides --tier's gage selection)")
+    p.add_argument("--tier", choices=["active", "discontinued", "all"], default="active",
+                   help="in-scope gages to pull: active (default; the monthly refresh), "
+                        "discontinued (the one-off historical extract) or all")
     p.add_argument("--no-fail-on-empty", dest="fail_on_empty", action="store_false",
                    help="do not treat a zero-row result as a hard failure (default: fail)")
     p.add_argument("--no-publish", dest="do_publish", action="store_false",
@@ -165,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     sources = [s.strip() for s in args.sources.split(",")] if args.sources else None
     sites = {s.strip() for s in args.sites.split(",")} if args.sites else None
     return run(mode=args.mode, fresh=args.fresh, sources=sources, sites=sites,
-               fail_on_empty=args.fail_on_empty, do_publish=args.do_publish)
+               fail_on_empty=args.fail_on_empty, do_publish=args.do_publish, tier=args.tier)
 
 
 if __name__ == "__main__":

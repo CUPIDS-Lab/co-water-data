@@ -1,6 +1,6 @@
 # Colorado stream/river flow
 
-A tidy, documented, reproducible dataset of **Colorado streamflow** — daily mean discharge (cubic feet per second) at major-river gages — liberated from two public sources (**USGS NWIS** — the U.S. Geological Survey's National Water Information System, retrieved through the USGS Water Data OGC API, and **CO DWR/CDSS surface water**) into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10). Stamped out from the sibling [`reservoir-storage`](../reservoir-storage/) pipeline (#9): same architecture, different domain.
+A tidy, documented, reproducible dataset of **Colorado streamflow** — daily mean discharge (cubic feet per second) at every Colorado river gage — liberated from two public sources (**USGS NWIS** — the U.S. Geological Survey's National Water Information System, retrieved through the USGS Water Data OGC API, and **CO DWR/CDSS surface water**) into a single long-format CSV. Part of the [Colorado Environmental Data Hub](../../README.md); implements issue [#10](https://github.com/CUPIDS-Lab/co-water-data/issues/10). Stamped out from the sibling [`reservoir-storage`](../reservoir-storage/) pipeline (#9): same architecture, different domain.
 
 Acronyms and specialist terms (USGS, NWIS, DWR, CDSS, OGC, …) are spelled out in the repo [glossary](../../docs/reference/GLOSSARY.md).
 
@@ -15,9 +15,22 @@ Acronyms and specialist terms (USGS, NWIS, DWR, CDSS, OGC, …) are spelled out 
 
 ## What's in it
 
-Daily **mean** discharge for **33 curated major-river gages** across all nine of Colorado's major basins (Colorado, Gunnison, Dolores/San Miguel, San Juan, White, Yampa/Green, Rio Grande, South Platte, Arkansas), each pulled for its **full period of record** (some back to 1900; some discontinued mid-century).
+Daily **mean** discharge for **every Colorado river gage with a daily-discharge record**, active or discontinued, from USGS and from every operator the CDSS surface-water catalog serves (DWR, USGS, Northern Water, Reclamation, Aurora, Colorado Springs, the conservancy districts, …), each pulled for its **full period of record** (some back to the 1890s). The scope rule is issue [#76](https://github.com/CUPIDS-Lab/co-water-data/issues/76); it replaced a hand-picked list of 33 gages that had missed, among others, the Colorado River below the Grand Valley diversions near Palisade (USGS 09106150 / DWR `COLPALCO`).
 
-The committed seed (`data/lookups/sites.csv`) is the full **33 USGS gages + their 33 DWR mirrors** (66 rows), resolved via the CDSS `usgsSiteId` cross-link using the configured API key (`dwr_api.json`; a *keyless* full pull trips the CDSS throttle noted below). Regenerate or refresh it with [`scripts/build_sites_seed.py`](scripts/build_sites_seed.py). The seed is also **expandable** to "all active CO discharge gages" — a station-filter change, not a refactor (see `streamflow.stations`).
+The committed seed (`data/lookups/sites.csv`, built 2026-12-09) lists **3,696 stations** and gives each a `scope` and a `status`:
+
+| | active | discontinued |
+|---|--:|--:|
+| **In scope**, USGS (`usgs_nwis`) | 336 | 891 |
+| **In scope**, CDSS (`dwr_cdss`; 894 re-serve a USGS gage) | 786 | 836 |
+| Deferred: ditches, canals, feeders, pipelines, tunnels (#97) | 698 | 76 |
+| Deferred: DWR storage structures (#97) | 0 | 6 |
+| Out: springs, lakes, storm sewers, mine tunnels, wells, groundwater | 13 | 12 |
+| Out: CDSS stations outside Colorado | 40 | 2 |
+
+In-scope gages cover eleven basins (Arkansas, Colorado, Dolores-San Miguel, Gunnison, North Platte, Republican, Rio Grande, San Juan, South Platte, White, Yampa-Green), labeled from each gage's hydrologic unit code. A station's class comes from structured fields (the USGS site type, DWR's telemetry station type, or a reviewed entry in `data/lookups/station_class_review.csv`), **never from its name**: Palisade's "...GRAND VALLEY **DIV**..." is a river gage. Stations nothing classifies stay in scope as `unclassified` until reviewed. Regenerate the seed with [`scripts/build_sites_seed.py`](scripts/build_sites_seed.py); the rule is in [`src/streamflow/scope.py`](src/streamflow/scope.py) and the columns are in [`docs/data-dictionary.md`](docs/data-dictionary.md).
+
+**Two refresh tiers.** The monthly refresh pulls the **active** in-scope gages (about 1,120 series, up to about 18 million rows) into `data/processed/streamflow.csv`. Discontinued gages no longer change, so they are pulled once, on demand, into a frozen extract (`--tier discontinued` → `streamflow-discontinued.csv`). The USGS↔DWR pair of one physical gage can sit in different tiers: USGS daily values end in 2007 for 06714000 (South Platte at Denver) and at the end of 2024 for every Colorado Rio Grande-basin gage, while the DWR copies are current.
 
 ### ⚠️ The one caveat to read first: the two sources overlap
 
@@ -32,7 +45,7 @@ This follows the civic data-liberation tradition (Sunlight → PDF Liberation �
 ```bash
 cd pipelines/streamflow
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (39 tests, offline)
+uv run pytest                # verify the scaffold (48 tests, offline)
 uv run jupyter lab           # then run notebooks/streamflow-pipeline.ipynb top to bottom
 ```
 
@@ -41,16 +54,22 @@ The pipeline runs four stages (retrieve → audit → cleanup → publish). The 
 ```bash
 # Sample: a handful of gages, both sources, full history each (fast)
 uv run python -m streamflow.pipeline --mode live --fresh \
-    --sites 09095500,09152500,08220000,06714000,07091200
+    --sites 09095500,09106150,08220000,06714000,07091200
 
-# Full dataset: all 33 curated gages × both sources, full POR (larger/slower)
-uv run python -m streamflow.pipeline --mode live --fresh
+# The monthly refresh: every active in-scope gage × both sources, full POR
+# (~1,120 series, up to ~18M rows, ~2 GB CSV; set CDSS_API_KEY, see below)
+uv run python -m streamflow.pipeline --mode live --fresh            # --tier active
+
+# The one-off historical extract of discontinued gages -> streamflow-discontinued.csv
+uv run python -m streamflow.pipeline --mode live --fresh --tier discontinued
 
 # Offline smoke test (no network; seeds one gage from a fixture)
 uv run python -m streamflow.pipeline --mode demo --fresh
 ```
 
-`--sites` is the sampling hook (comma-separated `site_id`s); `--sources` restricts to `usgs_nwis` or `dwr_cdss`. The CLI exits non-zero on a regression (zero rows / empty retrieval / reconcile mismatch), which is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
+`--sites` is the sampling hook (comma-separated `site_id`s or USGS site numbers; a USGS number also selects its DWR mirror). It names gages explicitly, so it overrides `--tier` and also reaches deferred or discontinued stations. `--sources` restricts to `usgs_nwis` or `dwr_cdss`.
+
+**Rate limits.** The anonymous CDSS limit (about 1,000 calls a day; a 403 "Exceeded Daily Data Limit" when spent) is too tight for ~800 DWR series a month, so set `CDSS_API_KEY` (the `CDSS_API_KEY` repository secret in CI). If the limit is hit anyway, the fetch stops asking that source after three throttled requests in a row (`STREAMFLOW_MAX_THROTTLED`), records the skipped gages in `data/audit/fetch_errors.json`, and finishes with what it has; `--no-fresh` resumes later without re-downloading saved files. USGS needs no key; an optional `USGS_API_KEY` raises its rate limit. The CLI exits non-zero on a regression (zero rows / empty retrieval / reconcile mismatch), which is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)
 
