@@ -36,8 +36,8 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `socrata` — data.colorado.gov SODA reads (#101): `resource_url` (explicit `$select` checked by `personal_info.check_fields(socrata=True)`, stable `$order`, `$limit`/`$offset`), `fetch_rows` (pages to a short page; rejects unselected columns), `dataset_metadata` (name, `rowsUpdatedAt`, license only, never the attribution link: GOVERNANCE.md rule 5). No app token
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
-All ten pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
-`water_rights`, `well_permits`, `dwr_structures`, `dam_safety`, `dwr_telemetry`) depend on it via the uv path dependency above and run green against it; a
+All eleven pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
+`water_rights`, `well_permits`, `dwr_structures`, `dam_safety`, `dwr_telemetry`, `groundwater`) depend on it via the uv path dependency above and run green against it; a
 change here is exercised against every pipeline by the CI matrix. (`water_rights` is not a
 time series, so it uses config, provenance, retries, progress, `profile_raw`,
 `personal_info` and `disclaimer` but keeps its own schema, clean and processed audit.)
