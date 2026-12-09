@@ -4,7 +4,7 @@ A tidy, documented, reproducible dataset of **Colorado daily climate-station obs
 
 | source | site_id | site_name | datetime | variable | value | unit | qa_flag |
 |---|---|---|---|---|---|---|---|
-| cdss_climate | 3 | BUCKHORN MTN 1 E | 2024-06-01 | precip_in | 0.00 | in | 0 1700 |
+| cdss_climate | 3 | BUCKHORN MTN 1 E | 2024-06-01 | precip_in | 0.00 | in | C:0 D:1700 |
 | cdss_climate | 1886 | CENTER, CSU SLV EXPT STA | 2024-06-01 | solar_rad_mj_m2 | 27.45 | mJ/m^2 | |
 | cdss_climate | 1886 | CENTER, CSU SLV EXPT STA | 2024-01-09 | temp_min_f | -6.74 | degF | |
 
@@ -32,6 +32,8 @@ The committed seed (`data/lookups/stations.csv`) is a **40-station** cross-secti
 - **Many networks, one schema.** The same measType from NOAA COOP, CoCoRaHS, CoAgMet, and SNOTEL is **not** instrument-, siting-, or QA-equivalent. Each station's `network` is in `stations.csv`; stratify by it before comparing. Manual COOP/CoCoRaHS days are observer-clock days (not midnight-aligned); temps carry time-of-observation bias; precip gauges undercatch snow.
 - **`SnowSWE` overlaps snowpack issue [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11).** SWE here is chiefly NRCS/**SNOTEL** — the same physical sites #11 pulls from the NRCS AWDB API. Every CDSS station with `network = NRCS` is listed in [`data/lookups/snotel_crosswalk.csv`](data/lookups/snotel_crosswalk.csv) with its AWDB station triplet; do not treat the two as independent. (The climate analogue of DWR re-serving USGS in the streamflow pipeline.) See *Which SWE series to use* below.
 - **Units differ by measure** (degF / in / mJ/m^2 / kPa / KM) — harmonize per concept. `wind_run_km` is **wind run** (km/day), not speed; `solar_rad_mj_m2` is a **daily total** (MJ/m²/day), not a flux; `evap_in` is **pan** evaporation (apply a pan coefficient for open water).
+
+- **Flags are GHCN-Daily's, and only some survive.** `qa_flag` holds `flagA`–`flagD` as position-tagged tokens (`A:T C:N`). Rows CDSS gets from NOAA carry GHCN-Daily's measurement, quality and source flags and observation time in those four positions; CoAgMet, NCWCD and NRCS rows carry none. CDSS drops some GHCN-Daily flags, so an empty flag does not mean the value passed NOAA's checks. Decode with [`data/lookups/qa_flags.csv`](data/lookups/qa_flags.csv) (`climate_stations.qaflags.decode`).
 
 Full caveats per measure: [`data/lookups/concepts.yaml`](data/lookups/concepts.yaml).
 
@@ -110,7 +112,16 @@ All 250 CDSS climate stations from the NRCS network are NRCS SNOTEL sites or sno
 - **AWDB is the source of record.** It carries the NRCS quality flags (`qa_flag`, including provisional `P`), the full period of record (SNOTEL since about 1980, snow courses to 1936), and NRCS revisions. The CDSS copy of a SNOTEL often covers only recent years (Beartown: June 2024 on) and carries no flags.
 - **Where CDSS still helps:** stations with `in_snowpack_seed = False` are discontinued in AWDB and so absent from the active snowpack seed; pull them with the snowpack seed builder's `--all` flag rather than from CDSS when you can.
 
+## Cross-check against NOAA GHCN-Daily
+
+Most NOAA, CoCoRaHS and SNOTEL rows in CDSS are copies of NOAA's GHCN-Daily archive. [`scripts/ghcn_crosscheck.py`](scripts/ghcn_crosscheck.py) fetches the same stations from the NCEI Access Data Service (public, no key; cached under `data/original/ghcn/`) and runs `audit.reconcile_ghcn`, which reports day-by-day value and flag agreement per series, plus agreement with the CDSS date moved back one day. Run it after a live pull:
+
+```bash
+uv run python scripts/ghcn_crosscheck.py --start 2016-01-01   # → data/audit/reconcile-ghcn.json + ghcn-crosscheck-<date>.md
+```
+
+The first run (2026-12-09, 22 stations; [`audits/qa/2026-12-09-climate-ghcn-crosscheck.md`](../../audits/qa/2026-12-09-climate-ghcn-crosscheck.md)) found precipitation copied intact (100% of 36,142 NOAA/CoCoRaHS days; 99.97% for SNOTEL), SNOTEL SWE shifted one day (99–100% agreement only after the shift), SNOTEL maximum temperature off from current GHCN-Daily by whole degrees on about half of days, and GHCN-Daily flags only partly carried. It checks the copy, not the instrument: where both agree, they are one report. CoAgMet, NCWCD and snow courses are not in GHCN-Daily.
+
 ## Roadmap (not in this build)
 
 - **Datasette publication** — declared in `pyproject.toml [publish]`; no pipeline serves a Datasette instance yet.
-- **Provisional QA decoding** — `flagA..flagD` are preserved verbatim; a per-network flag dictionary (approved/estimated/filled) is future work.

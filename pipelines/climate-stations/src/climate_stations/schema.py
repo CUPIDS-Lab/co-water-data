@@ -49,7 +49,7 @@ LONG_COLUMNS = [
     "variable",        # one of VARIABLES (12 climate measures)
     "value",           # the measurement
     "unit",            # per-variable unit (degF | in | mJ/m^2 | kPa | KM), nullable
-    "qa_flag",         # CDSS quality flags flagA..flagD, space-joined; nullable
+    "qa_flag",         # CDSS flagA..flagD as position-tagged tokens ("A:T C:N"); nullable
     "concept",         # cross-source concept key (see data/lookups/concepts.yaml)
 ]
 
