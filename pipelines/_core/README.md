@@ -27,7 +27,7 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `provenance` — per-extract sidecar dataclass + `sha256_file` + `write` (config-free)
 - [x] `config` — shared config helpers (paths, run settings)
 - [x] `schema` — `normalize_long` (day-floor timestamps, collapse duplicate keys to latest, long-form contract)
-- [x] `fetch` — session + retry/backoff + throttled progress + per-artifact manifest
+- [x] `fetch` — session + retry/backoff + throttled progress + per-artifact manifest; `make_session(..., cdss_api_key=)` sends the CDSS key in the `Token` header (CDSS host only) and keeps credentials out of the request cache
 - [x] `clean` — cleanup orchestration
 - [x] `audit` — shared profiling (base + per-pipeline hooks)
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)

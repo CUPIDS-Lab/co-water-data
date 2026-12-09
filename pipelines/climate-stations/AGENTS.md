@@ -14,14 +14,14 @@ A data-liberation pipeline that pulls **Colorado daily climate-station observati
 
 ```bash
 uv sync
-uv run pytest                 # 23 tests, offline
+uv run pytest                 # 24 tests, offline
 # then run notebooks/climate-stations-pipeline.ipynb top to bottom, OR the headless twin:
 uv run python -m climate_stations.pipeline --mode demo --fresh    # offline smoke test
 uv run python -m climate_stations.pipeline --mode live --fresh \
     --sites 1886,10417 --meas-types Precip,SnowSWE,MaxTemp        # live sample
 ```
 
-A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): put `{"CDSS_API_KEY": "..."}` in a git-ignored `dwr_api.json` at the pipeline root, or set `$CDSS_API_KEY`. **Notebooks are committed output-free** via the repo-root `nbstripout` filter.
+A **CDSS API key is required in practice** (anonymous limits since 2025-12-10): put `{"CDSS_API_KEY": "..."}` in a git-ignored `dwr_api.json` at the pipeline root, or set `$CDSS_API_KEY`. The shared session sends it in the CDSS `Token` header, only to `dwr.state.co.us`; never put `apiKey=` in a URL, because each URL is recorded as `source_url` in `provenance.csv`. **Notebooks are committed output-free** via the repo-root `nbstripout` filter.
 
 ## Layout
 

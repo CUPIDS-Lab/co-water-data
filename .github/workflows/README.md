@@ -8,6 +8,7 @@ pipeline needs no workflow edit.
 |---|---|---|
 | [`pipelines-ci.yml`](pipelines-ci.yml) | PRs / pushes touching `pipelines/**` | `uv sync --extra dev` → `uv run pytest` → an **offline demo** of the full retrieve→publish flow. The fast guardrail; no network, no secrets. |
 | [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
+| [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `PROJECT_TOKEN` secret. |
 
 ## The pipeline contract
 
@@ -94,3 +95,30 @@ creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
   of one. It runs on live runs of `main` only. If you later choose to commit
   deliverables or open a data-review PR, bump the refresh job to `contents: write`
   (+ `pull-requests: write`).
+
+## Project board sync
+
+[`project-board-sync.yml`](project-board-sync.yml) runs
+[`../scripts/project_sync.py`](../scripts/project_sync.py) so the org
+[Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) tracks the repo
+without hand-editing:
+
+| Item | Board Status |
+|---|---|
+| any new issue | **Todo** (if it has no Status yet) |
+| an open issue that an open PR names with `Closes` / `Fixes` / `Resolves` / `Refs #N` | **In progress** (only from Todo or none) |
+| an open PR | **In review** (falls back to In progress if the board has no review column) |
+| a closed issue, or a closed / merged PR | **Done** |
+| a reopened issue that was Done | **Todo** |
+
+A column a person set by hand (for example *Blocked*) is left alone. Option names
+match loosely (`Todo` / `To do` / `Backlog`, …). A daily run reconciles every issue
+and PR, so a missed event heals within a day; run it by hand from the Actions tab
+(*project-board-sync* → *Run workflow*) for an immediate full sync.
+
+**Setup (one time, by an org owner):** the default `GITHUB_TOKEN` cannot write org
+Projects, so add a repository secret **`PROJECT_TOKEN`**: a classic PAT with the
+`project` and `repo` scopes, or a fine-grained token on the CUPIDS-Lab org with
+*Projects: read and write* and this repository's *Issues* and *Pull requests: read*.
+Until it exists the job logs a notice and exits green. The rules are unit-tested
+offline (`python3 .github/scripts/test_project_sync.py`) at the start of every run.

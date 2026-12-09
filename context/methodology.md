@@ -117,7 +117,7 @@ For each outlet store: `outlet_id`, name, HQ city, ownership, type, founding/clo
 | EPA AQS / AirData / AirNow | `aqs.epa.gov`, `epa.gov/outdoor-air-quality-data`, `airnow.gov`, `files.airnowtech.org` |
 | NIFC fire | `data-nifc.opendata.arcgis.com`, `nifc.gov`, `ftp.wildfire.gov` |
 | MTBS | `mtbs.gov`, `burnseverity.cr.usgs.gov` |
-| NREL WIND Toolkit | `nrel.gov`, `developer.nrel.gov`, `data.openei.org` |
+| NREL/NLR WIND Toolkit | `nrel.gov`, `nlr.gov`, `developer.nrel.gov`, `developer.nlr.gov`, `data.openei.org` |
 | BLM MLRS / geospatial | `mlrs.blm.gov`, `reports.blm.gov`, `blm.gov`, `gbp-blm-egis.hub.arcgis.com` |
 | CO DWR / CDSS | `cdss.colorado.gov`, `dwr.colorado.gov`, `dwr.state.co.us`, `data.colorado.gov` |
 | CO ECMC / COGCC (COGIS) | `ecmc.state.co.us`, `ecmc.colorado.gov` (and legacy `cogcc.state.co.us`) |
@@ -128,7 +128,7 @@ For each outlet store: `outlet_id`, name, HQ city, ownership, type, founding/clo
 | RAQC | `raqc.org` |
 | USGS EarthExplorer / National Map | `earthexplorer.usgs.gov`, `apps.nationalmap.gov`, `cr.usgs.gov` |
 
-Design notes for the dictionary: (i) Many EPA tools share `www.epa.gov` and differ only by subpath, so match host **plus** subpath for epa.gov, usgs.gov, and county portals; distinct subdomains (`echo.`, `enviro.`, `aqs.`) can match at host level. (ii) Colorado agencies are split across `colorado.gov` subdomains AND legacy `state.co.us` subdomains—include both. (iii) Several agencies' actual data downloads live on third-party `*.hub.arcgis.com` / `*.opendata.arcgis.com` and `shinyapps.io` hosts—include these explicitly. (iv) Account for agency renames (COGCC→ECMC; GeoMAC→NIFC Open Data). Note: a subagent search surfaced anomalous references to an "nlr.gov" rebrand of NREL; this is unverified and should be treated with caution—keep `nrel.gov` as canonical and verify before adding any alternate.
+Design notes for the dictionary: (i) Many EPA tools share `www.epa.gov` and differ only by subpath, so match host **plus** subpath for epa.gov, usgs.gov, and county portals; distinct subdomains (`echo.`, `enviro.`, `aqs.`) can match at host level. (ii) Colorado agencies are split across `colorado.gov` subdomains AND legacy `state.co.us` subdomains—include both. (iii) Several agencies' actual data downloads live on third-party `*.hub.arcgis.com` / `*.opendata.arcgis.com` and `shinyapps.io` hosts—include these explicitly. (iv) Account for agency renames (COGCC→ECMC; GeoMAC→NIFC Open Data). (v) NREL became the National Laboratory of the Rockies on 2025-12-01 (DOE announcement on energy.gov) and moved to `nlr.gov`; match both `nrel.gov` and `nlr.gov` to the same source (#75).
 
 **Stage B — Prose/named-entity detection (high recall).** For articles with no matching link, run (1) a keyword/alias dictionary (agency names, dataset names, and aliases: "SNOTEL," "streamgage," "ECHO database," "Toxics Release Inventory," "EnviroScreen," "COGIS") for candidate generation, then (2) **LLM-assisted extraction/classification** to decide whether each candidate is a genuine *data* citation and to assign `citation_type`/`attribution_strength`. Run the LLM with the article text + the candidate source list and require it to return a verbatim supporting quote span for each claimed citation (quotes that don't appear in the text are auto-rejected as hallucinations).
 
@@ -235,6 +235,6 @@ Design notes for the dictionary: (i) Many EPA tools share `www.epa.gov` and diff
 - **Library databases strip hyperlinks**, so citation detection for legacy/paywalled dailies will rely disproportionately on prose (Stage B), with lower precision—flag those records explicitly.
 - **LLM extraction will hallucinate citations** if not constrained; the precision/recall validation and quote-span rejection are load-bearing, not optional.
 - **Muck Rack pricing is non-public and enterprise-tier** (publicly cited figures range from ~$5,000/yr entry to a ~$79k/yr enterprise average); do not assume access.
-- The **"nlr.gov" NREL rebrand** surfaced in one search trace is unverified and possibly spurious; verify before adding to the dictionary—keep `nrel.gov` canonical.
+- The **NREL → National Laboratory of the Rockies rename** (`nlr.gov`) is real: DOE announced it on 2025-12-01, effective immediately (secondary reports say congressional authorization is pending; not confirmed from an official source). An earlier draft of this memo called it possibly spurious; corrected 2026-12-09 (#75). Keep both hosts.
 - **Fair-use protection is for non-consumptive research**; the moment the public site reproduces full article text as a substitute for the originals, that protection weakens—stick to metadata + excerpts + archived links.
 - Effort estimates here are **planning figures**, not measured; the pilot exists precisely to replace them with real rates.
