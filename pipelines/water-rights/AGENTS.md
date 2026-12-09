@@ -16,7 +16,7 @@ A data-liberation pipeline for the **Colorado DWR water-rights tabulation**: the
 
 ```bash
 uv sync --extra dev
-uv run pytest -q                 # 28 tests, offline
+uv run pytest -q                 # 30 tests, offline
 uv run python -m water_rights.pipeline --mode demo --fresh                       # offline smoke test
 uv run python -m water_rights.pipeline --mode live --fresh --water-districts 6   # 2 calls, ~7,700 rows
 uv run python -m water_rights.pipeline --mode live --fresh                       # statewide, ~20 calls, ~485,000 rows
@@ -36,7 +36,7 @@ uv run python -m water_rights.pipeline --mode live --fresh                      
 | `src/water_rights/clean.py` | Latest snapshot on disk → dedupe on primary keys → validate → build `structures` → write CSVs + provenance (one row per page). |
 | `src/water_rights/audit.py` | `profile_raw` (core) and `audit_processed`: rows, units, admin-number match rate, net ↔ transaction join, privacy checks, single-well cells, structure types. |
 | `src/water_rights/pipeline.py` | CLI: retrieve → audit-raw → clean → audit → publish. Exit codes 0 / 1 (zero rows) / 3 (no raw) / 4 (some partitions failed). |
-| `data/lookups/sources.yaml` | Endpoints, page size, division names, and the `fields=` lists. |
+| `data/lookups/sources.yaml` | Endpoints, page size and the `fields=` lists. The division list and the division / district names come from the shared DWR reference lookups (`co_pipeline_core.reference`, #122), not a local copy. |
 | `docs/` | Data dictionary (with the admin-number worked example), survey notes (the live contract), recipes. |
 | `dataverse/` | Deposit kit (`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`). |
 
