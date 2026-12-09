@@ -293,14 +293,14 @@ class NativeApi:
         self.lock_timeout = lock_timeout
 
     def _call(self, method: str, path: str, headers: Mapping[str, str] | None = None,
-              **kw) -> dict:
+              ok: tuple[str, ...] = ("OK",), **kw) -> dict:
         resp = self.session.request(method, self.base + path,
                                     headers={**self.headers, **(headers or {})}, **kw)
         try:
             body = resp.json()
         except ValueError:
             body = {"status": "ERROR", "message": resp.text[:500]}
-        if resp.status_code >= 400 or body.get("status") != "OK":
+        if resp.status_code >= 400 or body.get("status") not in ok:
             raise DataverseError(f"{method} {path} -> {resp.status_code}: {body.get('message', body)}")
         return body.get("data", {})
 
@@ -337,8 +337,23 @@ class NativeApi:
         self._call("DELETE", f"/api/files/{file_id}")
 
     def publish(self, pid: str) -> None:
-        self._call("POST", "/api/datasets/:persistentId/actions/publish",
-                   params={"persistentId": pid, "type": "major"})
+        """Publish the draft as a major version. Dataverse may finish the publication in the
+        background (HTTP 202, status ``WORKFLOW_IN_PROGRESS``, e.g. while it registers file
+        DOIs), so wait out the locks and then confirm the latest version is released."""
+        self._call("POST", "/api/datasets/:persistentId/actions/:publish",
+                   params={"persistentId": pid, "type": "major"},
+                   ok=("OK", "WORKFLOW_IN_PROGRESS"))
+        waited = 0.0
+        while True:
+            self.wait_unlocked(pid)
+            state = self._call("GET", "/api/datasets/:persistentId/versions/:latest",
+                               params={"persistentId": pid}).get("versionState")
+            if state == "RELEASED":
+                return
+            if waited >= self.lock_timeout:
+                raise DataverseError(f"publish of {pid} did not finish: latest version is {state}")
+            self.sleep(10)
+            waited += 10
 
     def wait_unlocked(self, pid: str) -> None:
         """Wait out ingest / publish locks, which make the next write fail."""

@@ -74,7 +74,7 @@ def creates(fake):
 
 
 def publishes(fake):
-    return [c for c in fake.calls if c[1].endswith("/actions/publish")]
+    return [c for c in fake.calls if c[0] == "POST" and c[1].endswith("/actions/:publish")]
 
 
 def test_first_deposit_creates_one_draft_and_records_its_pid(tmp_path):
@@ -223,6 +223,21 @@ def test_writes_wait_out_dataset_locks(tmp_path):
     assert slept == [10, 10]
 
 
+def test_publish_waits_for_the_background_publication(tmp_path):
+    # #227: Dataverse answered the publish call with 202 WORKFLOW_IN_PROGRESS; the kit took
+    # that for an error although the version was released. It now waits and confirms.
+    kit = make_pipeline(tmp_path)
+    fake = FakeDataverse()
+    run_py(kit, fake, "--create")
+    pid, _ = dv.read_pid_file(kit.pid_file)
+    fake.state["publish_lock"] = 2
+    slept = []
+    api = dv.NativeApi(URL, "t", session=FakeSession(fake), sleep=slept.append)
+    dv.deposit(kit, api=api, base_url=URL, collection="c", create=False, publish=True,
+               dry_run=False, env={}, out=io.StringIO())
+    assert slept == [10, 10] and fake.latest(pid)["versionState"] == "RELEASED"
+
+
 # ── the curl twin, against the same fake through a fake `curl` ──────────────
 
 needs_shell = pytest.mark.skipif(shutil.which("jq") is None or shutil.which("bash") is None,
@@ -280,6 +295,24 @@ def test_curl_twin_creates_once_then_versions_the_same_dataset(tmp_path):
     r = run_sh(kit, state, bin_dir, "--publish", GITHUB_ACTIONS="true")
     assert r.returncode == 2
     assert publishes(FakeDataverse(json.loads(state.read_text()))) == []
+
+
+@needs_shell
+def test_curl_twin_publishes_on_the_native_api_path(tmp_path):
+    # #227: both twins called actions/publish, which Dataverse answers with 404. The fake
+    # routes only actions/:publish, so a wrong path fails here.
+    kit = make_pipeline(tmp_path / "pipe")
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps(new_state()))
+    bin_dir = tmp_path / "bin"
+    install_fake_curl(bin_dir)
+    assert run_sh(kit, state, bin_dir, "--create").returncode == 0
+    r = run_sh(kit, state, bin_dir, "--publish")
+    assert r.returncode == 0, r.stderr
+    fake = FakeDataverse(json.loads(state.read_text()))
+    pid, _ = dv.read_pid_file(kit.pid_file)
+    assert publishes(fake) == [["POST", "/api/datasets/:persistentId/actions/:publish"]]
+    assert fake.latest(pid)["versionState"] == "RELEASED"
 
 
 @needs_shell
