@@ -10,15 +10,16 @@ parcel's acres and the acres prorated over its ditches.
 The endpoint requires ``wdid`` but accepts a wildcard, so ``wdid=38*`` returns every
 structure of water district 38 in one call: about 41 calls for the four divisions
 (244,241 rows on 2026-12-09). ``fields`` leaves out ``structureName`` (refused
-here: a structure's name can be a person's) and, for now, ``parcelId`` (#193; the
-geodatabase IDs are published since #178); the list goes through
-``personal_info.check_fields``. A key (``CDSS_API_KEY``) raises the daily limits but
+here: a structure's name can be a person's) and includes ``parcelId``, DWR's parcel ID,
+the same number as the geodatabase ``PARCEL_ID`` (#193; authoritative IDs are
+published, #178); the list goes through ``personal_info.check_fields``. A key (``CDSS_API_KEY``) raises the daily limits but
 is not needed for this volume.
 
 Districts in ``crosscheck_districts`` are pulled to the same raw tree and used only by
-:func:`crosscheck`, which compares them with the geodatabase parcels: summed over a
-ditch and year, ``acresProrated`` must equal the parcels' acres divided by their
-number of ditch WDIDs (it did, for all 501 ditch-years of District 3 on 2026-12-09).
+:func:`crosscheck`, which matches them parcel by parcel with the geodatabase on
+(ditch WDID, year, parcel ID): ``acresTotal`` must equal the parcel's acres and
+``acresProrated`` those acres divided by its number of ditch WDIDs. On 2026-12-09 all
+15,309 rows of District 3's first page matched, with equal acres.
 
 DWR answers 404 for a query with zero records and 403 once the daily limit is spent.
 A 404 is recorded as an empty district; a 403 or any other failure is logged to
@@ -310,21 +311,28 @@ def build_acres(uses: pd.DataFrame, run_id: str) -> pd.DataFrame:
     return g.sort_values(key, kind="stable", na_position="last").reset_index(drop=True)
 
 
-#: A ditch-year agrees when the two prorated sums differ by at most this share.
+#: A parcel-ditch row agrees when both acreages differ by at most this share.
 CROSSCHECK_TOLERANCE = 0.001
 
 
-def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
-    """Compare REST ``acresProrated`` with the geodatabase parcels, per ditch and year.
+def _close(a: pd.Series, b: pd.Series) -> pd.Series:
+    a, b = a.astype(float), b.astype(float)
+    return (a - b).abs() <= CROSSCHECK_TOLERANCE * b.abs().clip(lower=1.0)
 
-    For each geodatabase parcel, its acres are split evenly over its ditch WDIDs
-    (``sw_wdids``); summed per (WDID, year) that must equal the REST rows' summed
-    ``acresProrated``, and the parcel count must equal the REST row count. Only
-    WDID-years present on both sides and in the cross-check districts are compared.
+
+def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
+    """Match REST rows with the geodatabase parcels, parcel by parcel (#193).
+
+    Each geodatabase parcel becomes one row per ditch WDID (``sw_wdids``), with its
+    acres and its acres split evenly over those ditches. Rows are matched on
+    ``(wdid, cal_year, parcel_id)``; a matched row agrees when REST ``acresTotal``
+    equals the parcel's acres and ``acresProrated`` the prorated acres. Only ditches
+    of the cross-check districts are compared (by the WDID's district, so a parcel in
+    a neighboring district served by one of their ditches is included).
     """
     if rest_raw.empty or parcels.empty:
         return {"compared": 0}
-    p = parcels[["cal_year", "acres", "sw_wdids"]].copy()
+    p = parcels[["cal_year", "parcel_id", "acres", "sw_wdids"]].copy()
     p = p[p["sw_wdids"].fillna("") != ""]
     p["wdid"] = p["sw_wdids"].str.split(schema.LIST_SEP)
     p["n_sw"] = p["wdid"].str.len()
@@ -332,30 +340,34 @@ def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
     p["prorated"] = p["acres"].astype(float) / p["n_sw"]
     districts = {f"{int(w):02d}" for w in rest_raw["water_district"].unique()}
     p = p[p["wdid"].str[:2].isin(districts)]
-    gis = (p.groupby(["wdid", "cal_year"])
-           .agg(gis_acres=("prorated", "sum"), gis_parcels=("prorated", "size")).reset_index())
-    r = rest_raw.assign(cal_year=pd.to_numeric(rest_raw["calYear"]).astype("Int64"),
-                        acres=pd.to_numeric(rest_raw["acresProrated"]))
-    rest = (r.groupby(["wdid", "cal_year"])
-            .agg(rest_acres=("acres", "sum"), rest_rows=("acres", "size")).reset_index())
-    gis["cal_year"] = gis["cal_year"].astype("Int64")
-    m = gis.merge(rest, on=["wdid", "cal_year"], how="outer", indicator=True)
+    gis = p.assign(cal_year=pd.to_numeric(p["cal_year"]).astype("Int64"),
+                   parcel_id=pd.to_numeric(p["parcel_id"]).astype("Int64"))[
+        ["wdid", "cal_year", "parcel_id", "acres", "prorated"]]
+    rest = pd.DataFrame({
+        "wdid": rest_raw["wdid"].astype(str),
+        "cal_year": pd.to_numeric(rest_raw["calYear"]).astype("Int64"),
+        "parcel_id": pd.to_numeric(rest_raw["parcelId"]).astype("Int64"),
+        "rest_total": pd.to_numeric(rest_raw["acresTotal"]),
+        "rest_prorated": pd.to_numeric(rest_raw["acresProrated"])})
+    key = ["wdid", "cal_year", "parcel_id"]
+    m = gis.merge(rest, on=key, how="outer", indicator=True)
     both = m[m["_merge"] == "both"].copy()
-    both["rel_diff"] = ((both["rest_acres"] - both["gis_acres"]).abs()
-                        / both["rest_acres"].where(both["rest_acres"] > 0, 1.0))
-    agree = both["rel_diff"] <= CROSSCHECK_TOLERANCE
-    worst = both.sort_values("rel_diff", ascending=False).head(5)
+    both["agrees"] = (_close(both["rest_total"], both["acres"])
+                      & _close(both["rest_prorated"], both["prorated"]))
+    both["diff"] = (both["rest_total"] - both["acres"].astype(float)).abs()
+    worst = both[~both["agrees"]].sort_values("diff", ascending=False).head(5)
     return {
         "districts": sorted(districts),
         "compared": len(both),
-        "agree": int(agree.sum()),
-        "parcel_counts_equal": int((both["gis_parcels"] == both["rest_rows"]).sum()),
+        "agree": int(both["agrees"].sum()),
         "only_in_gis": int((m["_merge"] == "left_only").sum()),
         "only_in_rest": int((m["_merge"] == "right_only").sum()),
-        "gis_acres": round(float(both["gis_acres"].sum()), 1),
-        "rest_acres": round(float(both["rest_acres"].sum()), 1),
-        "worst": [{"wdid": w, "cal_year": int(y), "gis_acres": round(float(g), 3),
-                   "rest_acres": round(float(a), 3), "rel_diff": round(float(d), 5)}
-                  for w, y, g, a, d in zip(worst["wdid"], worst["cal_year"], worst["gis_acres"],
-                                           worst["rest_acres"], worst["rel_diff"], strict=True)],
+        "rest_without_parcel_id": int(rest["parcel_id"].isna().sum()),
+        "gis_acres": round(float(both["prorated"].sum()), 1),
+        "rest_acres": round(float(both["rest_prorated"].sum()), 1),
+        "worst": [{"wdid": w, "cal_year": int(y), "parcel_id": int(i),
+                   "gis_acres": round(float(g), 3), "rest_acres": round(float(a), 3)}
+                  for w, y, i, g, a in zip(worst["wdid"], worst["cal_year"],
+                                           worst["parcel_id"], worst["acres"],
+                                           worst["rest_total"], strict=True)],
     }

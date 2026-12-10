@@ -60,7 +60,7 @@ def test_page_url_uses_the_district_wildcard_and_person_free_fields():
     cols = q["fields"][0].split(",")
     assert cols == parcel_uses.fields()
     assert "structureName" not in cols
-    assert "parcelId" not in cols          # not yet: #193
+    assert "parcelId" in cols              # DWR's parcel ID, published (#193)
 
 
 def test_name_fields_cannot_be_configured():
@@ -73,7 +73,7 @@ def test_name_fields_cannot_be_configured():
 
 
 def test_minimize_drops_unrequested_columns():
-    doc = {"ResultList": [{"wdid": "4700500", "parcelId": 12345, "calYear": 2020}]}
+    doc = {"ResultList": [{"wdid": "4700500", "structureName": "X", "calYear": 2020}]}
     assert parcel_uses.minimize(doc, ["wdid", "calYear"])["ResultList"] == [
         {"wdid": "4700500", "calYear": 2020}]
 
@@ -116,32 +116,55 @@ def test_tables_build_validate_and_add_up(sandbox):
     assert (uses["cal_year"] == 0).sum() == 2
 
 
+def test_demo_parcel_uses_carry_dwr_parcel_ids(sandbox):
+    """The Divisions 4-7 pages are trimmed live pages with parcelId (refreshed 2026-12-10,
+    same rows as before): every demo parcel_uses row has a whole-number parcel_id (#193)."""
+    parcel_uses.seed_demo(FIXTURES)
+    uses = parcel_uses.build_parcel_uses(parcel_uses.load(), "r1")
+    assert uses["parcel_id"].notna().all()
+    assert sorted(uses["parcel_id"].astype(int)) == [
+        57200046, 57205116, 57208570, 57208573, 57209800,
+        64700094, 64700144, 64700147, 64700205, 64700402]
+
+
 def _parcels(rows):
-    return pd.DataFrame(rows, columns=["cal_year", "acres", "sw_wdids"])
+    return pd.DataFrame(rows, columns=["cal_year", "parcel_id", "acres", "sw_wdids"])
 
 
 def _rest(rows):
-    df = pd.DataFrame(rows, columns=["wdid", "calYear", "acresProrated"])
+    df = pd.DataFrame(rows, columns=["wdid", "calYear", "parcelId", "acresProrated",
+                                     "acresTotal"])
     return df.assign(water_district=3)
 
 
-def test_crosscheck_prorates_parcels_over_their_ditches():
-    parcels = _parcels([(2020, 10.0, "0300500"), (2020, 6.0, "0300500;0300600"),
-                        (2020, 4.0, "")])                          # groundwater only
-    rest = _rest([("0300500", 2020, 10.0), ("0300500", 2020, 3.0), ("0300600", 2020, 3.0)])
+def test_crosscheck_matches_parcel_by_parcel():
+    parcels = _parcels([(2020, 101, 10.0, "0300500"), (2020, 102, 6.0, "0300500;0300600"),
+                        (2020, 103, 4.0, "")])                     # groundwater only
+    rest = _rest([("0300500", 2020, 101, 10.0, 10.0), ("0300500", 2020, 102, 3.0, 6.0),
+                  ("0300600", 2020, 102, 3.0, 6.0)])
     x = parcel_uses.crosscheck(parcels, rest)
-    assert (x["compared"], x["agree"], x["parcel_counts_equal"]) == (2, 2, 2)
-    assert x["only_in_gis"] == x["only_in_rest"] == 0
+    assert (x["compared"], x["agree"]) == (3, 3)
+    assert x["only_in_gis"] == x["only_in_rest"] == x["rest_without_parcel_id"] == 0
 
 
-def test_crosscheck_flags_disagreement_and_one_sided_ditches():
-    parcels = _parcels([(2020, 10.0, "0300500"), (2015, 5.0, "0300700"),
-                        (2020, 9.0, "0800100")])                  # another district: ignored
-    rest = _rest([("0300500", 2020, 12.0), ("0300900", 2020, 1.0)])
+def test_crosscheck_flags_disagreement_and_unmatched_parcels():
+    parcels = _parcels([(2020, 101, 10.0, "0300500"), (2015, 104, 5.0, "0300700"),
+                        (2020, 105, 9.0, "0800100")])             # another district: ignored
+    rest = _rest([("0300500", 2020, 101, 12.0, 12.0),             # acres disagree
+                  ("0300500", 2020, 106, 1.0, 1.0)])              # parcel not in the geodatabase
     x = parcel_uses.crosscheck(parcels, rest)
     assert (x["compared"], x["agree"]) == (1, 0)
     assert x["only_in_gis"] == 1 and x["only_in_rest"] == 1
-    assert x["worst"][0]["wdid"] == "0300500"
+    assert x["worst"][0] == {"wdid": "0300500", "cal_year": 2020, "parcel_id": 101,
+                             "gis_acres": 10.0, "rest_acres": 12.0}
+
+
+def test_crosscheck_fixture_carries_dwr_parcel_ids(sandbox):
+    """The cross-check page is a trimmed live page with parcelId (2026-12-09): the same
+    numbers as the Division 1 geodatabase PARCEL_ID, whole numbers."""
+    parcel_uses.seed_demo(FIXTURES)
+    raw = parcel_uses.load("crosscheck")
+    assert raw["parcelId"].tolist() == [10300252, 10300584, 10300765, 10300154]
 
 
 def test_audit_reports_the_rest_pull(demo_frames):

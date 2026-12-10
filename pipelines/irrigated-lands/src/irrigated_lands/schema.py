@@ -8,7 +8,8 @@
 - ``gis_archive``: one row per upstream zip: URL, size, sha256, ``Last-Modified``,
   retrieval time and the layers read. The archive record of the exact bytes.
 - ``parcel_uses`` (#161): Divisions 4-7 from DWR REST ``structures/parcelusets``, one
-  row per parcel per ditch WDID per mapped year; no parcel id or structure name.
+  row per parcel per ditch WDID per mapped year, with DWR's ``parcel_id`` (#193; the
+  same number as the geodatabase ``PARCEL_ID``); no structure name.
 - ``parcel_use_acres`` (#161): prorated acres and rows by division, water district,
   year, crop and irrigation method, with DWR names.
 
@@ -28,7 +29,7 @@ _ACRES = ["region", "cal_year", "division", "division_name", "water_district",
 _ARCHIVE = ["archive", "file", "url", "description", "bytes", "sha256", "last_modified",
             "retrieved_at", "layers", "first_year", "last_year", "parcel_rows", "run_id"]
 
-_USES = ["division", "water_district", "wdid", "cal_year", "crop_type", "irrig_type",
+_USES = ["division", "water_district", "wdid", "cal_year", "parcel_id", "crop_type", "irrig_type",
          "acres_prorated", "acres_total", "sw_wdid_count", "gw_wdid_count", "modified",
          "run_id"]
 _USE_ACRES = ["division", "division_name", "water_district", "water_district_name",
@@ -67,10 +68,11 @@ PARCEL_RENAME = {"CAL_YEAR": "source_cal_year", "DIV": "division",
 SW_COLUMNS = [f"SW_WDID{i}" for i in range(1, 10)]
 GW_COLUMNS = [f"GW_ID{i}" for i in range(1, 21)]
 #: DWR REST ``structures/parcelusets`` fields -> ``parcel_uses`` columns (#161).
-PARCEL_USE_RENAME = {"calYear": "cal_year", "landUse": "crop_type", "irrigType": "irrig_type",
+PARCEL_USE_RENAME = {"calYear": "cal_year", "parcelId": "parcel_id", "landUse": "crop_type",
+                     "irrigType": "irrig_type",
                      "acresProrated": "acres_prorated", "acresTotal": "acres_total",
                      "assocSwWdid": "sw_wdid_count", "assocGwWdid": "gw_wdid_count"}
-PARCEL_USES_SORT = ["division", "water_district", "wdid", "cal_year", "crop_type",
+PARCEL_USES_SORT = ["division", "water_district", "wdid", "cal_year", "parcel_id", "crop_type",
                     "irrig_type", "acres_total"]
 #: Joins the up-to-9 ditch WDIDs and up-to-20 well ids of one parcel.
 LIST_SEP = ";"

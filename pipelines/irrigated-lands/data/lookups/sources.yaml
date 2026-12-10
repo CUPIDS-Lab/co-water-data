@@ -23,7 +23,8 @@
 # endpoint structures/parcelusets instead (`rest` below): one row per parcel per
 # surface-water structure per mapped year. The endpoint needs `wdid`, but accepts a
 # wildcard, so `wdid=<2-digit water district>*` returns a whole district in one call.
-# `fields` leaves out structureName (code refuses it) and, for now, parcelId (#193).
+# `fields` leaves out structureName (code refuses it). parcelId is DWR's parcel ID, the
+# same number as the geodatabase PARCEL_ID, and is published as-is (#193).
 
 gis:
   base_url: "https://dnrftp.state.co.us/CDSS/GIS"
@@ -68,6 +69,6 @@ rest:
   # pulled and compared with the Division 1 geodatabase in the audit, not published:
   # the REST rows must equal the geodatabase's parcels prorated over their ditches
   crosscheck_districts: [3]
-  fields: [wdid, calYear, landUse, irrigType, acresProrated, acresTotal, assocSwWdid,
-           assocGwWdid, modified]
+  fields: [wdid, calYear, parcelId, landUse, irrigType, acresProrated, acresTotal,
+           assocSwWdid, assocGwWdid, modified]
   page_size: 100000

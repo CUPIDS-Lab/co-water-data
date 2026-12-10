@@ -1,63 +1,68 @@
 {
- "PageNumber": 1,
- "PageCount": 1,
- "ResultCount": 5,
- "ResultDateTime": "2026-12-09T11:54:41.7224074-07:00",
- "ResultList": [
-  {
-   "wdid": "7200504",
-   "calYear": 2020,
-   "landUse": "ALFALFA",
-   "irrigType": "FLOOD",
-   "acresProrated": 15.0025,
-   "acresTotal": 30.0051,
-   "assocSwWdid": "2",
-   "assocGwWdid": "0",
-   "modified": "2025-11-06T17:02:21.183"
-  },
-  {
-   "wdid": "7200514",
-   "calYear": 2020,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "SPRINKLER",
-   "acresProrated": 43.9508,
-   "acresTotal": 87.9016,
-   "assocSwWdid": "2",
-   "assocGwWdid": "0",
-   "modified": "2025-11-06T17:02:21.183"
-  },
-  {
-   "wdid": "7200645",
-   "calYear": 2020,
-   "landUse": "ORCHARD_WO_COVER",
-   "irrigType": "FURROW",
-   "acresProrated": 2.6186,
-   "acresTotal": 2.6186,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2025-11-06T17:02:21.183"
-  },
-  {
-   "wdid": "7200645",
-   "calYear": 0,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "SPRINKLER",
-   "acresProrated": 1.5815,
-   "acresTotal": 1.5815,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2026-06-30T10:00:09.723"
-  },
-  {
-   "wdid": "7200645",
-   "calYear": 0,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "FURROW",
-   "acresProrated": 4.2549,
-   "acresTotal": 4.2549,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2026-06-30T10:00:09.723"
-  }
- ]
+  "PageNumber": 1,
+  "PageCount": 1,
+  "ResultCount": 5,
+  "ResultDateTime": "2026-12-10T00:21:09.426425-07:00",
+  "ResultList": [
+    {
+      "wdid": "7200504",
+      "calYear": 2020,
+      "parcelId": 57205116,
+      "landUse": "ALFALFA",
+      "irrigType": "FLOOD",
+      "acresProrated": 15.0025,
+      "acresTotal": 30.0051,
+      "assocSwWdid": "2",
+      "assocGwWdid": "0",
+      "modified": "2025-11-06T17:02:21.183"
+    },
+    {
+      "wdid": "7200514",
+      "calYear": 2020,
+      "parcelId": 57209800,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "SPRINKLER",
+      "acresProrated": 43.9508,
+      "acresTotal": 87.9016,
+      "assocSwWdid": "2",
+      "assocGwWdid": "0",
+      "modified": "2025-11-06T17:02:21.183"
+    },
+    {
+      "wdid": "7200645",
+      "calYear": 2020,
+      "parcelId": 57200046,
+      "landUse": "ORCHARD_WO_COVER",
+      "irrigType": "FURROW",
+      "acresProrated": 2.6186,
+      "acresTotal": 2.6186,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2025-11-06T17:02:21.183"
+    },
+    {
+      "wdid": "7200645",
+      "calYear": 0,
+      "parcelId": 57208570,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "SPRINKLER",
+      "acresProrated": 1.5815,
+      "acresTotal": 1.5815,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2026-06-30T10:00:09.723"
+    },
+    {
+      "wdid": "7200645",
+      "calYear": 0,
+      "parcelId": 57208573,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "FURROW",
+      "acresProrated": 4.2549,
+      "acresTotal": 4.2549,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2026-06-30T10:00:09.723"
+    }
+  ]
 }

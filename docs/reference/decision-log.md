@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-09 — Irrigated lands: publish `parcelId` from REST and cross-check parcel by parcel (#193)
+
+- **Context:** the Divisions 4–7 REST pull (#161) left out `parcelId` under the earlier rule that parcel identifiers are not read. #169 and #178 have since published the geodatabase `PARCEL_ID` and `MASTER_ID`.
+- **Decision:** request `parcelId` from `structures/parcelusets` and publish it as `parcel_uses.parcel_id`. Replace the ditch-year cross-check with a parcel-by-parcel match on (ditch WDID, year, parcel ID). No unique key is declared on `parcel_uses` until a full Divisions 4–7 pull confirms one.
+- **Why:** authoritative IDs are published (GOVERNANCE.md). A live check on 2026-12-09 matched all 15,309 rows of District 3's first page to a Division 1 geodatabase parcel on (WDID, year, `parcelId` = `PARCEL_ID`), with equal acres, crop and method. A parcel match is a stronger test than equal ditch-year sums.
+- **Consequences:** REST still has no `MASTER_ID`, so Divisions 4–7 parcels can't be followed across years. The rest of District 3 and the Divisions 4–7 publish pages were not pulled with `parcelId` that day (daily limit), so the trimmed publish fixtures still need a refresh.
+
 ## 2026-12-09 — Dataverse deposits: data and docs only, a reader-first layout, a generated README, no tabular ingest (#79)
 
 - **Context:** the first demo-server trial (`docs/audits/qa/2026-12-09-dataverse-demo-trial.md`) deposited 31 files per dataset: 4 data, 18 code, 9 documentation. The maintainer then read the Dataverse 6.12.1 user guide against it. The guide says a dataset carries **one license** (ours is CC BY 4.0 in `dataset.json`); file **tags are display-only** (they do not change how files are stored or downloaded); **folder paths are kept** when a reader downloads the dataset; and for research code it advises a README with the commands to run it. The trial's dataset fell short on each: the code was shipped without `pipelines/_core` or the lockfile, so it could not run from the dataset; the code is MIT but sat under the dataset's CC BY license; the folder names (`data/processed`, `data/lookups`, `code`) were repository jargon; and Dataverse ingested five small CSVs as `.tab` files but not the main one, so the same kind of file came back in two forms.

@@ -2,11 +2,12 @@
  "PageNumber": 1,
  "PageCount": 1,
  "ResultCount": 4,
- "ResultDateTime": "2026-12-09T11:48:14.7394406-07:00",
+ "ResultDateTime": "2026-12-09T12:57:57.4919074-07:00",
  "ResultList": [
   {
    "wdid": "0300766",
    "calYear": 2020,
+   "parcelId": 10300252,
    "landUse": "GRASS_PASTURE",
    "irrigType": "FLOOD",
    "acresProrated": 43.4401,
@@ -18,6 +19,7 @@
   {
    "wdid": "0300766",
    "calYear": 2020,
+   "parcelId": 10300584,
    "landUse": "GRASS_PASTURE",
    "irrigType": "FLOOD",
    "acresProrated": 17.8692,
@@ -29,6 +31,7 @@
   {
    "wdid": "0300766",
    "calYear": 2020,
+   "parcelId": 10300765,
    "landUse": "GRASS_PASTURE",
    "irrigType": "FLOOD",
    "acresProrated": 29.4198,
@@ -40,6 +43,7 @@
   {
    "wdid": "0300905",
    "calYear": 2020,
+   "parcelId": 10300154,
    "landUse": "CORN",
    "irrigType": "FLOOD",
    "acresProrated": 23.8833,

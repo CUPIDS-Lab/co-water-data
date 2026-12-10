@@ -40,15 +40,16 @@ The parcels summed. A blank key value is its own group.
 
 **Not every year is a basin total.** Some years map only part of a division (in Division 2, 2003 and 2013–2024 outside 2015 and 2020 cover fewer districts). The audit's coverage table lists them. Compare a district with itself across years, or use the years the audit marks as full coverage.
 
-## `parcel_uses.csv` (no key: parcels carry no published identifier)
+## `parcel_uses.csv` (no declared key)
 
-Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry, no structure name, and no parcel ID yet (#193).
+Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry and no structure name. `(wdid, cal_year, parcel_id)` was unique on every row checked (District 3, 2026-12-09), but it has not yet been checked statewide for Divisions 4–7, so no key is declared.
 
 | Column | Type | Meaning |
 | --- | --- | --- |
 | `division`, `water_district` | integer | DWR water division and district of the ditch (the district is the one queried, `wdid=<district>*`) |
 | `wdid` | text | The ditch's seven-digit WDID (`wdid`). Joins to `pipelines/structures/` and to `sw_wdids` in `irrigated_parcels` |
 | `cal_year` | integer | The mapped year (`calYear`). **0** is DWR's value for an undated parcel set, not a year (2,915 rows on 2026-12-09) |
+| `parcel_id` | integer | DWR's parcel ID number for that year's parcel set (`parcelId`, #193): the same number as the geodatabase `PARCEL_ID` (see `irrigated_parcels.parcel_id`). A parcel served by two ditches carries the same `parcel_id` on both rows. A GIS sequence number, not a county assessor parcel number. REST has no `MASTER_ID`, so a parcel can't be followed across years here |
 | `crop_type` | text | Crop (`landUse`), the same vocabulary as `irrigated_parcels`, plus REST-only values such as `CORN_GRAIN`, `ORCHARD_WO_COVER`, `BLUEGRASS` |
 | `irrig_type` | text | Irrigation method (`irrigType`): `FLOOD`, `SPRINKLER`, `FURROW`, `GATED_PIPE`, `DRIP`, `UNKNOWN` |
 | `acres_prorated` | number | The parcel's acres divided by `sw_wdid_count` (`acresProrated`), four decimals. **Sum this column**: each parcel's acres then count once |
@@ -57,7 +58,7 @@ Divisions 4–7 only. One row per irrigated parcel per surface-water structure (
 | `gw_wdid_count` | integer | How many wells also serve it (`assocGwWdid`, a count). Parcels served only by wells are not in this table |
 | `modified` | text | When DWR last changed the row (`modified`), local time as published |
 
-Checked against the geodatabase on District 3 (2026-12-09): for every ditch and year, the summed `acres_prorated` equals the geodatabase parcels' acres split evenly over their `sw_wdids`, within 0.1% (501 of 501 ditch-years), with the same parcel count. The audit repeats this each run (`rest_crosscheck` in `audit.json`).
+Checked against the geodatabase on District 3, parcel by parcel (2026-12-09, #193): on the first REST page (15,309 rows, 7 ditches, all nine mapped years), every row matched a Division 1 geodatabase parcel on (ditch WDID, year, `parcelId` = `PARCEL_ID`). `acresTotal` equaled the parcel's `ACRES`, `acresProrated` its acres split over its `sw_wdids`, and crop and irrigation method were the same. For the six ditches complete on that page, the 9,418 geodatabase parcel-ditch rows matched 9,418 REST rows. 1,615 of the parcels lie in District 1 but are served by a District 3 ditch. (An earlier ditch-year check on the full district, before `parcelId` was requested: 501 of 501 ditch-years agreed within 0.1%.) The audit repeats the parcel-by-parcel match each run (`rest_crosscheck` in `audit.json`).
 
 ## `parcel_use_acres.csv` (key: `division`, `water_district`, `cal_year`, `crop_type`, `irrig_type`)
 
@@ -101,7 +102,6 @@ One row per zip: source URL, retrieval time, the zip's sha256, extraction qualit
 
 - **Geometry.** Parcel polygons are not read. The zips themselves are not kept or redistributed: some also hold well layers with `WELL_NAME` (see the README).
 - **`structureName` (REST).** Not requested; a structure's name can be a person's name.
-- **`parcelId` (REST).** DWR's parcel ID number. Not requested yet in the Divisions 4–7 pull (#193); the geodatabase `PARCEL_ID` and `MASTER_ID` are published above.
 - **`PERENNIAL`, `IRR`, `GWZONE`, `FARM_UNIT`, `GW_TYPE*`, `GW_CLASS*`.** Sparse or undocumented codes, not read.
 - **`COMMENTS`.** Free text, which GOVERNANCE.md rule 2 drops (#142). Not read; the audit lists the layers that carry it.
 

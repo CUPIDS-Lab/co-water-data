@@ -1,63 +1,68 @@
 {
- "PageNumber": 1,
- "PageCount": 1,
- "ResultCount": 5,
- "ResultDateTime": "2026-12-09T11:53:56.9489907-07:00",
- "ResultList": [
-  {
-   "wdid": "4700500",
-   "calYear": 1952,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "FLOOD",
-   "acresProrated": 179.5197,
-   "acresTotal": 179.5197,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2025-04-17T14:30:06.457"
-  },
-  {
-   "wdid": "4700500",
-   "calYear": 1952,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "FLOOD",
-   "acresProrated": 78.9951,
-   "acresTotal": 78.9951,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2025-04-17T14:30:06.457"
-  },
-  {
-   "wdid": "4700500",
-   "calYear": 2020,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "FLOOD",
-   "acresProrated": 5.697,
-   "acresTotal": 11.394,
-   "assocSwWdid": "2",
-   "assocGwWdid": "0",
-   "modified": "2025-04-17T15:02:16.437"
-  },
-  {
-   "wdid": "4700500",
-   "calYear": 2020,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "FLOOD",
-   "acresProrated": 105.3215,
-   "acresTotal": 105.3215,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2025-04-17T15:02:16.437"
-  },
-  {
-   "wdid": "4700500",
-   "calYear": 2020,
-   "landUse": "GRASS_PASTURE",
-   "irrigType": "FLOOD",
-   "acresProrated": 21.5498,
-   "acresTotal": 21.5498,
-   "assocSwWdid": "1",
-   "assocGwWdid": "0",
-   "modified": "2025-04-17T15:02:16.437"
-  }
- ]
+  "PageNumber": 1,
+  "PageCount": 1,
+  "ResultCount": 5,
+  "ResultDateTime": "2026-12-10T00:21:01.1983018-07:00",
+  "ResultList": [
+    {
+      "wdid": "4700500",
+      "calYear": 1952,
+      "parcelId": 64700144,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "FLOOD",
+      "acresProrated": 179.5197,
+      "acresTotal": 179.5197,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2025-04-17T14:30:06.457"
+    },
+    {
+      "wdid": "4700500",
+      "calYear": 1952,
+      "parcelId": 64700147,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "FLOOD",
+      "acresProrated": 78.9951,
+      "acresTotal": 78.9951,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2025-04-17T14:30:06.457"
+    },
+    {
+      "wdid": "4700500",
+      "calYear": 2020,
+      "parcelId": 64700094,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "FLOOD",
+      "acresProrated": 5.697,
+      "acresTotal": 11.394,
+      "assocSwWdid": "2",
+      "assocGwWdid": "0",
+      "modified": "2025-04-17T15:02:16.437"
+    },
+    {
+      "wdid": "4700500",
+      "calYear": 2020,
+      "parcelId": 64700205,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "FLOOD",
+      "acresProrated": 105.3215,
+      "acresTotal": 105.3215,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2025-04-17T15:02:16.437"
+    },
+    {
+      "wdid": "4700500",
+      "calYear": 2020,
+      "parcelId": 64700402,
+      "landUse": "GRASS_PASTURE",
+      "irrigType": "FLOOD",
+      "acresProrated": 21.5498,
+      "acresTotal": 21.5498,
+      "assocSwWdid": "1",
+      "assocGwWdid": "0",
+      "modified": "2025-04-17T15:02:16.437"
+    }
+  ]
 }
