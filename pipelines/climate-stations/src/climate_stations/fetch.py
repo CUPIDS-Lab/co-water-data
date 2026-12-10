@@ -13,6 +13,12 @@ descriptive User-Agent.
   precip site has no Solar, a SNOTEL site has no pan Evap.)
 - A single bad artifact must not abort the whole retrieval. Each failure is logged
   to ``data/audit/fetch_errors.json`` and the run continues.
+- **Except a spent daily limit** (#239). DWR's 403 "Exceeded Daily Data Limit" /
+  "Exceeded Call Limit" does not reset within a run, so after
+  ``config.MAX_CONSECUTIVE_THROTTLES`` throttled requests in a row the rest of the
+  source is not requested (``co_pipeline_core.fetch.ThrottleBreaker``): one
+  ``skipped_after_throttle`` entry lists the ``<site_id>/<measType>`` pairs, and
+  ``pipeline.run`` exits 4 (partial retrieval).
 
 The daily endpoint is not paginated across responses for a single (station,
 measType) — the full period of record fits one ``pageSize`` page — so there is no
@@ -94,6 +100,11 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
     restricts to a subset of CDSS measTypes — together the sampling hooks for a fast
     end-to-end run. ``progress`` reports how far along the run is; pass ``False`` to
     silence or a callable for raw events.
+
+    Circuit breaker (#239, one per source): after ``config.MAX_CONSECUTIVE_THROTTLES``
+    artifacts in a row fail on a throttle, the rest of that source is skipped and
+    logged as one ``skipped_after_throttle`` entry. A re-run with ``--no-fresh``
+    resumes, because saved files are not fetched again.
     """
     sess = _session()
     registry = config.get_sources()
@@ -115,7 +126,18 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
 
     for slug, src, arts in plan:
         emit({"phase": "source", "source": slug, "count": len(arts)})
-        for art in arts:
+        breaker = _corefetch.ThrottleBreaker(config.MAX_CONSECUTIVE_THROTTLES)
+        for i, art in enumerate(arts):
+            if breaker.tripped:
+                rest = arts[i:]
+                errors.append(breaker.skip_entry(
+                    slug, [f"{a.metadata.get('site_id')}/{a.metadata.get('meas_type')}"
+                           for a in rest],
+                    what="artifact(s) not requested",
+                    advice="DWR's daily limit; re-run with --no-fresh once it resets",
+                    at=_dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + "Z"))
+                done += len(rest)
+                break
             emit({"phase": "tick", "done": done, "total": total, "fetched": len(fetched),
                   "no_data": no_data, "errors": len(errors),
                   "site": art.metadata.get("site_name")})
@@ -125,8 +147,10 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
                 errors.append({"source": slug, "url": art.url,
                                "error": f"{type(err).__name__}: {err}",
                                "at": _dt.datetime.utcnow().isoformat() + "Z"})
+                breaker.record(err)
                 path = None
             else:
+                breaker.record(None)
                 if path is None:
                     no_data += 1
                 else:

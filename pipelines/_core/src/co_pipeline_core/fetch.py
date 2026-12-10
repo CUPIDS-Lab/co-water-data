@@ -5,10 +5,12 @@ conventions; reservoir's JSON:API ``links.next`` pagination), its ``fetch_all``
 orchestration (the ``discover()`` signature and progress wording differ), and its
 ``_progress_message`` (per-domain noun + label) — those details are load-bearing
 and per-pipeline. The identical machinery lives here: the cached session, the
-transient-retry wrapper, and the throttled progress emitter.
+transient-retry wrapper, the daily-limit circuit breaker (``is_throttle``,
+``ThrottleBreaker``), and the throttled progress emitter.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import time
 from pathlib import Path
 from typing import Callable
@@ -101,6 +103,74 @@ def get_with_retry(sess, url: str, *, max_retries: int, timeout: int, retry_code
         return resp
 
     return _do()
+
+
+# ── circuit breaker for daily limits (#239) ───────────────────────────────────
+# DWR's daily limits (HTTP 403, "Error: Exceeded Daily Data Limit" / "Error:
+# Exceeded Call Limit") do not reset within a run, so once a run hits one every
+# later request is wasted: get_with_retry tries each one again with back-off and
+# fails anyway. A fetch loop records each request's outcome on a ThrottleBreaker
+# and, once it trips, logs the rest as one ``skipped_after_throttle`` error entry
+# instead of asking for them.
+
+SKIP_PREFIX = "skipped_after_throttle"
+DEFAULT_MAX_THROTTLED = 3
+
+
+def is_throttle(err: BaseException) -> bool:
+    """A throttle that outlasted the retries: ``RateLimited`` (raised by
+    ``get_with_retry`` for a status in its ``retry_codes``, such as DWR's 403 or a
+    429), or an HTTP error whose response carries 403 or 429."""
+    if isinstance(err, RateLimited):
+        return True
+    code = getattr(getattr(err, "response", None), "status_code", None)
+    return code in (403, 429)
+
+
+def is_skip_entry(entry: dict) -> bool:
+    """Whether a ``fetch_errors.json`` entry is a breaker's skip list."""
+    return str(entry.get("error", "")).startswith(SKIP_PREFIX)
+
+
+class ThrottleBreaker:
+    """Counts throttled requests in a row and says when to stop asking.
+
+    ``record(err)`` after each request (``None`` for a success or a no-data 404,
+    the exception for a failure): a throttle adds one, anything else resets the
+    count. ``tripped`` is true once ``count`` reaches ``limit``; the caller then
+    stops requesting and logs ``skip_entry(...)`` for the requests it did not make.
+    One breaker per scope: streamflow keeps one per source, groundwater and
+    climate-stations one per run.
+    """
+
+    def __init__(self, limit: int = DEFAULT_MAX_THROTTLED):
+        self.limit = limit
+        self.count = 0
+
+    def record(self, err: BaseException | None = None) -> bool:
+        """Record one request's outcome. Returns True if it was a throttle."""
+        throttled = err is not None and is_throttle(err)
+        self.count = self.count + 1 if throttled else 0
+        return throttled
+
+    @property
+    def tripped(self) -> bool:
+        return self.count >= self.limit
+
+    def skip_entry(self, source: str, skipped: list, *, advice: str,
+                   what: str = "request(s) not made", at: str | None = None) -> dict:
+        """The one ``fetch_errors.json`` entry for the requests not made.
+
+        ``error`` reads ``"skipped_after_throttle: <n> <what> after <count>
+        consecutive throttled requests (<advice>)"``; ``skipped`` lists the
+        caller's keys for them (site ids, ``table/key`` ...); ``at`` defaults to
+        the current UTC time in ISO 8601."""
+        if at is None:
+            at = _dt.datetime.now(_dt.UTC).isoformat()
+        return {"source": source, "url": None,
+                "error": (f"{SKIP_PREFIX}: {len(skipped)} {what} after {self.count} "
+                          f"consecutive throttled requests ({advice})"),
+                "skipped": list(skipped), "at": at}
 
 
 def make_emitter(progress, render: Callable[[dict], str]):
