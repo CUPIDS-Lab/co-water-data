@@ -59,7 +59,7 @@ Following `docs/governance/GOVERNANCE.md` §Personal information in public agenc
 
 ```bash
 uv sync --extra dev
-uv run pytest -q                                               # offline (31 tests)
+uv run pytest -q                                               # offline (32 tests)
 uv run python -m irrigated_lands.pipeline --mode demo --fresh  # offline smoke run (trimmed real geodatabases and REST pages)
 uv run python -m irrigated_lands.pipeline --mode live --fresh  # about 1.2 GB downloaded and discarded, plus ~42 REST calls; a few minutes
 ```
