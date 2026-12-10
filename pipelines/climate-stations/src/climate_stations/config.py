@@ -38,6 +38,11 @@ REQUEST_TIMEOUT = 120        # seconds — a full-POR daily response can be mult
 # (e.g. 1.0) and/or set CDSS_API_KEY for a clean full pull.
 RATE_LIMIT_SECONDS = float(os.environ.get("CLIMATE_RATE_LIMIT", "0.5"))
 MAX_RETRIES = int(os.environ.get("CLIMATE_MAX_RETRIES", "5"))
+# Circuit breaker (#239): DWR's daily limits (HTTP 403, "Exceeded Daily Data Limit" /
+# "Exceeded Call Limit") do not reset within a run. After this many requests in a row
+# fail on a throttle (each already retried with back-off), the rest of the source is
+# skipped and logged as one ``skipped_after_throttle`` entry, and the run exits 4.
+MAX_CONSECUTIVE_THROTTLES = int(os.environ.get("CLIMATE_MAX_THROTTLED", "3"))
 
 # Secrets. CDSS works without a key, but anonymous daily/row limits took effect
 # 2025-12-10 — a key is required in practice (a keyless pull now returns

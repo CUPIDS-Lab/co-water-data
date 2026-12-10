@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-10 — One shared circuit breaker for DWR's daily limits; climate-stations exits 4 only on skipped requests (#239)
+
+- **Context:** streamflow (#128) and groundwater (#155) each had a copy of the same breaker: after N throttled requests in a row, stop asking and log one `skipped_after_throttle` entry. `climate-stations` retried 403 per request with no breaker, and had no partial-retrieval exit code.
+- **Decision:** move the logic into `co_pipeline_core.fetch` (`is_throttle`, `ThrottleBreaker`, `is_skip_entry`). The pipelines keep their own fetch loops, env variables and error text: `skip_entry` takes the per-pipeline wording (`what`, `advice`) and timestamp format (`at`), so streamflow's and groundwater's `fetch_errors.json` entries are byte-for-byte what they were. `climate-stations` gets `CLIMATE_MAX_THROTTLED` (default 3), one breaker per source as in streamflow, and exit code 4 (`EX_PARTIAL`), the number streamflow uses (its 0–3 already match streamflow's).
+- **Why exit 4 only on skipped requests:** streamflow exits 4 on any failed series; groundwater exits 2 on any error. For climate-stations, a run that only logged non-throttle failures used to exit 0, and there is no keyed live run on record of how often a full climate pull logs scattered errors (each non-zero exit also stops the monthly Dataverse deposit step). So a non-throttle failure is listed in the summary's "Incomplete retrieval" table but does not change the exit code; a breaker trip, which means a large share of the run was never requested, does. Revisit after the first keyed monthly run with the breaker.
+- **Consequences:** a change to the breaker is tested once in `_core` and re-run against every pipeline by the CI matrix. `reservoir-storage` (does not retry 403) and the pipelines that already stop on the daily-limit body (`water-rights`, `structures`, `telemetry`, `dam-safety`, `well-permits`) are unchanged; they can adopt `ThrottleBreaker` later.
+
 ## 2026-12-09 — Irrigated lands: publish `parcelId` from REST and cross-check parcel by parcel (#193)
 
 - **Context:** the Divisions 4–7 REST pull (#161) left out `parcelId` under the earlier rule that parcel identifiers are not read. #169 and #178 have since published the geodatabase `PARCEL_ID` and `MASTER_ID`.

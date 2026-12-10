@@ -55,6 +55,8 @@ import json
 import shutil
 from pathlib import Path
 
+from co_pipeline_core import fetch as _corefetch
+
 from streamflow import audit, clean, config, fetch, history
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
@@ -116,7 +118,7 @@ def fetch_gaps() -> dict:
     out: dict[str, dict[str, int]] = {}
     for e in errors:
         src = out.setdefault(e.get("source") or "?", {"failed": 0, "skipped": 0})
-        if str(e.get("error", "")).startswith("skipped_after_throttle"):
+        if _corefetch.is_skip_entry(e):
             src["skipped"] += len(e.get("skipped") or [])
         else:
             src["failed"] += 1

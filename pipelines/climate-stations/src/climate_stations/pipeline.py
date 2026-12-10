@@ -20,18 +20,26 @@ Stages
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
-mismatch · 3 retrieval produced no raw files (empty/failed live pull).
+mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 partial
+retrieval: the fetch's circuit breaker skipped requests after DWR's daily limit
+(#239; ``data/audit/fetch_errors.json`` lists them, the CSV is published but
+incomplete, and ``summary-latest.md`` says so). The code follows streamflow's
+(#128). Series that failed for another reason are listed in the summary too, but
+do not change the exit code on their own.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 from pathlib import Path
+
+from co_pipeline_core import fetch as _corefetch
 
 from climate_stations import audit, clean, config, fetch
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_PARTIAL = 0, 1, 2, 3, 4
 
 DEMO_MEAS = "Precip"     # the demo measType (a fixture seeds it offline)
 
@@ -42,7 +50,6 @@ def _seed_demo() -> None:
     publish flow on every PR without hitting the live API. The fixture's ``stationNum``
     is rewritten to the first seed station so site_id / name / network all resolve
     coherently against ``stations.csv`` (the parser reads site_id from the response)."""
-    import json
     import pandas as pd
     registry = config.get_sources()
     fx = config.PROJECT_DIR / "tests" / "fixtures" / "cdss_climate_precip_sample.json"
@@ -86,6 +93,36 @@ def retrieve(*, mode: str, fresh: bool, sources: list[str] | None,
     else:
         _seed_demo()
     return len(_raw_files())
+
+
+def fetch_gaps() -> dict:
+    """What ``fetch_errors.json`` says the retrieval missed, per source: requests that
+    failed, and requests skipped after the daily limit tripped the breaker."""
+    path = config.AUDIT / "fetch_errors.json"
+    errors = json.loads(path.read_text()) if path.exists() else []
+    out: dict[str, dict[str, int]] = {}
+    for e in errors:
+        src = out.setdefault(e.get("source") or "?", {"failed": 0, "skipped": 0})
+        if _corefetch.is_skip_entry(e):
+            src["skipped"] += len(e.get("skipped") or [])
+        else:
+            src["failed"] += 1
+    return out
+
+
+def retrieval_section(gaps: dict) -> str:
+    """The summary's account of an incomplete retrieval (empty when complete)."""
+    if not gaps:
+        return ""
+    skipped = sum(g["skipped"] for g in gaps.values())
+    L = ["", "## ⚠️ Incomplete retrieval", "",
+         ("Some (station, measType) series are missing from this CSV "
+          "(`data/audit/fetch_errors.json`)"
+          + ("; requests were skipped after DWR's daily limit, so the run exits 4."
+             if skipped else ".")), "",
+         "| source | failed | skipped after the daily limit |", "|---|--:|--:|"]
+    L += [f"| {s} | {g['failed']} | {g['skipped']} |" for s, g in sorted(gaps.items())]
+    return "\n".join(L) + "\n"
 
 
 def publish(summary: str) -> Path:
@@ -136,6 +173,17 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         log(f"      networks: {len(ns)} ({', '.join(ns['network'])}); "
             f"largest {top['network']} ({top['stations']} stations)")
     rc = EX_OK
+    gaps = fetch_gaps() if mode == "live" else {}
+    if gaps:
+        summary += retrieval_section(gaps)
+        skipped = sum(g["skipped"] for g in gaps.values())
+        failed = sum(g["failed"] for g in gaps.values())
+        if skipped:
+            log(f"✗ partial retrieval: {skipped} request(s) skipped after DWR's daily limit, "
+                f"{failed} failed (data/audit/fetch_errors.json)")
+            rc = EX_PARTIAL
+        else:
+            log(f"      {failed} request(s) failed (data/audit/fetch_errors.json)")
     if reconcile_expected:
         res = audit.reconcile(reconcile_expected)
         bad = res[~res["match"]]

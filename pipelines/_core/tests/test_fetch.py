@@ -84,3 +84,56 @@ def test_make_session_keeps_credentials_out_of_cache_keys(tmp_path):
     s = core.make_session(tmp_path, "test-agent", cdss_api_key="k-123")
     ignored = set(s.settings.ignored_parameters)
     assert {"Token", "ApiKey", "apiKey"} <= ignored
+
+
+# ── the daily-limit circuit breaker (#239) ───────────────────────────────────
+
+def _http_error(status):
+    err = Exception(f"HTTP {status}")
+    err.response = _Resp(status)
+    return err
+
+
+def test_is_throttle_on_rate_limited_and_403_429_only():
+    assert core.is_throttle(core.RateLimited("HTTP 403"))
+    assert core.is_throttle(_http_error(403)) and core.is_throttle(_http_error(429))
+    assert not core.is_throttle(_http_error(500))
+    assert not core.is_throttle(RuntimeError("DWR error: bad wellId"))
+
+
+def test_breaker_trips_after_limit_consecutive_throttles():
+    b = core.ThrottleBreaker(3)
+    assert b.record(core.RateLimited("HTTP 403")) and b.record(_http_error(429))
+    assert not b.tripped
+    b.record(core.RateLimited("HTTP 403"))
+    assert b.tripped and b.count == 3
+
+
+def test_breaker_resets_on_success_or_other_error():
+    b = core.ThrottleBreaker(2)
+    b.record(core.RateLimited("HTTP 403"))
+    assert b.record(None) is False and b.count == 0          # a success (or a 404 no-data)
+    b.record(core.RateLimited("HTTP 403"))
+    assert b.record(_http_error(500)) is False and b.count == 0   # a non-throttle failure
+    assert not b.tripped
+
+
+def test_breaker_default_limit_is_three():
+    assert core.ThrottleBreaker().limit == core.DEFAULT_MAX_THROTTLED == 3
+
+
+def test_skip_entry_shape():
+    b = core.ThrottleBreaker(2)
+    b.record(core.RateLimited("HTTP 403"))
+    b.record(core.RateLimited("HTTP 403"))
+    e = b.skip_entry("dwr_cdss", ["A", "B", "C"], advice="re-run with --no-fresh")
+    assert list(e) == ["source", "url", "error", "skipped", "at"]
+    assert e["source"] == "dwr_cdss" and e["url"] is None and e["skipped"] == ["A", "B", "C"]
+    assert e["error"] == ("skipped_after_throttle: 3 request(s) not made after 2 consecutive "
+                          "throttled requests (re-run with --no-fresh)")
+    assert e["at"].endswith("+00:00")
+    assert core.is_skip_entry(e)
+    assert not core.is_skip_entry({"error": "RateLimited: HTTP 403"})
+    custom = b.skip_entry("s", ["x"], advice="a", what="artifact(s) not requested", at="T")
+    assert custom["error"].startswith("skipped_after_throttle: 1 artifact(s) not requested after")
+    assert custom["at"] == "T"

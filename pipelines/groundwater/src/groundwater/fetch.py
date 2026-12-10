@@ -12,9 +12,10 @@
 - Errors are durable, not fatal: a failure goes to ``data/audit/fetch_errors.json``
   and the run continues. An existing page is not fetched again, so an interrupted
   ``--mode history`` resumes with ``--no-fresh``.
-- Circuit breaker: after ``config.MAX_CONSECUTIVE_THROTTLES`` requests in a row
-  fail on a throttle, the rest are not requested; one ``skipped_after_throttle``
-  entry lists them, and the run is partial (#155: on 2026-12-10 the per-well
+- Circuit breaker (``co_pipeline_core.fetch.ThrottleBreaker``, #239): after
+  ``config.MAX_CONSECUTIVE_THROTTLES`` requests in a row fail on a throttle, the
+  rest are not requested; one ``skipped_after_throttle`` entry lists them, and the
+  run is partial (#155: on 2026-12-10 the per-well
   history hit DWR's keyed call limit after about 1,170 wells and would otherwise
   have retried each of the ~6,100 remaining wells against a spent limit).
 """
@@ -85,13 +86,9 @@ def fetch_artifact(sess, art: Artifact, *, force: bool = False) -> list[Path]:
     return paths
 
 
-def is_throttle(err: Exception) -> bool:
-    """A throttle that outlasted the retries: the core retry helper's ``RateLimited``
-    (DWR's 403 daily limit, 429), or an HTTP error carrying 403 / 429."""
-    if isinstance(err, _corefetch.RateLimited):
-        return True
-    code = getattr(getattr(err, "response", None), "status_code", None)
-    return code in (403, 429)
+# A throttle that outlasted the retries: the core retry helper's ``RateLimited``
+# (DWR's 403 daily limit, 429), or an HTTP error carrying 403 / 429 (#239: shared).
+is_throttle = _corefetch.is_throttle
 
 
 def fetch_all(arts: list[Artifact], *, force: bool = False, log=print,
@@ -104,18 +101,15 @@ def fetch_all(arts: list[Artifact], *, force: bool = False, log=print,
     sess = sess or session()
     saved: list[Path] = []
     errors: list[dict] = []
-    throttled = 0
+    breaker = _corefetch.ThrottleBreaker(config.MAX_CONSECUTIVE_THROTTLES)
     for i, art in enumerate(arts, 1):
-        if throttled >= config.MAX_CONSECUTIVE_THROTTLES:
+        if breaker.tripped:
             rest = arts[i - 1:]
-            errors.append({"source": art.source, "url": None,
-                           "error": f"skipped_after_throttle: {len(rest)} request(s) not "
-                                    f"made after {throttled} consecutive throttled requests "
-                                    "(DWR's daily limit; re-run with --no-fresh and the same "
-                                    "--vintage once it resets)",
-                           "skipped": [f"{a.table}/{a.key}" for a in rest],
-                           "at": _dt.datetime.now(_dt.UTC).isoformat()})
-            log(f"  ✗ throttled {throttled} times in a row: skipping the remaining "
+            errors.append(breaker.skip_entry(
+                art.source, [f"{a.table}/{a.key}" for a in rest],
+                advice="DWR's daily limit; re-run with --no-fresh and the same "
+                       "--vintage once it resets"))
+            log(f"  ✗ throttled {breaker.count} times in a row: skipping the remaining "
                 f"{len(rest)} request(s); resume with --no-fresh --vintage {art.vintage}")
             break
         try:
@@ -125,9 +119,9 @@ def fetch_all(arts: list[Artifact], *, force: bool = False, log=print,
                            "error": f"{type(err).__name__}: {err}",
                            "at": _dt.datetime.now(_dt.UTC).isoformat()})
             log(f"  ✗ {art.table} {art.key}: {type(err).__name__}: {err}")
-            throttled = throttled + 1 if is_throttle(err) else 0
+            breaker.record(err)
             continue
-        throttled = 0
+        breaker.record(None)
         saved += paths
         if len(arts) <= 30 or i % 500 == 0:
             log(f"  → {art.table} {art.key}: {len(paths)} page(s)  [{i}/{len(arts)}]")

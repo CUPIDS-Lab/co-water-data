@@ -66,7 +66,7 @@ uv run python -m climate_stations.pipeline --mode live --fresh
 uv run python -m climate_stations.pipeline --mode demo --fresh
 ```
 
-`--sites` is the sampling hook (comma-separated `site_id` = CDSS `stationNum`); `--meas-types` restricts the measTypes pulled. A **CDSS API key is required in practice** — anonymous daily/row limits took effect 2025-12-10 (a keyless pull returns `"Error: Exceeded Daily Data Limit"`). Put `{"CDSS_API_KEY": "..."}` in a git-ignored `dwr_api.json` at the pipeline root, or set `$CDSS_API_KEY`. The CLI exits non-zero on a regression (zero rows / empty retrieval / reconcile mismatch).
+`--sites` is the sampling hook (comma-separated `site_id` = CDSS `stationNum`); `--meas-types` restricts the measTypes pulled. A **CDSS API key is required in practice** — anonymous daily/row limits took effect 2025-12-10 (a keyless pull returns `"Error: Exceeded Daily Data Limit"`). Put `{"CDSS_API_KEY": "..."}` in a git-ignored `dwr_api.json` at the pipeline root, or set `$CDSS_API_KEY`. When the daily limit is spent mid-run (`403 "Exceeded Daily Data Limit"` or `"Exceeded Call Limit"`), the fetch stops asking after three throttled requests in a row (`CLIMATE_MAX_THROTTLED`), records the skipped (station, measType) pairs in `data/audit/fetch_errors.json`, finishes with what it has and reports the gap in `summary-latest.md`; `--no-fresh` resumes later without re-downloading saved files. The CLI exits non-zero on a regression (1 zero rows · 2 reconcile mismatch · 3 empty retrieval · 4 partial retrieval: requests skipped after the daily limit).
 
 ## How to load (consumers)
 

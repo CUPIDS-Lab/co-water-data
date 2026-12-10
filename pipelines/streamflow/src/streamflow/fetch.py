@@ -170,15 +170,6 @@ def _make_emitter(progress):
     return _corefetch.make_emitter(progress, _progress_message)
 
 
-def _is_throttle(err: Exception) -> bool:
-    """A throttle that outlasted the retries: CDSS 403 / USGS 429 (raised by the
-    core retry helper as ``RateLimited``) or an HTTP error carrying those codes."""
-    if isinstance(err, _corefetch.RateLimited):
-        return True
-    code = getattr(getattr(err, "response", None), "status_code", None)
-    return code in (403, 429)
-
-
 def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None,
               force: bool = False, progress=True, tier: str = "active",
               since: _dt.date | None = None,
@@ -197,9 +188,10 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
     ``progress`` reports how far along the run is; pass ``False`` to silence or a
     callable for raw events.
 
-    Circuit breaker: after ``config.MAX_CONSECUTIVE_THROTTLES`` artifacts in a row
-    from one source fail on a throttle, the rest of that source is skipped and
-    logged as one error entry (``skipped_after_throttle``). A re-run with
+    Circuit breaker (``co_pipeline_core.fetch.ThrottleBreaker``, one per source):
+    after ``config.MAX_CONSECUTIVE_THROTTLES`` artifacts in a row from one source
+    fail on a throttle, the rest of that source is skipped and logged as one error
+    entry (``skipped_after_throttle``). A re-run with
     ``--no-fresh`` resumes, because saved files are not fetched again.
     """
     sess = _session()
@@ -224,18 +216,16 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
 
     for slug, src, arts in plan:
         emit({"phase": "source", "source": slug, "count": len(arts)})
-        throttled = 0
+        breaker = _corefetch.ThrottleBreaker(config.MAX_CONSECUTIVE_THROTTLES)
         for i, art in enumerate(arts):
-            if throttled >= config.MAX_CONSECUTIVE_THROTTLES:
-                skipped = len(arts) - i
-                errors.append({"source": slug, "url": None,
-                               "error": f"skipped_after_throttle: {skipped} artifact(s) not "
-                                        f"requested after {throttled} consecutive throttled "
-                                        "requests (set an API key, or re-run with --no-fresh "
-                                        "once the limit resets)",
-                               "skipped": [a.metadata.get("site_id") for a in arts[i:]],
-                               "at": _dt.datetime.utcnow().isoformat() + "Z"})
-                done += skipped
+            if breaker.tripped:
+                rest = arts[i:]
+                errors.append(breaker.skip_entry(
+                    slug, [a.metadata.get("site_id") for a in rest],
+                    what="artifact(s) not requested",
+                    advice="set an API key, or re-run with --no-fresh once the limit resets",
+                    at=_dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + "Z"))
+                done += len(rest)
                 break
             emit({"phase": "tick", "done": done, "total": total, "fetched": len(fetched),
                   "no_data": no_data, "errors": len(errors),
@@ -246,10 +236,10 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
                 errors.append({"source": slug, "url": art.url,
                                "error": f"{type(err).__name__}: {err}",
                                "at": _dt.datetime.utcnow().isoformat() + "Z"})
-                throttled = throttled + 1 if _is_throttle(err) else 0
+                breaker.record(err)
                 path = None
             else:
-                throttled = 0
+                breaker.record(None)
                 if path is None:
                     no_data += 1
                 else:
