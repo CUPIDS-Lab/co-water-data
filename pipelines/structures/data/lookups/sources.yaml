@@ -39,8 +39,8 @@ endpoints:
   waterclasses:
     path: structures/divrec/waterclasses
     partition: wdid
-    fields: [wdid, waterclassNum, wcIdentifier, divrectype, sourceCode, sourceDescr, fromWdid,
-             fromWdidAcctId, useCode, useDescr, typeCode, typeDescr, groupWdid, toWdid,
+    fields: [wdid, wdidAcctId, waterclassNum, wcIdentifier, divrectype, sourceCode, sourceDescr,
+             fromWdid, fromWdidAcctId, useCode, useDescr, typeCode, typeDescr, groupWdid, toWdid,
              toWdidAcctId, availableTimesteps, porStart, porEnd, ciuCode, structureType,
              division, waterDistrict, modified]
 

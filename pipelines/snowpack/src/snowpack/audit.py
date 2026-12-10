@@ -12,8 +12,9 @@ Three layers (Ehrlinger & Wöß): **profile** (describe what's there), **measure
   back to the 1930s–40s), the "full history per site" check.
 - ``variables_report`` — the mechanical column profile (``docs/variables.csv``).
 - ``basin_percent_normal`` — THE signature snowpack product (issue #11): basin SWE
-  as a percent of the day-of-year normal, the number every CO runoff/drought story
-  leads with. Computed from the liberated record itself.
+  as a percent of NRCS's published median for the day, the number every CO
+  runoff/drought story leads with. Current SWE from the liberated record; medians
+  from AWDB (``snowpack.medians``, issue #223).
 - ``reconcile_basin_pct_normal`` — accuracy gate: our basin % of normal vs. the
   NRCS basin report's published figure.
 - ``reconcile_cross_source`` — SNOTEL↔snow-course **co-location** agreement. Unlike
@@ -33,8 +34,8 @@ from snowpack import config
 
 from co_pipeline_core import audit as _coreaudit
 
-# NRCS normals baseline (the current official period). The median for a station's
-# day-of-year is computed over these years where available; documented in concepts.
+# NRCS normals period. The station medians are NRCS's own, served by AWDB
+# (``snowpack.medians``, issue #223); this only labels them.
 NORMAL_BASELINE = (1991, 2020)
 
 
@@ -102,36 +103,42 @@ def variables_report(csv: Path | None = None) -> pd.DataFrame:
 # ── the signature snowpack product ────────────────────────────────────────────
 STATION_COLUMNS = ["site_id", "site_name", "basin", "current_date", "current_swe_in",
                    "normal_swe_in", "pct_of_normal"]
+EXCLUDED_COLUMNS = ["site_id", "site_name", "basin", "current_date", "reason"]
+# The normal is NRCS's published median (issue #223); stamped on every snapshot row.
+NORMAL_BASIS = "nrcs_median"
+NO_MEDIAN = "no NRCS median"
+ZERO_MEDIAN = "NRCS median is 0"
 
 
 def station_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
                            target_date: str | None = None, window_days: int = 7,
-                           baseline: tuple[int, int] = NORMAL_BASELINE
+                           medians_frame: pd.DataFrame | None = None
                            ) -> tuple[pd.DataFrame, pd.Timestamp | None, str]:
-    """Per-SNOTEL-station current SWE and day-of-year median — the inputs to
+    """Per-SNOTEL-station current SWE and NRCS median — the inputs to
     ``basin_percent_normal``.
 
     Returns ``(stations, target, normal_basis)``. ``stations`` has one row per
-    station with a current value (``STATION_COLUMNS``); ``normal_swe_in`` is the
-    station's **median** SWE for the target month-day over the ``baseline`` years and
-    is NA when the station has no record for that day. ``target`` is the as-of date
-    (``None`` if there is no SNOTEL SWE at all). ``normal_basis`` is ``"baseline"``
-    when the medians come from the ``baseline`` years, or ``"full_record"`` when no
-    station has data for that day in the baseline window and the full record is used.
-    Writes nothing.
+    station with a current value (``STATION_COLUMNS``): the latest non-null SWE in
+    the ``window_days`` up to ``target`` (``current_date``), and ``normal_swe_in`` =
+    **NRCS's published 1991-2020 median for that same date**, NA when NRCS gives
+    none. ``target`` is the as-of date (default: the latest SNOTEL SWE date; ``None``
+    if there is no SNOTEL SWE at all). ``normal_basis`` is ``"nrcs_median"``.
+
+    ``medians_frame`` is ``medians.parse`` output; by default it is read from the
+    saved AWDB median response for ``target`` (``medians.load``), which raises
+    ``medians.MediansUnavailable`` if none was fetched. Writes nothing.
     """
+    from snowpack import medians
+
     csv = csv or config.CANONICAL_CSV
     sites_csv = sites_csv or config.SITES_CSV
     df = pd.read_csv(csv, parse_dates=["datetime"])
     df = df[(df["variable"] == "swe_in") & (df["source"] == "nrcs_snotel")].copy()
     seed = pd.read_csv(sites_csv, dtype=str)[["site_id", "basin"]]
     if df.empty:
-        return pd.DataFrame(columns=STATION_COLUMNS), None, "baseline"
+        return pd.DataFrame(columns=STATION_COLUMNS), None, NORMAL_BASIS
 
-    target = pd.to_datetime(target_date) if target_date else df["datetime"].max()
-    lo, hi = baseline
-    df["md"] = df["datetime"].dt.strftime("%m-%d")
-    df["yr"] = df["datetime"].dt.year
+    target = (pd.to_datetime(target_date) if target_date else df["datetime"].max()).normalize()
 
     # per-station current value: latest non-null SWE in (target - window, target]
     win = df[(df["datetime"] <= target)
@@ -141,36 +148,45 @@ def station_percent_normal(csv: Path | None = None, sites_csv: Path | None = Non
                [["site_id", "site_name", "datetime", "value"]]
                .rename(columns={"datetime": "current_date", "value": "current_swe_in"}))
 
-    # per-station normal: median SWE for the target month-day over the baseline years
-    md = target.strftime("%m-%d")
-    base = df[(df["md"] == md) & (df["yr"].between(lo, hi)) & df["value"].notna()]
-    basis = "baseline"
-    if base.empty:  # baseline window not covered — fall back to full record for that day
-        base = df[(df["md"] == md) & df["value"].notna()]
-        basis = "full_record"
-    normal = (base.groupby("site_id")["value"].median()
-              .reset_index().rename(columns={"value": "normal_swe_in"}))
+    # per-station normal: NRCS's median for the date of the current value
+    meds = medians.load(target) if medians_frame is None else medians_frame
+    meds = (meds.assign(date=pd.to_datetime(meds["date"]).dt.normalize())
+            .rename(columns={"date": "current_date", "median_swe_in": "normal_swe_in"})
+            .drop_duplicates(["site_id", "current_date"]))
+    current["current_date"] = current["current_date"].dt.normalize()
 
-    j = (current.merge(normal, on="site_id", how="left")
+    j = (current.merge(meds[["site_id", "current_date", "normal_swe_in"]],
+                       on=["site_id", "current_date"], how="left")
          .merge(seed, on="site_id", how="left"))
     pos = j["normal_swe_in"] > 0  # can't take % of a zero/absent normal
     j["pct_of_normal"] = (100 * j["current_swe_in"] / j["normal_swe_in"]).where(pos).round(0)
     j["current_date"] = j["current_date"].dt.strftime("%Y-%m-%d")
     j = j.sort_values(["basin", "site_id"], na_position="last").reset_index(drop=True)
-    return j[STATION_COLUMNS], target, basis
+    return j[STATION_COLUMNS], target, NORMAL_BASIS
+
+
+def excluded_stations(stations: pd.DataFrame) -> pd.DataFrame:
+    """Stations with a current value that are left out of the basin sums, and why:
+    ``"no NRCS median"`` (NRCS publishes none for that date) or ``"NRCS median is
+    0"`` (no percent of a zero normal; common in early fall)."""
+    st = stations.copy()
+    st["reason"] = None
+    st.loc[st["normal_swe_in"].isna(), "reason"] = NO_MEDIAN
+    st.loc[st["normal_swe_in"].notna() & (st["normal_swe_in"] <= 0), "reason"] = ZERO_MEDIAN
+    return st[st["reason"].notna()][EXCLUDED_COLUMNS].reset_index(drop=True)
 
 
 def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
                          target_date: str | None = None, window_days: int = 7,
-                         baseline: tuple[int, int] = NORMAL_BASELINE) -> pd.DataFrame:
-    """Basin SWE as a percent of the day-of-year normal — the headline snowpack metric.
+                         medians_frame: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Basin SWE as a percent of the NRCS median — the headline snowpack metric.
 
     For each **SNOTEL** station (the daily automated network), takes the SWE on
     ``target_date`` (default: the latest date in the data) — or the most recent value
-    within ``window_days`` before it — and divides by that station's **median SWE for
-    the same month-day** over the ``baseline`` years (NRCS's 1991–2020 normals period,
-    falling back to the full record if a station lacks that window). The basin figure
-    is ``100 × Σ current / Σ normal`` over stations reporting both — the same
+    within ``window_days`` before it — and divides by **NRCS's published 1991–2020
+    median** for that date, served by AWDB (``medians``; issue #223). Stations NRCS
+    gives no median for are left out and listed (``excluded_stations``). The basin
+    figure is ``100 × Σ current / Σ median`` over the stations with both — the same
     sum-of-stations construction NRCS uses. Writes ``data/audit/basin-percent-normal-
     <ts>.md`` + ``.json``. Returns the per-basin frame.
 
@@ -179,7 +195,8 @@ def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
     """
     stn, target, _basis = station_percent_normal(csv=csv, sites_csv=sites_csv,
                                                  target_date=target_date,
-                                                 window_days=window_days, baseline=baseline)
+                                                 window_days=window_days,
+                                                 medians_frame=medians_frame)
     res_cols = ["basin", "stations", "current_swe_in", "normal_swe_in", "pct_of_normal"]
     if target is None:
         empty = pd.DataFrame(columns=res_cols)
@@ -187,7 +204,7 @@ def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
         (config.AUDIT / "basin-percent-normal.json").write_text(empty.to_json(orient="records", indent=2))
         return empty
 
-    lo, hi = baseline
+    lo, hi = NORMAL_BASELINE
     j = stn[stn["normal_swe_in"] > 0]  # can't take % of a zero/absent normal
     out = (j.groupby("basin")
            .agg(stations=("site_id", "nunique"),
@@ -204,10 +221,12 @@ def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
         if out["normal_swe_in"].sum() else None,
     }
     out_full = pd.concat([out, pd.DataFrame([statewide])], ignore_index=True)
+    excluded = excluded_stations(stn)
+    out_full.attrs["excluded"] = excluded  # the run summary lists them
 
-    L = [f"# Basin SWE — percent of {lo}–{hi} normal — {_ts()}", "",
-         f"As of **{target:%Y-%m-%d}** · {statewide['stations']} SNOTEL stations reporting · "
-         f"day-of-year median normal.", "",
+    L = [f"# Basin SWE — percent of NRCS {lo}–{hi} median — {_ts()}", "",
+         (f"As of **{target:%Y-%m-%d}** · {statewide['stations']} SNOTEL stations with a "
+          f"current value and an NRCS median · {len(excluded)} left out."), "",
          "| basin | stations | current SWE (in) | normal SWE (in) | % of normal |",
          "|---|--:|--:|--:|--:|"]
     for _, r in out_full.iterrows():
@@ -215,13 +234,27 @@ def basin_percent_normal(csv: Path | None = None, sites_csv: Path | None = None,
         pct = f"{r['pct_of_normal']:.0f}%" if pd.notna(r["pct_of_normal"]) else "—"
         L.append(f"| {bold}{r['basin']}{bold} | {int(r['stations'])} | {r['current_swe_in']:,.1f} | "
                  f"{r['normal_swe_in']:,.1f} | {bold}{pct}{bold} |")
-    L += ["", "> Computed from the liberated SNOTEL record, not the official NRCS basin "
-          "report — see `reconcile_basin_pct_normal` for the accuracy check and "
-          "`concepts.yaml` for the methodology caveat (sum-of-stations; missing ≠ zero)."]
+    L += ["", excluded_markdown(excluded),
+          "", ("> The normal is NRCS's published median, served by AWDB (`centralTendencyType="
+               "MEDIAN`). Not the official NRCS basin report — NRCS basin boundaries differ "
+               "(see `reconcile_basin_pct_normal`). Methodology caveats in `concepts.yaml` "
+               "(sum-of-stations; missing ≠ zero).")]
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     (config.AUDIT / f"basin-percent-normal-{_ts()}.md").write_text("\n".join(L) + "\n")
     (config.AUDIT / "basin-percent-normal.json").write_text(out_full.to_json(orient="records", indent=2))
     return out_full
+
+
+def excluded_markdown(excluded: pd.DataFrame) -> str:
+    """The left-out stations as a Markdown section (audit report + run summary)."""
+    if excluded.empty:
+        return "**Left out of the basin sums:** none."
+    L = ["**Left out of the basin sums:**", "",
+         "| station | name | basin | current date | reason |", "|---|---|---|---|---|"]
+    for _, r in excluded.iterrows():
+        L.append(f"| {r['site_id']} | {r['site_name']} | {r['basin']} | "
+                 f"{r['current_date']} | {r['reason']} |")
+    return "\n".join(L)
 
 
 def reconcile_basin_pct_normal(expected_pct: dict | None = None, csv: Path | None = None,
@@ -230,9 +263,11 @@ def reconcile_basin_pct_normal(expected_pct: dict | None = None, csv: Path | Non
 
     ``expected_pct`` maps ``basin -> published % of normal`` read off the NRCS
     Colorado Snow Survey / NWCC basin report for the same date. ``match`` is True when
-    ``|ours - published| <= tol_points`` (default 10 pts — methodology and the exact
-    normals baseline differ between us and NRCS, so a looser band than streamflow's
-    discharge gate). A False is worth investigating before publishing. Non-blocking."""
+    ``|ours - published| <= tol_points`` (default 10 pts). The station medians are
+    NRCS's own (#223), but this pipeline's basins come from HUC codes
+    (``stations.huc_to_basin``) and NRCS's basin station lists can differ, so the
+    band is looser than streamflow's discharge gate. A False is worth investigating
+    before publishing. Non-blocking."""
     expected_pct = expected_pct or {}
     ours = basin_percent_normal(csv=csv).set_index("basin")["pct_of_normal"].to_dict()
     out = []

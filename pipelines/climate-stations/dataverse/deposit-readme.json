@@ -1,0 +1,13 @@
+{
+  "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
+  "main_table": "data/climate-stations.csv",
+  "commands": [
+    "CDSS_API_KEY=your-key uv run python -m climate_stations.pipeline --mode live --fresh"
+  ],
+  "key": "You need a free CDSS API key from the Colorado Division of Water Resources. Put it where the command says your-key. Without a key, the State's daily limit (1,000 calls and 600,000 rows) stops the pull early.",
+  "public_domain_sources": [],
+  "license_notes": [],
+  "files": {
+    "data/stations.csv": "The weather stations: name, network, location, and period of record."
+  }
+}

@@ -21,8 +21,15 @@ def _sites(tmp_path):
     return p
 
 
+def _medians(park_cone=11.0, example_ridge=20.0):
+    """NRCS's medians for 2020-03-01, as ``medians.parse`` returns them."""
+    return pd.DataFrame({"site_id": ["680:CO:SNTL", "1100:CO:SNTL"],
+                         "date": pd.to_datetime(["2020-03-01", "2020-03-01"]),
+                         "median_swe_in": [park_cone, example_ridge]})
+
+
 def _processed(tmp_path, current_park_cone=16.5, name="snowpack.csv"):
-    """Five baseline years + a current value for two stations, on 03-01."""
+    """Five earlier years + a current value for two stations, on 03-01."""
     rows = []
 
     def add(site, name_, date, v):
@@ -44,17 +51,17 @@ def test_snapshot_rows_are_stamped(tmp_path):
     out = tmp_path / "snapshots"
     paths = snapshots.write_snapshot(run_id="r1", snapshot_date="2020-03-02",
                                      csv=_processed(tmp_path), sites_csv=_sites(tmp_path),
-                                     out_dir=out, baseline=(2015, 2019))
+                                     out_dir=out, medians_frame=_medians())
     assert [p.name for p in paths] == ["basin_pct_normal_2020-03-02.csv",
                                        "station_swe_2020-03-02.csv"]
     basins = snapshots.read_snapshot("2020-03-02", out)
     assert list(basins.columns) == snapshots.BASIN_COLUMNS
     assert (basins["run_id"] == "r1").all()
     assert (basins["as_of_date"] == "2020-03-01").all()
-    assert (basins["normals_period"] == "2015-2019").all()
-    assert (basins["normal_basis"] == "baseline").all()
+    assert (basins["normals_period"] == "1991-2020").all()
+    assert (basins["normal_basis"] == "nrcs_median").all()
     gunnison = basins.set_index("basin").loc["Gunnison"]
-    assert gunnison["pct_of_normal"] == 150          # 16.5 / median 11
+    assert gunnison["pct_of_normal"] == 150          # 16.5 / NRCS median 11
     stations = snapshots.read_snapshot("2020-03-02", out, level="station")
     assert list(stations.columns) == snapshots.STATION_COLUMNS
     park = stations.set_index("site_id").loc["680:CO:SNTL"]
@@ -65,13 +72,13 @@ def test_refresh_adds_snapshot_without_changing_earlier(tmp_path):
     out, sites = tmp_path / "snapshots", _sites(tmp_path)
     snapshots.write_snapshot(run_id="r1", snapshot_date="2020-03-02",
                              csv=_processed(tmp_path), sites_csv=sites, out_dir=out,
-                             baseline=(2015, 2019))
+                             medians_frame=_medians())
     before = snapshots.checksums(out)
 
     # NRCS revises the provisional current value; the next refresh rebuilds processed.
     revised = _processed(tmp_path, current_park_cone=13.2, name="revised.csv")
     snapshots.write_snapshot(run_id="r2", snapshot_date="2020-03-09", csv=revised,
-                             sites_csv=sites, out_dir=out, baseline=(2015, 2019))
+                             sites_csv=sites, out_dir=out, medians_frame=_medians())
     after = snapshots.checksums(out)
 
     assert set(after) - set(before) == {"basin_pct_normal_2020-03-09.csv",
@@ -87,11 +94,11 @@ def test_refresh_adds_snapshot_without_changing_earlier(tmp_path):
 def test_snapshot_never_overwrites(tmp_path):
     out, sites, csv = tmp_path / "snapshots", _sites(tmp_path), _processed(tmp_path)
     snapshots.write_snapshot(run_id="r1", snapshot_date="2020-03-02", csv=csv,
-                             sites_csv=sites, out_dir=out, baseline=(2015, 2019))
+                             sites_csv=sites, out_dir=out, medians_frame=_medians())
     before = snapshots.checksums(out)
     with pytest.raises(snapshots.SnapshotExistsError):
         snapshots.write_snapshot(run_id="r2", snapshot_date="2020-03-02", csv=csv,
-                                 sites_csv=sites, out_dir=out, baseline=(2015, 2019))
+                                 sites_csv=sites, out_dir=out, medians_frame=_medians())
     assert snapshots.checksums(out) == before
 
 

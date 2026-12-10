@@ -5,7 +5,7 @@ working directory to a registered, tested, tracked dataset on `main`. It exists
 because the first four pipelines landed four different ways — one was bundled
 invisibly into a governance PR (#37), one swept another agent's untracked files
 (#45→#46), one registered its CI row before its code and reded `main` (#47→#48). See
-`audits/after-action/2026-06-23-pipeline-deployments-aar.md` §4.4–4.5.
+`docs/audits/after-action/2026-06-23-pipeline-deployments-aar.md` §4.4–4.5.
 
 Follow this and a pipeline lands as a single, reviewable, correctly-ordered,
 issue-closing PR.
@@ -47,8 +47,17 @@ README test count — keep `N tests` in the README accurate (or omit the number)
 ## 3. Dataverse kit
 
 Add `pipelines/<name>/dataverse/` (stamp a sibling): `dataset.json` (domain title /
-description / keywords), `DEPOSIT.md`, `deposit-dataverse.sh`, `deposit_dataverse.py`.
-Validate: `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
+description / keywords), `deposit-readme.json` (the main table, the live rebuild command, the
+API-key note, the public-domain sources and license notes for the generated `README.md` and
+`LICENSE-data.md`, #79), `DEPOSIT.md`, `deposit-dataverse.sh`, `deposit_dataverse.py`, and
+`persistent-id.txt` with **empty** `persistentId:` / `server:` lines. The two scripts are thin
+wrappers over `co_pipeline_core.dataverse` and `pipelines/_core/scripts/dataverse-deposit.sh`
+(#200), which set the shared layout (data and documentation, no code): change them only to
+exclude a sub-folder or add a folder (`dwr-reference` adds its boundary archive). Never stamp a sibling's filled-in
+`persistent-id.txt`: that would version the sibling's dataset. The first deposit (`--create`) is
+a person's step after landing, tracked in its own issue.
+Validate: `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish` and
+`DRY_RUN=1 bash dataverse/deposit-dataverse.sh --no-publish` (CI runs both).
 
 **Republishing State of Colorado data (DWR / CDSS / data.colorado.gov)?** The State's
 [Terms of Service](https://dwr.state.co.us/Tools/TermsOfUse.htm) require its disclaimer

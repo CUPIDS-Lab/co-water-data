@@ -9,12 +9,16 @@ Stages
 ------
 1. retrieve   ``fetch.fetch_all`` (live) | offline 1-station demo seed (``--mode demo``)
 2. audit-raw  ``audit.profile_raw``     — did the fetch return data?
-3. clean      ``clean.run(fail_on_empty=…)`` → tidy CSV + provenance. The
+3. clean      ``clean.run(fail_on_empty=…)`` → tidy CSV + provenance, and the
+              snow-course survey-date audit ``data/audit/survey_date_repairs.csv``
+              (#222, counted in ``summary-latest.md``). The
               composite-key de-dup inside ``clean.run`` *is* the append: a full
               rebuild yields a superset of last month plus new rows, and self-heals
               upstream revisions/backfills a pure append would miss.
 4. audit      ``audit.audit_processed`` + ``coverage_report`` + ``variables_report``
-              + ``basin_percent_normal`` (the signature snowpack product) +
+              + ``basin_percent_normal`` (the signature snowpack product; on a
+              live run ``medians.fetch`` first gets NRCS's published medians in
+              one AWDB request, issue #223) +
               ``reconcile_cross_source`` (SNOTEL↔snow-course co-location);
               ``reconcile_basin_pct_normal`` is the optional accuracy gate vs. the
               NRCS basin report. On a full live run, ``snapshots.write_snapshot``
@@ -25,20 +29,31 @@ Stages
 Exit codes
 ----------
 0 ok · 1 clean produced zero rows (layout/endpoint regression) · 2 reconcile
-mismatch · 3 retrieval produced no raw files (empty/failed live pull).
+mismatch · 3 retrieval produced no raw files (empty/failed live pull) · 4 partial:
+a live run finished but some stations failed to fetch after retries (#232). The
+outputs are written, the stations are listed in ``summary-latest.md``, and the
+monthly refresh fails visibly instead of depositing a short draft. A re-run with
+``--no-fresh`` fetches only the missing stations.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
+import json
 import shutil
 from pathlib import Path
 
-from snowpack import audit, clean, config, fetch, snapshots
+import pandas as pd
+
+from snowpack import audit, clean, config, fetch, medians, snapshots, survey_dates
 
 # Exit codes (documented above; the workflow keys its failure handling off these).
-EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW = 0, 1, 2, 3
+EX_OK, EX_EMPTY, EX_RECONCILE, EX_NO_RAW, EX_PARTIAL = 0, 1, 2, 3, 4
 
 DEMO_SITE = "680:CO:SNTL"  # Park Cone SNOTEL — the demo station (must exist in sites.csv)
+# Last day of the SNOTEL fixture: the demo's as-of date. The median fixture is the
+# real AWDB median response for the 7 days up to it.
+DEMO_AS_OF = "2020-02-04"
 
 
 def _seed_demo() -> None:
@@ -50,6 +65,9 @@ def _seed_demo() -> None:
     art = next(a for a in registry["nrcs_snotel"].discover(sites={DEMO_SITE}))
     art.local_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(fx, art.local_path)
+    med = medians.raw_path(DEMO_AS_OF)              # fixture-backed NRCS medians
+    med.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(config.PROJECT_DIR / "tests" / "fixtures" / "nrcs_median_sample.json", med)
 
 
 def _raw_files() -> list[Path]:
@@ -97,17 +115,76 @@ def publish(summary: str) -> Path:
 def snapshot(*, run_id: str, log=print) -> list:
     """Write today's dated, append-only basin % of normal snapshot (issue #78). An
     existing snapshot for today is left untouched: the first full run of a day is the
-    record for that day."""
+    record for that day. Without NRCS medians (#223) no snapshot is written."""
     try:
         paths = snapshots.write_snapshot(run_id=run_id)
     except snapshots.SnapshotExistsError as err:
         log(f"      snapshot: skipped — {err}")
+        return []
+    except medians.MediansUnavailable as err:
+        log(f"✗ snapshot: skipped — {err}")
         return []
     if paths:
         log(f"      snapshot: wrote {', '.join(p.name for p in paths)} (run_id={run_id})")
     else:
         log("      snapshot: skipped — no SNOTEL SWE in the processed data")
     return paths
+
+
+def station_fetch_errors() -> list[dict]:
+    """The station fetches that still failed after retries in the last live
+    retrieval (``data/audit/fetch_errors.json``; the median request's own error,
+    #223, is not a station and is left out)."""
+    path = config.AUDIT / "fetch_errors.json"
+    if not path.exists():
+        return []
+    return [e for e in json.loads(path.read_text()) if e.get("source") != medians.SOURCE]
+
+
+def missing_stations_markdown(errors: list[dict]) -> str:
+    """The summary section listing stations a live run could not fetch (#232)."""
+    lines = ["", "", "## Stations not fetched", "",
+             f"{len(errors)} station(s) failed after retries, so this run is **partial** "
+             "(exit 4). Re-run with `--no-fresh` to fetch only these.", "",
+             "| source | station | name | error |", "|---|---|---|---|"]
+    for e in errors:
+        err = str(e.get("error", "")).replace("|", "/")[:120]
+        lines.append(f"| {e.get('source', '')} | {e.get('site_id') or e.get('url', '')} "
+                     f"| {e.get('site_name') or ''} | {err} |")
+    return "\n".join(lines) + "\n"
+
+
+def _log_fetch_error(url: str, err: Exception) -> None:
+    """Append a failed median fetch to ``data/audit/fetch_errors.json``."""
+    path = config.AUDIT / "fetch_errors.json"
+    errors = json.loads(path.read_text()) if path.exists() else []
+    errors.append({"source": medians.SOURCE, "url": url,
+                   "error": f"{type(err).__name__}: {err}",
+                   "at": _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(errors, indent=2))
+
+
+def fetch_medians(data: pd.DataFrame, *, log=print) -> None:
+    """Live runs: fetch NRCS's published medians for every SNOTEL station in
+    ``data`` in ONE AWDB request, for the 7 days up to the latest SNOTEL SWE date
+    (the as-of date basin % of normal uses). A failure is logged, not fatal: basin
+    % of normal and the snapshot are then skipped."""
+    sw = data[(data["source"] == "nrcs_snotel") & (data["variable"] == "swe_in")]
+    if sw.empty:
+        return
+    target = pd.to_datetime(sw["datetime"]).max().normalize()
+    triplets = sorted(sw["site_id"].dropna().unique())
+    try:
+        path = medians.fetch(target, triplets)
+    except Exception as err:  # noqa: BLE001 — durable, not fatal
+        _log_fetch_error(medians.artifact(target, triplets).url, err)
+        log(f"✗ NRCS medians: fetch failed ({type(err).__name__}: {err}); "
+            "basin % of normal and the snapshot will be skipped")
+        return
+    n = medians.parse(path)["site_id"].nunique() if path else 0
+    log(f"      NRCS medians: 1 request, {len(triplets)} stations, as of {target:%Y-%m-%d} "
+        f"→ {n} with a median")
 
 
 def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = None,
@@ -126,6 +203,10 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
     log(f"[1/5] retrieve · mode={mode} fresh={fresh} sources={sources or 'all'} "
         f"sites={'all' if not sites else len(sites)}")
     n_raw = retrieve(mode=mode, fresh=fresh, sources=sources, sites=sites)
+    missing = station_fetch_errors() if mode == "live" else []
+    if missing:
+        log(f"✗ {len(missing)} station(s) failed to fetch after retries: "
+            + ", ".join(str(e.get("site_id") or e.get("url")) for e in missing))
     log(f"      {n_raw} raw file(s) under {config.ORIGINAL}")
     if n_raw == 0:
         log("✗ retrieval produced no raw files — empty/failed pull; aborting before clean.")
@@ -141,29 +222,56 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
         log(f"✗ {err}")
         return EX_EMPTY
     log(f"      rows={len(data):,} stations={data['site_id'].nunique()} → {config.CANONICAL_CSV}")
+    repairs = survey_dates.summary_markdown(config.AUDIT)
+    counts = survey_dates.read_summary(config.AUDIT)
+    if counts:
+        log(f"      snow-course survey dates (#222): {counts['values']:,} value(s) dated from "
+            f"their period or left in a collision → {survey_dates.REPORT_CSV}")
 
     log("[4/5] audit · processed + coverage + variables + basin%normal + cross-source"
         + (" + reconcile-basin" if reconcile_expected else ""))
-    summary = audit.audit_processed()
+    summary = audit.audit_processed() + repairs
+    if missing:
+        summary += missing_stations_markdown(missing)
     audit.coverage_report()
     audit.variables_report()
-    bpn = audit.basin_percent_normal()
-    if len(bpn):
+    if mode == "live":
+        fetch_medians(data, log=log)
+    try:
+        bpn = audit.basin_percent_normal()
+    except medians.MediansUnavailable as err:
+        log(f"✗ basin % of normal: skipped — {err}")
+        bpn = None
+    if bpn is not None and len(bpn):
         sw = bpn[bpn["basin"] == "STATEWIDE"]
         if len(sw) and sw.iloc[0]["pct_of_normal"] is not None:
-            log(f"      statewide SWE: {sw.iloc[0]['pct_of_normal']:.0f}% of normal "
+            log(f"      statewide SWE: {sw.iloc[0]['pct_of_normal']:.0f}% of NRCS median "
                 f"({int(sw.iloc[0]['stations'])} stations)")
+        excluded = bpn.attrs.get("excluded")
+        if excluded is not None:
+            if len(excluded):
+                log(f"      left out of basin sums: {len(excluded)} station(s): "
+                    + "; ".join(f"{r.site_name} ({r.site_id}): {r.reason}"
+                                for r in excluded.itertuples()))
+            summary += "\n\n## Basin % of normal\n\n" + audit.excluded_markdown(excluded) + "\n"
     xs = audit.reconcile_cross_source()
     if len(xs):
         worst = xs.sort_values("agree_rate").iloc[0]
         log(f"      cross-source: {len(xs)} co-located pair(s); "
             f"worst agreement {worst['agree_rate']:.0%} ({worst['name']})")
-    if take_snapshot:
+    if take_snapshot and missing:
+        # Snapshots are append-only and the first full run of a day is that day's
+        # record, so a run missing stations must not freeze its basin figures (#232).
+        log(f"✗ snapshot: skipped — {len(missing)} station(s) not fetched; re-run with --no-fresh")
+    elif take_snapshot:
         snapshot(run_id=run_id, log=log)
     else:
         log("      snapshot: not taken (demo or partial run; see --snapshot)")
     rc = EX_OK
-    if reconcile_expected:
+    if reconcile_expected and bpn is None:
+        log("✗ reconcile: skipped — no basin % of normal (NRCS medians unavailable)")
+        rc = EX_RECONCILE
+    elif reconcile_expected:
         res = audit.reconcile_basin_pct_normal(reconcile_expected)
         bad = res[~res["match"]]
         if len(bad):
@@ -171,6 +279,11 @@ def run(*, mode: str = "live", fresh: bool = True, sources: list[str] | None = N
             rc = EX_RECONCILE
         else:
             log(f"      reconcile: all {len(res)} basins within tolerance ✓")
+
+    if missing and rc == EX_OK:
+        log(f"✗ partial: {len(missing)} station(s) missing; exit {EX_PARTIAL}. "
+            "Re-run with --no-fresh to fetch only them.")
+        rc = EX_PARTIAL
 
     if do_publish:
         log("[5/5] publish · finalize deliverable + summary-latest.md")

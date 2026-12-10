@@ -45,7 +45,7 @@ This follows the civic data-liberation tradition (Sunlight → PDF Liberation �
 ```bash
 cd pipelines/streamflow
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (60 tests, offline)
+uv run pytest                # verify the scaffold (61 tests, offline)
 uv run jupyter lab           # then run notebooks/streamflow-pipeline.ipynb top to bottom
 ```
 
@@ -70,7 +70,7 @@ uv run python -m streamflow.pipeline --mode demo --fresh
 
 `--recent` pulls from October 1 of the previous water year; `--since YYYY-MM-DD` pulls from any date. `--division` keeps the DWR stations in the listed water divisions (DWR only, so pair it with `--sources dwr_cdss`). `--sites` is the sampling hook (comma-separated `site_id`s or USGS site numbers; a USGS number also selects its DWR mirror). It names gages explicitly, so it overrides `--tier` and also reaches deferred or discontinued stations. `--sources` restricts to `usgs_nwis` or `dwr_cdss`.
 
-**Rate limits.** CDSS limits calls and rows per day (anonymous: 1,000 calls and 600,000 rows; a 403 "Exceeded Daily Data Limit" when spent), so set `CDSS_API_KEY` (the `CDSS_API_KEY` repository secret in CI). A key raises the limit but does not lift it: on 2026-12-09 the keyed full-record pull of the active tier stopped after 207 of 786 DWR series, about 2.45 million rows of the roughly 10.7 million the DWR half needs ([#128](https://github.com/CUPIDS-Lab/co-water-data/issues/128), [audit](../../audits/qa/2026-12-09-streamflow-keyed-refresh.md)). That is why the full history is a one-off backfill and the monthly run is a window. When the limit is hit, the fetch stops asking that source after three throttled requests in a row (`STREAMFLOW_MAX_THROTTLED`), records the skipped gages in `data/audit/fetch_errors.json`, finishes with what it has, reports the gap in `summary-latest.md` and **exits 4**; `--no-fresh` resumes later on the same machine without re-downloading saved files. USGS needs no key; an optional `USGS_API_KEY` raises its rate limit. The CLI exits non-zero on a regression (1 zero rows · 2 reconcile mismatch · 3 empty retrieval · 4 partial retrieval · 5 the history base is missing or ends before the window), which is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
+**Rate limits.** CDSS limits calls and rows per day (anonymous: 1,000 calls and 600,000 rows; a 403 "Exceeded Daily Data Limit" when spent), so set `CDSS_API_KEY` (the `CDSS_API_KEY` repository secret in CI). A key raises the limit but does not lift it: on 2026-12-09 the keyed full-record pull of the active tier stopped after 207 of 786 DWR series, about 2.45 million rows of the roughly 10.7 million the DWR half needs ([#128](https://github.com/CUPIDS-Lab/co-water-data/issues/128), [audit](../../docs/audits/qa/2026-12-09-streamflow-keyed-refresh.md)). That is why the full history is a one-off backfill and the monthly run is a window. When the limit is hit, the fetch stops asking that source after three throttled requests in a row (`STREAMFLOW_MAX_THROTTLED`), records the skipped gages in `data/audit/fetch_errors.json`, finishes with what it has, reports the gap in `summary-latest.md` and **exits 4**; `--no-fresh` resumes later on the same machine without re-downloading saved files. USGS needs no key; an optional `USGS_API_KEY` raises its rate limit. The CLI exits non-zero on a regression (1 zero rows · 2 reconcile mismatch · 3 empty retrieval · 4 partial retrieval · 5 the history base is missing or ends before the window), which is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
 
 ### The monthly refresh: a recent window merged onto the history (#128)
 
@@ -135,7 +135,7 @@ Per-extract sidecar at `data/processed/provenance.csv` (`source_url`, `retrieved
 
 ## Archive & DOI (Dataverse)
 
-The processed dataset, the pipeline code, and the docs can be deposited to **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md) (`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it creates a **draft** and only publishes on explicit confirmation. Validate it offline with `DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+The processed dataset, the pipeline code, and the docs can be deposited to **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md) (`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`. Validate it offline with `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
 ## License
 

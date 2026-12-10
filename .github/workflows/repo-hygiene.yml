@@ -28,3 +28,5 @@ jobs:
             exit 1
           fi
           echo "no conflict markers"
+      - name: The wiki pages still build from README.md (#88)
+        run: python3 .github/scripts/build_wiki.py "${{ runner.temp }}/wiki-pages"

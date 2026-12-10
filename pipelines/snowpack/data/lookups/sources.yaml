@@ -53,3 +53,23 @@ nrcs_snowcourse:
     {month, monthPart, year, collectionDate, value} — the real measurement date is
     `collectionDate`, NOT `date`. Deep history (e.g. Antero back to 1949). Snow
     courses are point manual samples, not continuous telemetry — see concepts.yaml.
+
+# NRCS's published daily SWE medians (issue #223) — not a data source of snowpack.csv,
+# the normal that basin % of normal divides by. One request per refresh for all
+# SNOTEL stations (snowpack.medians). AWDB attaches a `median` to each daily value
+# when centralTendencyType=MEDIAN; there is no normals-period parameter (AWDB serves
+# NRCS's current 1991-2020 normals), and no median comes with a day a station did
+# not report, so the request covers the 7-day current-value window.
+nrcs_median:
+  base_url: "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1"
+  data_endpoint: "data"
+  element: "WTEQ"
+  duration: "DAILY"
+  central_tendency_type: "MEDIAN"
+  notes: >
+    ✅ CONFIRMED live (2026-12-09): GET data?stationTriplets=<t1>,<t2>,...&
+    elements=WTEQ&duration=DAILY&beginDate=<ymd>&endDate=<ymd>&
+    centralTendencyType=MEDIAN&returnFlags=true. Each value is {date, value, qcFlag,
+    qaFlag, median}; `median` is absent for stations NRCS publishes no median for
+    (e.g. Elkhead Divide, started 2016; Trapper Lake). 118 stations x 7 days is
+    one response of about 107 KB (2026-12-08: 105 of 118 with a median). No API key.

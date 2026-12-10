@@ -1,6 +1,6 @@
 # Data quality checklist — Colorado Water Data Hub
 
-> **Applied per dataset in the dated QA audits** in [`audits/`](../../audits/): [reservoir (2026-06-22)](../../audits/qa/2026-06-22-qa-audit.md), [reservoir reconciliation (2026-12-09)](../../audits/qa/2026-12-09-reservoir-reconciliation.md), [reservoir QA gates (2026-12-09)](../../audits/qa/2026-12-09-reservoir-qa-gates.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
+> **Applied per dataset in the dated QA audits** in [`docs/audits/`](../audits/): [reservoir (2026-06-22)](../audits/qa/2026-06-22-qa-audit.md), [reservoir reconciliation (2026-12-09)](../audits/qa/2026-12-09-reservoir-reconciliation.md), [reservoir QA gates (2026-12-09)](../audits/qa/2026-12-09-reservoir-qa-gates.md), [snowpack QA gates (2026-12-09)](../audits/qa/2026-12-09-snowpack-qa-gates.md) and [streamflow / snowpack / climate-stations (2026-06-23)](../audits/qa/2026-06-23-pipelines-qa.md). This file is the standing checklist; each audit is its application to specific data.
 
 Scan a new or updated dataset for the common "bad data" problems before you build on it, using this adaptation of the Quartz bad-data taxonomy. The checks are grouped by who is best placed to fix each problem — your source, you, a subject-matter expert, or a programmer — because knowing whose problem it is determines what to do next. Record what you find and how you handled it in the relevant `DATA-DICTIONARY.md` known-issues section so downstream users are not surprised. This is about whether the data can be trusted at all; `data-bulletproofing-checklist.md` is the pre-publication reconciliation that follows.
 
@@ -27,7 +27,7 @@ Scan a new or updated dataset for the common "bad data" problems before you buil
 
 - [ ] The author or collecting body is of uncertain trustworthiness or has an interest in the result.
 - [ ] The collection methodology is opaque, so you cannot tell what the numbers actually measure.
-- [ ] **Unverified provenance claims:** treat anything a search surfaced as unconfirmed until checked against an official source — and check against that source, not against what you expect. The cautionary case runs the other way here: in June 2026 the project dismissed the real DOE rename of NREL to the National Laboratory of the Rockies (`nlr.gov`, 2025-12-01) as "spurious" without checking energy.gov, and had to correct it (#75; see `AGENTS.md`, `context/source-inventory.md`).
+- [ ] **Unverified provenance claims:** treat anything a search surfaced as unconfirmed until checked against an official source — and check against that source, not against what you expect. The cautionary case runs the other way here: in June 2026 the project dismissed the real DOE rename of NREL to the National Laboratory of the Rockies (`nlr.gov`, 2025-12-01) as "spurious" without checking energy.gov, and had to correct it (#75; see `AGENTS.md`, `docs/context/source-inventory.md`).
 - [ ] Figures show false precision — more decimal places than the method could support.
 - [ ] There are inexplicable outliers that no one can account for.
 - [ ] An index or composite masks the underlying variation that matters for interpretation.

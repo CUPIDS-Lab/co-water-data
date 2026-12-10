@@ -6,39 +6,62 @@ This dataset can be archived in a [Dataverse](https://dataverse.org) repository 
 
 | From the pipeline | Uploaded as category | Folder in the dataset |
 | --- | --- | --- |
-| `data/processed/` (`climate-stations.csv`, `stations.csv` with DWR division / district names, `provenance.csv`) | **Data** | `data/processed` |
-| `src/climate_stations/` · `notebooks/` (the re-runnable pipeline) | **Code** | `code` |
-| `README.md`, `AGENTS.md`, `docs/` (data dictionary, recipes, survey notes) | **Documentation** | `documentation` |
-| `data/lookups/` (`stations.csv` station metadata — name, lat/long, elevation, county, period of record; plus `sources.yaml`, `concepts.yaml`) | **Documentation** | `data/lookups` |
+| `README.md`, `LICENSE-data.md` (written for each deposit: what the data are, how to cite and load them, checksums and row counts, how to rebuild this version; CC BY 4.0 plus the sources' terms) | **Documentation** | top level |
+| `data/processed/` (`climate-stations.csv`, `stations.csv` with DWR division / district names, `provenance.csv`) | **Data** | `data` |
+| `docs/` (data dictionary, recipes, survey notes) | **Documentation** | `documentation` |
+| `data/lookups/` (`stations.csv` station metadata — name, lat/long, elevation, county, period of record; plus `sources.yaml`, `concepts.yaml`) | **Documentation** | `documentation/reference-tables` |
+| `data/audit/` (the run's QA evidence: `summary-latest.md` and the small `.md` / `.csv` / `.json` outputs; rule below) | **Documentation** | `quality` |
 | title · author · contact · description · subject · keywords | citation metadata | — |
 
-`data/original/` (the immutable raw cache) is **not** uploaded — the deliverable is the regenerable `data/processed` output plus the pipeline. Subject: **Earth and Environmental Sciences**; data license **CC BY 4.0** (code is MIT).
+`data/original/` (the immutable raw cache) is **not** uploaded — the deliverable is the regenerable `data/processed` output. Subject: **Earth and Environmental Sciences**; data license **CC BY 4.0** (code is MIT).
 
 > **Keep the per-measType + overlap caveats in the deposited metadata.** Units are harmonized **per measurement type** (degF / in / mJ/m² / kPa / km), not globally; and `SnowSWE`/`SnowDepth` overlap NRCS SNOTEL (build the site crosswalk before treating them as independent). This is stated in `dataset.json` and documented fully in `data/lookups/concepts.yaml` and the data dictionary.
+
+**Not deposited: the code (#79).** `src/` and `notebooks/` stay in the repository. The generated `README.md` names the exact commit that built the version (`GITHUB_SHA` in CI, else `git rev-parse HEAD`), links the pipeline at that commit, and gives the commands that rebuild it (from [`deposit-readme.json`](deposit-readme.json), which also sets the main table, the API-key note and the sources' license terms). A real deposit is refused while the pipeline or `pipelines/_core` has uncommitted changes (`DATAVERSE_ALLOW_DIRTY=1` overrides it, and the README then says so). The pipeline's own `README.md` and `AGENTS.md` are developer guides and are not deposited. `quality/` holds the top level of `data/audit/` only: `.md`, `.csv` and `.json` files, the newest copy of each per-run file under a stable name (`coverage-<timestamp>.md` goes up as `coverage.md`, so each version replaces the same file; left out where a `-latest` copy exists), nothing over 5 MiB. Every upload turns Dataverse's tabular ingest off (`tabIngest: false`), so each CSV stays byte for byte as published, with no `.tab` copy. See `pipelines/_core/README.md`, "Dataverse deposits".
+
+**Moving from the old layout.** Deposits made before #79 used the folders `data/processed`, `code` and `data/lookups`. A file under a new path is a new file, so the next version of a dataset deposited that way deletes the old paths and adds the new ones. No production dataset existed when the layout changed.
 
 ## Configure the target
 
 1. **Get an API token** on `https://dataverse.harvard.edu` (account menu → API Token); pass it via `DATAVERSE_API_TOKEN`, never commit it.
 2. **Set the collection.** `DATAVERSE_COLLECTION` must be an existing, published collection alias your account can create datasets in (the scripts default to `cupids-lab` as a placeholder — confirm the real alias).
-3. **Test on the demo server first:** `DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh`.
+3. **Test on the demo server first:** `DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh --create`, then run it again without `--create` to see a new version. The trial records a demo id in `persistent-id.txt`: restore the file afterwards (`git checkout -- persistent-id.txt`) and never commit a demo id.
 
 > Run the pipeline first so `data/processed/*.csv` exists. The CDSS API needs a key (`CDSS_API_KEY` or the git-ignored `dwr_api.json`): `CDSS_API_KEY=xxxx uv run python -m climate_stations.pipeline --mode live --fresh`.
 
 ## Deposit it
 
+**One dataset, one DOI (#200).** The first deposit creates the dataset; every later deposit adds a
+**new draft version** of it. The dataset's persistent id is committed in
+[`persistent-id.txt`](persistent-id.txt), empty until the first deposit (`DATAVERSE_PERSISTENT_ID`
+overrides it). Run from the pipeline folder:
+
 ```bash
-# curl, zero dependencies:
-DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh
-# or the official Python client:
-uv pip install pyDataverse && DATAVERSE_API_TOKEN=xxxx python deposit_dataverse.py
+DRY_RUN=1 uv run python dataverse/deposit_dataverse.py      # no network: validate, show create vs. new version
+DATAVERSE_API_TOKEN=xxxx uv run python dataverse/deposit_dataverse.py --create   # FIRST deposit only
+DATAVERSE_API_TOKEN=xxxx uv run python dataverse/deposit_dataverse.py            # every later deposit
+DATAVERSE_API_TOKEN=xxxx ./dataverse/deposit-dataverse.sh   # the same with curl + jq (streams large files)
 ```
 
-Each creates a **draft**, uploads the files above, writes `.dataverse-deposit.json`, then **asks before publishing**. Add `DRY_RUN=1` to validate the manifest and preview actions without writing anything (this is what CI runs every refresh).
+- **First deposit (a person, once):** `--create` makes a draft dataset in the collection, uploads the
+  files above, and writes the new persistent id and the server to `persistent-id.txt`. **Commit that file
+  in a PR straight away**; until it is on `main`, the monthly refresh skips this pipeline's deposit with a
+  warning. A run with no recorded dataset and no `--create` refuses instead of creating one.
+- **Every later deposit (the monthly refresh, or a person):** updates the metadata from `dataset.json`
+  and makes the draft's files match this deposit exactly: unchanged files (same checksum) are kept,
+  changed ones are replaced in place, new ones are added, and files no longer deposited are removed from
+  the draft (published versions keep them). Each file keeps its sub-folder under the folders above.
+  `--create` is refused once an id is recorded.
+- **Publishing (a person, after review):** only `--publish` publishes (a major version), and it is
+  refused in CI. Without it every run stops at a draft.
+
+The logic is shared by all pipelines: `co_pipeline_core.dataverse` and its curl twin
+`pipelines/_core/scripts/dataverse-deposit.sh` (see `pipelines/_core/README.md`, "Dataverse deposits").
 
 ## Draft → review → publish
 
-A run stops at a **draft** and offers to publish — **review it in the web UI first**; publishing mints the DOI and is effectively permanent. Publish via the prompt or later with `./deposit-dataverse.sh --publish`. Before publishing, confirm the audit checks passed and the per-measType units/overlap caveats are present. After publishing, record the DOI in the pipeline `README.md` and the repo `CHANGELOG.md`.
+A run stops at a **draft** — **review it in the web UI first**; publishing mints the DOI and is effectively permanent. Publish with `./deposit-dataverse.sh --publish` (a person, never CI). Before publishing, confirm the audit checks passed and the per-measType units/overlap caveats are present. After publishing, record the DOI in the pipeline `README.md` and the repo `CHANGELOG.md`.
 
 ## Monthly refresh & versioning
 
-The monthly CI (`.github/workflows/monthly-data-refresh.yml`) **validates this kit every run** (`DRY_RUN=1`) and, when the `DATAVERSE_*` secrets are configured, uploads the freshly rebuilt `data/processed` to a **draft** — it never publishes a DOI unattended. Recurring deposits update the **existing** dataset (a new version), not a new DOI.
+The monthly CI (`.github/workflows/monthly-data-refresh.yml`) **validates this kit every run** (`DRY_RUN=1`) and, when the `DATAVERSE_*` secrets are configured, uploads the freshly rebuilt `data/processed` to a **draft** — it never publishes a DOI unattended. Each monthly deposit is a new draft version of the dataset in `persistent-id.txt` (one DOI, #200); before the first deposit is committed, the refresh skips it with a warning.

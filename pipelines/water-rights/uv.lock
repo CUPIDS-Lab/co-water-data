@@ -503,9 +503,6 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
-publish = [
-    { name = "pydataverse" },
-]
 
 [package.metadata]
 requires-dist = [
@@ -516,7 +513,6 @@ requires-dist = [
     { name = "nbstripout", marker = "extra == 'dev'", specifier = ">=0.8" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pandera", extras = ["pandas"], specifier = ">=0.20" },
-    { name = "pydataverse", marker = "extra == 'publish'", specifier = ">=0.3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.2" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "requests", specifier = ">=2.32" },
@@ -524,7 +520,7 @@ requires-dist = [
     { name = "tabulate", specifier = ">=0.9" },
     { name = "tenacity", specifier = ">=8.5" },
 ]
-provides-extras = ["dev", "publish"]
+provides-extras = ["dev"]
 
 [[package]]
 name = "colorama"
@@ -1844,19 +1840,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/85/4c/9c4e2eff5ab28816b5ab3d615d193294f80a945671cb4e2daa16cd0dd6c8/pydantic_core-2.50.5-pp311-pypy311_pp80-macosx_11_0_arm64.whl", hash = "sha256:ef461e9299ae665fab67c6f054847178b8fd510da10b4ef745a074b922efbf0a", size = 2091110, upload-time = "2026-11-19T12:56:34.328Z" },
     { url = "https://files.pythonhosted.org/packages/a5/38/f0790736e0baf5307b473d123555af947d9bedec509726db5e670c09cd76/pydantic_core-2.50.5-pp311-pypy311_pp80-manylinux_2_28_x86_64.whl", hash = "sha256:1f22c36d952f33bac936273ca0be115693a1d7c1c9496ca7d699e6a338656d6e", size = 2282074, upload-time = "2026-11-19T12:56:35.597Z" },
     { url = "https://files.pythonhosted.org/packages/78/85/8c9120a1910ace8990fdfecbf9beb785e7d642fff94281df2df2b5735a16/pydantic_core-2.50.5-pp311-pypy311_pp80-win_amd64.whl", hash = "sha256:b6f48c4bf1c77ace644b125f168418438fbc9b8e4c3b290915cc7d055d83c8b1", size = 2339507, upload-time = "2026-11-19T12:56:36.826Z" },
-]
-
-[[package]]
-name = "pydataverse"
-version = "0.3.5"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx" },
-    { name = "jsonschema" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b9/6c/7c74fe772d87afd7e56eed82b3399a96602bd57916f24000f8ae8c9836b1/pydataverse-0.3.5.tar.gz", hash = "sha256:bd3c4bdd98d57fcc6344c7931ee2485acd623743565f90a08bb8f07cf0241601", size = 86640, upload-time = "2025-08-15T14:29:56.086Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/3e/3b/cd2e205c086e02ada383367a6cf15940ddc9829a8d687b17a68abfce9d0d/pydataverse-0.3.5-py3-none-any.whl", hash = "sha256:ff34ddbb1c55a6ddf8797fb80b7f21fe644438ac8600357157d683dedd209e71", size = 95604, upload-time = "2025-08-15T14:29:55.17Z" },
 ]
 
 [[package]]

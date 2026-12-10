@@ -56,7 +56,7 @@ per_year = residential.groupby(residential.datePermitIssued.dt.year).receipt.nun
 
 ## Archive & DOI (Dataverse)
 
-The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md). It creates a **draft** and publishes only on explicit confirmation; CI validates it with `DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md). It keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`; CI validates it with `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
 ## License
 

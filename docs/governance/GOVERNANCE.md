@@ -82,7 +82,7 @@ Oversight here is testable, not nominal. What is logged and reviewable:
 
 - **Provenance and change history** — every pipeline run stamps a `run_id`, tool versions, source method, and timestamps on each row it writes; `decision-log.md` and `CHANGELOG.md` carry the human-legible history; git carries the rest.
 - **Access to the Restricted tier** — recorded by the project manager when granted.
-- **Releases** — each Dataverse deposit is human-reviewed (draft-only in CI); the published version + UNF (Universal Numeric Fingerprint, Dataverse's content hash) is recorded.
+- **Releases** — each pipeline has one Dataverse dataset and DOI, and each deposit adds a new version (#200). Every version is human-reviewed and human-published (CI only adds drafts); the published version + UNF (Universal Numeric Fingerprint, Dataverse's content hash) is recorded.
 
 The **project manager** holds audit rights and reviews access and release logs at each level climb; the **subject-matter expert** is authorized to interpret and contest audit and quality-check evidence rather than merely receive it. The point is that no powerful actor — including an upstream data provider that decommissions a dataset — can quietly carve out an exemption from scrutiny: the catalog's `enclosure`/`erosion` flags and each pipeline's immutable raw cache make erosion itself visible and reviewable.
 

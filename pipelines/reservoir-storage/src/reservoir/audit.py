@@ -164,6 +164,21 @@ def reconcile(expected_totals: dict | None = None, csv: Path | None = None, *,
 # ── coverage gate (#41) ──────────────────────────────────────────────────────
 EXPECT_RECENT_DAYS = 365
 
+# Stations the gate expects to be empty (#201): still in the seed and still
+# fetched, but their absence from the CSV does not fail a run. Every run lists
+# them in ``coverage_gaps.json`` (``known_empty``) and flags any that starts
+# returning values (``known_empty_with_data``) so it can be taken off this list.
+# Add a station only on a maintainer decision, with the reason and the date.
+KNOWN_EMPTY: dict[tuple[str, str], dict] = {
+    ("dwr_cdss", "4103652A"): {
+        "reservoir_name": "GARNET MESA RESERVOIR",
+        "reason": ("CDSS returns only null STORAGE values and no ELEV series (404); "
+                   "the telemetry station reports but has never published a value."),
+        "since": "2026-12-09",
+        "decision": "https://github.com/CUPIDS-Lab/co-water-data/issues/201",
+    },
+}
+
 
 def expected_reservoirs(sources: list[str] | None = None) -> pd.DataFrame:
     """The seed reservoirs that should have data. RISE: every row with a storage
@@ -194,7 +209,11 @@ def coverage_gaps(sources: list[str] | None = None, csv: Path | None = None) -> 
     ``no_data`` (every request answered 404 "zero records",
     or only null values came back — real no-data), or ``not_fetched``. Writes
     ``data/audit/coverage_gaps.json`` and returns the same dict; ``missing`` empty
-    means every expected reservoir has at least one non-null value.
+    means every expected reservoir has at least one non-null value, except the
+    stations in :data:`KNOWN_EMPTY` (#201). Those are never in ``missing``: each
+    run lists every one under ``known_empty`` (with ``has_data`` and, when empty,
+    the reason this run found), and any that now has values under
+    ``known_empty_with_data`` — a signal to take it off the list.
     """
     csv = csv or config.CANONICAL_CSV
     df = pd.read_csv(csv, usecols=["source", "reservoir_id", "value"], dtype={"reservoir_id": str})
@@ -220,6 +239,12 @@ def coverage_gaps(sources: list[str] | None = None, csv: Path | None = None) -> 
 
     expected = expected_reservoirs(sources)
     missing = []
+    known_empty = []
+    for key, info in KNOWN_EMPTY.items():
+        if sources and key[0] not in sources:
+            continue
+        known_empty.append({"source": key[0], "reservoir_id": key[1], **info,
+                            "has_data": key in present})
     for row in expected.itertuples(index=False):
         key = (row.source, row.reservoir_id)
         if key in present:
@@ -237,15 +262,47 @@ def coverage_gaps(sources: list[str] | None = None, csv: Path | None = None) -> 
             reason, detail = "no_data", "404 zero records or only null values"
         else:
             reason, detail = "not_fetched", "no raw file and no fetch record"
+        if key in KNOWN_EMPTY:
+            k = next(k for k in known_empty if (k["source"], k["reservoir_id"]) == key)
+            k.update(found=reason, found_detail=detail)
+            continue
         missing.append({"source": row.source, "reservoir_id": row.reservoir_id,
                         "reservoir_name": row.reservoir_name, "reason": reason,
                         "detail": detail})
     by_reason: dict[str, int] = {}
     for m in missing:
         by_reason[m["reason"]] = by_reason.get(m["reason"], 0) + 1
+    n_known = sum("found" in k for k in known_empty)
     out = {"expected": len(expected),
-           "present": len(expected) - len(missing),
-           "missing_by_reason": by_reason, "missing": missing}
+           "present": len(expected) - len(missing) - n_known,
+           "missing_by_reason": by_reason, "missing": missing,
+           "known_empty": known_empty,
+           "known_empty_with_data": [k for k in known_empty if k["has_data"]]}
     config.AUDIT.mkdir(parents=True, exist_ok=True)
     (config.AUDIT / "coverage_gaps.json").write_text(json.dumps(out, indent=2))
     return out
+
+
+def coverage_markdown(gaps: dict) -> str:
+    """The coverage gate as a Markdown section for ``summary-latest.md``: missing
+    reservoirs, every known-empty station, and a warning for any known-empty
+    station that now has values."""
+    L = ["", "## Coverage gate", "",
+         (f"{gaps['present']} of {gaps['expected']} expected reservoirs present; "
+          f"{len(gaps['missing'])} missing.")]
+    if gaps["missing"]:
+        L += ["", "| source | reservoir | reason | detail |", "|---|---|---|---|"]
+        L += [f"| {m['source']} | {m['reservoir_id']} {m['reservoir_name']} | {m['reason']} "
+              f"| {m['detail']} |" for m in gaps["missing"]]
+    if gaps.get("known_empty_with_data"):
+        L += ["", "**⚠ A known-empty station now has values — take it off "
+              "`audit.KNOWN_EMPTY` (#201):** "
+              + ", ".join(f"`{k['reservoir_id']}` ({k['reservoir_name']})"
+                          for k in gaps["known_empty_with_data"])]
+    if gaps.get("known_empty"):
+        L += ["", "Known-empty stations (expected to have no values; not counted as missing):",
+              "", "| source | reservoir | since | this run | reason |", "|---|---|---|---|---|"]
+        L += [f"| {k['source']} | {k['reservoir_id']} {k['reservoir_name']} | {k['since']} | "
+              f"{'**has data**' if k['has_data'] else k.get('found', 'not expected')} | "
+              f"{k['reason']} |" for k in gaps["known_empty"]]
+    return "\n".join(L) + "\n"

@@ -161,6 +161,7 @@ def parse_dwr_stations(payload: dict) -> pd.DataFrame:
         "site_id": r.get("abbrev"),
         "site_name": r.get("stationName"),
         "usgs_site_no": r.get("usgsSiteId") or None,
+        "dwr_station_num": r.get("stationNum"),
         "latitude": r.get("latitude"),
         "longitude": r.get("longitude"),
         "county": (r.get("county") or "").strip().title() or None,

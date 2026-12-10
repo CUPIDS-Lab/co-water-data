@@ -86,9 +86,8 @@ df = df.merge(stations[["site_id", "network", "division_name", "water_district_n
 
 The processed dataset, the pipeline code, and the docs can be deposited to
 **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md)
-(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`, added in #53); it creates a
-**draft** and only publishes on explicit confirmation. The monthly refresh validates it with
-`DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`, added in #53); it keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`. The monthly refresh validates it with
+`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
 ## License
 
@@ -123,7 +122,7 @@ Most NOAA, CoCoRaHS and SNOTEL rows in CDSS are copies of NOAA's GHCN-Daily arch
 uv run python scripts/ghcn_crosscheck.py --start 2016-01-01   # → data/audit/reconcile-ghcn.json + ghcn-crosscheck-<date>.md
 ```
 
-The first run (2026-12-09, 22 stations; [`audits/qa/2026-12-09-climate-ghcn-crosscheck.md`](../../audits/qa/2026-12-09-climate-ghcn-crosscheck.md)) found precipitation copied intact (100% of 36,142 NOAA/CoCoRaHS days; 99.97% for SNOTEL), SNOTEL SWE shifted one day (99–100% agreement only after the shift), SNOTEL maximum temperature off from current GHCN-Daily by whole degrees on about half of days, and GHCN-Daily flags only partly carried. It checks the copy, not the instrument: where both agree, they are one report. CoAgMet, NCWCD and snow courses are not in GHCN-Daily.
+The first run (2026-12-09, 22 stations; [`docs/audits/qa/2026-12-09-climate-ghcn-crosscheck.md`](../../docs/audits/qa/2026-12-09-climate-ghcn-crosscheck.md)) found precipitation copied intact (100% of 36,142 NOAA/CoCoRaHS days; 99.97% for SNOTEL), SNOTEL SWE shifted one day (99–100% agreement only after the shift), SNOTEL maximum temperature off from current GHCN-Daily by whole degrees on about half of days, and GHCN-Daily flags only partly carried. It checks the copy, not the instrument: where both agree, they are one report. CoAgMet, NCWCD and snow courses are not in GHCN-Daily.
 
 ## Not in this build (tracked in issues)
 

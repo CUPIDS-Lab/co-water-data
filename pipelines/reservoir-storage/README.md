@@ -31,7 +31,7 @@ uses* note in `AGENTS.md`.
 ```bash
 cd pipelines/reservoir-storage
 uv sync                      # create the pinned environment
-uv run pytest                # verify the scaffold (64 tests, offline)
+uv run pytest                # verify the scaffold (68 tests, offline)
 uv run jupyter lab           # then run notebooks/reservoir-pipeline.ipynb top to bottom
 ```
 
@@ -66,7 +66,8 @@ uv run python -m reservoir.pipeline --mode demo --fresh   # offline smoke test
 
 It exits non-zero on a regression (zero rows / empty retrieval / reconcile
 mismatch / an expected reservoir missing from the CSV, e.g. dropped by a CDSS 403
-throttle — see `data/audit/coverage_gaps.json`), which is what the scheduled monthly refresh keys off — see
+throttle — see `data/audit/coverage_gaps.json`; the known-empty stations in
+`audit.KNOWN_EMPTY`, currently Garnet Mesa, are listed there but do not fail the run), which is what the scheduled monthly refresh keys off — see
 [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)
@@ -99,10 +100,9 @@ immutable (sha256 manifest). The dataset is **rebuilt and re-audited monthly** b
 The processed dataset, the pipeline code, and the docs can be deposited to
 **Harvard Dataverse** for a citable DOI. The deposit kit is in
 [`dataverse/`](dataverse/DEPOSIT.md) (`dataset.json` + `deposit-dataverse.sh` /
-`deposit_dataverse.py`); it creates a **draft** and only publishes on explicit
-confirmation. Validate it offline with
-`DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`. The monthly
-workflow validates the kit every run and can deposit a draft when opted in — see
+`deposit_dataverse.py`); it keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`. Validate it offline with
+`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`. The monthly
+workflow validates the kit every run and can deposit a draft version when opted in — see
 `dataverse/DEPOSIT.md`.
 
 ## License

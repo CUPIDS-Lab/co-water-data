@@ -43,9 +43,11 @@ def test_basin_percent_normal(tmp_path):
     csv = tmp_path / "snowpack.csv"
     pd.DataFrame(rows).to_csv(csv, index=False)
 
-    out = audit.basin_percent_normal(csv=csv, sites_csv=sites, baseline=(2015, 2019))
+    meds = pd.DataFrame({"site_id": ["680:CO:SNTL"], "date": pd.to_datetime(["2020-03-01"]),
+                         "median_swe_in": [11.0]})
+    out = audit.basin_percent_normal(csv=csv, sites_csv=sites, medians_frame=meds)
     gunnison = out[out["basin"] == "Gunnison"].iloc[0]
-    # current 16.5 / median([10,12,8,14,11]=11) = 150%
+    # current 16.5 / NRCS median 11 = 150%
     assert gunnison["pct_of_normal"] == 150
     assert "STATEWIDE" in set(out["basin"])
 

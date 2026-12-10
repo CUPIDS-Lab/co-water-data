@@ -42,7 +42,7 @@ A scheduled job reruns the pipelines every month. Code that every pipeline needs
   ```
 
   The tables land in `data/processed/`. Some Division of Water Resources pipelines need a free [CDSS API key](https://dwr.state.co.us/Rest/GET/Help) for full history; each pipeline's README says so.
-- **Download with a DOI.** Versioned, citable deposits on Harvard Dataverse are being prepared. The first is targeted for January 2027 ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36), [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79)).
+- **Download with a DOI.** Versioned, citable deposits on Harvard Dataverse are being prepared. The first is targeted for January 2027 ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36), [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79)). Each pipeline will have one dataset with one DOI. Each monthly refresh adds a new draft version, and a person reviews it before it is published.
 - **The source catalog** is one JSON file: [`catalog/vintages/colorado_environmental_data_sources.2026-12-09.4.json`](catalog/vintages/colorado_environmental_data_sources.2026-12-09.4.json). Its fields are explained in the [data dictionary](docs/reference/DATA-DICTIONARY.md).
 
 Data from the State of Colorado comes with the State's terms of use; each pipeline's README repeats the State's disclaimer.
@@ -73,7 +73,7 @@ Cite the project, and the agency each dataset comes from. Each pipeline's README
 | [snowpack](pipelines/snowpack/README.md) | Snow water equivalent and snow depth at 199 SNOTEL and snow-course sites | NRCS | [#11](https://github.com/CUPIDS-Lab/co-water-data/issues/11) |
 | [reservoir-storage](pipelines/reservoir-storage/README.md) | Daily storage, elevation and release at 138 reservoirs | DWR, Reclamation | [#9](https://github.com/CUPIDS-Lab/co-water-data/issues/9) |
 | [climate-stations](pipelines/climate-stations/README.md) | Daily temperature, precipitation, snow and other weather measures (twelve in all) | DWR | [#44](https://github.com/CUPIDS-Lab/co-water-data/issues/44) |
-| [telemetry](pipelines/telemetry/README.md) | Other real-time gage readings: gage height, water temperature, water quality and more | DWR | [#100](https://github.com/CUPIDS-Lab/co-water-data/issues/100) |
+| [telemetry](pipelines/telemetry/README.md) | Other real-time gage readings: gage height, water temperature, water quality and more. Daily values now; hourly values are a long backfill | DWR | [#100](https://github.com/CUPIDS-Lab/co-water-data/issues/100) |
 | [groundwater](pipelines/groundwater/README.md) | Groundwater levels and geophysical well logs | DWR | [#98](https://github.com/CUPIDS-Lab/co-water-data/issues/98) |
 | [water-supply-indices](pipelines/water-supply-indices/README.md) | Monthly drought index (SWSI) by basin, and substitute water supply plans | data.colorado.gov | [#102](https://github.com/CUPIDS-Lab/co-water-data/issues/102) |
 | [water-rights](pipelines/water-rights/README.md) | Every decreed water right and water-court decision | DWR | [#95](https://github.com/CUPIDS-Lab/co-water-data/issues/95) |
@@ -86,7 +86,7 @@ Cite the project, and the agency each dataset comes from. Each pipeline's README
 
 DWR is the Colorado Division of Water Resources; CDSS is its data system. Longer descriptions, caveats and the full source diagram are in [`pipelines/README.md`](pipelines/README.md).
 
-> **Publication waits on quality checks.** No pipeline's data is deposited until it passes the bulletproofing and responsible-data checklists. The reservoir data's earlier blockers (#38–#41) are fixed; the first Dataverse deposit (#36) still waits on a complete keyed build, an independent replication and a dry run.
+> **Publication waits on quality checks.** No pipeline's data is deposited until it passes the bulletproofing and responsible-data checklists. The reservoir data has passed its first complete keyed build, its reconciliation against Reclamation's figures and a Dataverse dry run. The first deposit ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36)) still waits on a second person repeating the build, a review against the data-quality checklist, and a person publishing it.
 
 ## Repository map
 
@@ -94,13 +94,18 @@ DWR is the Colorado Division of Water Resources; CDSS is its data system. Longer
 | --- | --- |
 | [`pipelines/`](pipelines/README.md) | The fourteen data pipelines and their shared library (`_core/`) |
 | [`catalog/`](catalog/README.md) | The source catalog: dated vintages in `vintages/`, plus the code that checks it and matches cited web addresses to it |
-| [`docs/`](docs/) | Planning, reference, governance and responsible-data documents (table below) |
-| [`context/`](context/) | The source-inventory audit behind the catalog |
-| [`audits/`](audits/README.md) | Dated QA audits, after-action reviews and revision plans |
-| `.github/` | Automated checks, the monthly refresh, the daily calls archive and the board sync ([guide](.github/workflows/README.md)) |
+| [`docs/`](docs/) | Planning, reference, governance and responsible-data documents, the source-inventory audit behind the catalog, and dated QA records (table below) |
+| `.github/` | Automated checks, the monthly refresh, the daily calls archive, the board sync and the wiki mirror ([guide](.github/workflows/README.md)) |
 | `.skills/` | Task guidance for agents: data intake, documentation, release |
 
-Project status in one line: maturity level **L4** (collaborative, responsible and accessible); MIT-licensed open code and open data; public agency data only.
+## Where things stand (December 2026)
+
+- **Built:** all fourteen pipelines run live and are tested offline in CI. A scheduled job refreshes them every month.
+- **Next to publish:** reservoir storage, then streamflow, snowpack and climate stations ([#36](https://github.com/CUPIDS-Lab/co-water-data/issues/36), [#79](https://github.com/CUPIDS-Lab/co-water-data/issues/79)).
+- **Waiting on the State's daily download limit:** long backfills, such as hourly telemetry ([#153](https://github.com/CUPIDS-Lab/co-water-data/issues/153)) and full groundwater history ([#155](https://github.com/CUPIDS-Lab/co-water-data/issues/155)), run in batches over many days.
+- **Waiting on the agencies:** questions to the Division of Water Resources, such as whether the drought index continues past June 2025 ([#151](https://github.com/CUPIDS-Lab/co-water-data/issues/151)).
+
+The [issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and the [project board](https://github.com/orgs/CUPIDS-Lab/projects/1) are always current; this list is a summary. The project is at maturity level **L4** (collaborative, responsible and accessible), with MIT-licensed open code and open data, from public agency data only.
 
 ## Documentation
 
@@ -109,11 +114,13 @@ Repository documentation lives in a **[`docs/`](docs/) tree** — the root keeps
 | Folder | What's inside |
 | --- | --- |
 | **[`docs/planning/`](docs/planning/)** | [PROJECT-MANAGEMENT](docs/planning/PROJECT-MANAGEMENT.md) — how we track work: plans, roadmaps and next steps live in [GitHub issues](https://github.com/CUPIDS-Lab/co-water-data/issues) and on the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), not in Markdown |
+| **[`docs/context/`](docs/context/source-inventory.md)** | [source-inventory](docs/context/source-inventory.md) — the source-inventory audit behind the catalog: where each Colorado data source lives, with citations and risk analysis |
 | **[`docs/reference/`](docs/reference/)** | [DATA-DICTIONARY](docs/reference/DATA-DICTIONARY.md) — catalog schema, grain, provenance, known issues · [GLOSSARY](docs/reference/GLOSSARY.md) — acronyms & terms · [decision-log](docs/reference/decision-log.md) — why key choices were made |
 | **[`docs/governance/`](docs/governance/)** — L3 | [GOVERNANCE](docs/governance/GOVERNANCE.md) — access tiers, retention, remedy · [CHARTER](docs/governance/CHARTER.md) — partners, shared definitions, what survives the pilot · [ROLES](docs/governance/ROLES.md) + [`.github/CODEOWNERS`](.github/CODEOWNERS) — who owns what |
 | **[`docs/responsible-data/`](docs/responsible-data/)** — L4 | [INSTALLED-BASE](docs/responsible-data/INSTALLED-BASE.md) — values spine as repo requirements · [data-management-plan](docs/responsible-data/data-management-plan.md) · [data-card](docs/responsible-data/data-card.md) — dataset transparency summary · checklists: [responsible-data](docs/responsible-data/responsible-data-checklist.md) · [data-bulletproofing](docs/responsible-data/data-bulletproofing-checklist.md) · [data-quality](docs/responsible-data/data-quality-checklist.md) · [accessibility](docs/responsible-data/accessibility-checklist.md) |
+| **[`docs/audits/`](docs/audits/README.md)** | Dated records: QA audits (`qa/`, for example the [reservoir reconciliation](docs/audits/qa/2026-12-09-reservoir-reconciliation.md)), after-action reviews (`after-action/`) and revision plans (`revision-plans/`) |
 
-Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when) · [`context/`](context/) (the source-inventory audit) · [`audits/`](audits/README.md) (dated QA records, for example [`audits/qa/2026-12-09-reservoir-reconciliation.md`](audits/qa/2026-12-09-reservoir-reconciliation.md)).
+Also: `CONTRIBUTING.md` (how to work here) · `CODE_OF_CONDUCT.md` · `CHANGELOG.md` (what changed and when).
 
 ## Citation
 

@@ -34,7 +34,7 @@ Full caveats in `data/lookups/concepts.yaml`.
 
 - **AWDB `data` shape:** a JSON **list** of `{stationTriplet, data:[{stationElement:{elementCode, storedUnitCode, beginDate, endDate}, values:[…]}]}`. One response carries a station's **full period of record** across **all requested elements** (not paginated) — so one request per station covers WTEQ+SNWD+PREC.
 - **SNOTEL value shape:** `{date, value, qcFlag, qaFlag}` (with `returnFlags=true`). Units inches.
-- **⚠️ Snow-course gotchas:** (1) duration is **`SEMIMONTHLY`** — `DAILY`/`MONTHLY` return zero blocks for a course; (2) each value is `{month, monthPart, year, collectionDate, value}` — the measurement date is **`collectionDate`**, not `date`. The parser selects the field via `date_field`.
+- **⚠️ Snow-course gotchas:** (1) duration is **`SEMIMONTHLY`** — `DAILY`/`MONTHLY` return zero blocks for a course; (2) each value is `{month, monthPart, year, collectionDate, value}` — the measurement date is **`collectionDate`**, not `date`. The parser selects the field via `date_field`. (3) `collectionDate` is sometimes blank or wrong, so the parser dates such surveys from their period instead (#222, `snowpack.survey_dates`).
 - **Elements:** `WTEQ` (SWE), `SNWD` (snow depth), `PREC` (precipitation accumulation, water-year cumulative) — all inches. Snow depth (SNOTEL) starts ~2003 (sensor added later than the pillow). `PREC` is SNOTEL-only.
 - **No-data convention:** a station/element with no data returns HTTP 200 with an empty `values` list (or empty `data`) — handled as no-data, not an error. **No API key required** (contrast the CDSS pipelines).
 
@@ -44,7 +44,7 @@ SWE is the backbone of Colorado water supply: April-1 SWE and **basin percent of
 
 ## Prior work / corroboration
 
-- The Hub's own `context/source-inventory.md` (Theme 1 — Water) catalogs NRCS SNOTEL as an authoritative Colorado water source.
+- The Hub's own `docs/context/source-inventory.md` (Theme 1 — Water) catalogs NRCS SNOTEL as an authoritative Colorado water source.
 - The sibling `streamflow` (#10) / `reservoir-storage` (#9) pipelines established the architecture reused here.
 - NRCS itself publishes basin **percent of normal** reports — the independent truth that `audit.reconcile_basin_pct_normal` checks our computed figure against.
 
@@ -61,7 +61,7 @@ SWE is the backbone of Colorado water supply: April-1 SWE and **basin percent of
 
 Two layers, both optional and non-blocking:
 
-1. **Basin % of normal vs. NRCS (the signature check):** `audit.reconcile_basin_pct_normal(expected_pct)` compares our computed basin percent of normal to the figure published in the NRCS Colorado Snow Survey / NWCC basin report for the same date. Tolerance ±10 points (methodology and the exact normals baseline differ).
+1. **Basin % of normal vs. NRCS (the signature check):** `audit.reconcile_basin_pct_normal(expected_pct)` compares our computed basin percent of normal to the figure published in the NRCS Colorado Snow Survey / NWCC basin report for the same date. Tolerance ±10 points (the station medians are NRCS's own since #223, but basin definitions differ).
 2. **Cross-source co-location (automatic):** `audit.reconcile_cross_source()` joins co-located SNOTEL↔snow-course pairs on shared dates and reports agreement within 25 % / 2 in. A *looser* check by design (nearby-not-identical sites).
 
 ```python

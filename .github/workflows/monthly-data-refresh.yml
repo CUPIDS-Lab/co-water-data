@@ -81,9 +81,10 @@ jobs:
         run: uv run pytest -q
 
       # streamflow (#128): pull the recent window and merge it onto the history base.
-      # STREAMFLOW_BASE_URL is the deposited streamflow.csv's download URL (for a
-      # Dataverse file ingested as tabular data, add format=original so the CSV
-      # comes back unchanged); STREAMFLOW_BASE_PROVENANCE_URL, its provenance.csv.
+      # STREAMFLOW_BASE_URL is the deposited data/streamflow.csv's download URL (deposits
+      # since #79 turn tabular ingest off; for an older file Dataverse ingested as tabular
+      # data, add format=original so the CSV comes back unchanged);
+      # STREAMFLOW_BASE_PROVENANCE_URL, its provenance.csv.
       - name: Fetch the streamflow history base (streamflow only)
         if: matrix.pipeline == 'streamflow' && (github.event.inputs.mode || 'live') == 'live'
         env:
@@ -154,11 +155,13 @@ jobs:
           retention-days: 7
 
       # ── Dataverse deposit (canonical home — Harvard Dataverse, L5) ─────────────
-      # The deposit kit lives in pipelines/<pipeline>/dataverse/ (generated from the
-      # data-project-skill, PR #7). CI VALIDATES it on every run, and — when opted
-      # in via the DATAVERSE_DEPOSIT repo variable — uploads the freshly rebuilt
-      # data/processed to a DRAFT. It NEVER publishes a DOI unattended: per the
-      # skill's rule, a deposit stops at a draft for human review before publish.
+      # The deposit kit lives in pipelines/<pipeline>/dataverse/ (a thin wrapper over
+      # co_pipeline_core.dataverse, #200). CI VALIDATES it on every run, and — when
+      # opted in via the DATAVERSE_DEPOSIT repo variable — adds the freshly rebuilt
+      # data/processed as a new DRAFT VERSION of the pipeline's one dataset (one DOI),
+      # whose persistent id is committed in dataverse/persistent-id.txt. It never
+      # creates a dataset (the first deposit is a person running --create) and NEVER
+      # publishes a DOI unattended: a person reviews the draft and publishes it.
       - name: Validate the Dataverse deposit kit (dry-run)
         if: always()
         run: |
@@ -168,7 +171,7 @@ jobs:
             echo "No dataverse/ kit for ${{ matrix.pipeline }} — skipping."
           fi
 
-      - name: Deposit to Dataverse (draft; opt-in, never publishes)
+      - name: Deposit to Dataverse (new draft version of the one dataset; opt-in, never publishes)
         if: ${{ vars.DATAVERSE_DEPOSIT == 'true' }}
         env:
           DATAVERSE_URL: ${{ vars.DATAVERSE_URL }}               # e.g. https://dataverse.harvard.edu
@@ -180,8 +183,15 @@ jobs:
             echo "Interim deliverable remains the uploaded artifact above."
             exit 0
           fi
-          uv sync --extra publish          # installs pyDataverse
-          uv run python dataverse/deposit_dataverse.py --no-publish   # draft only; a human publishes the DOI
+          # One dataset per pipeline (#200): until a person has made the first deposit
+          # (--create) and committed dataverse/persistent-id.txt, there is nothing to version.
+          if ! grep -qE '^persistentId:[[:space:]]*[^[:space:]]' dataverse/persistent-id.txt 2>/dev/null; then
+            echo "::warning::${{ matrix.pipeline }} has no Dataverse dataset yet (dataverse/persistent-id.txt is empty): deposit skipped. The first deposit is a person running deposit_dataverse.py --create (dataverse/DEPOSIT.md)."
+            exit 0
+          fi
+          # The curl twin streams each upload; the Python kit holds a file in memory
+          # (about 800 MiB for snowpack's 397 MB CSV, ~4 GB for streamflow's ~2 GB), #229.
+          ./dataverse/deposit-dataverse.sh --no-publish   # a new draft version; a person publishes
 
   persist-snapshots:
     # Commit new dated snapshots (#78) to the branch. Append-only: adds files that

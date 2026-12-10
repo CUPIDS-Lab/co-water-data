@@ -40,7 +40,7 @@ Streamflow is the backbone series of Colorado water reporting — runoff forecas
 
 ## Prior work / corroboration
 
-- The Hub's own `context/source-inventory.md` (Theme 1 — Water) catalogs USGS and CDSS as authoritative Colorado water sources.
+- The Hub's own `docs/context/source-inventory.md` (Theme 1 — Water) catalogs USGS and CDSS as authoritative Colorado water sources.
 - The sibling `reservoir-storage` pipeline (#9) already uses CDSS — its retrieval/parsing patterns are reused here for a different CDSS endpoint.
 - USGS and DWR re-serving the same gages is itself the corroboration: the cross-source reconciliation is an independent-of-us accuracy check.
 

@@ -7,8 +7,8 @@ This document explains how the Hub tracks its work, so anyone joining can see wh
 Until 2026-12-09 the plan lived in `docs/planning/ROADMAP.md` and `NEXT-STEPS.md`, and a script (`.github/seed-github.sh`) projected that checklist onto issues. The two copies drifted, and the Markdown copy could not be assigned, discussed, linked from a PR, or closed by one. So the direction is now reversed ([#90](https://github.com/CUPIDS-Lab/co-water-data/issues/90); decision log, 2026-12-09):
 
 - **Every plan, roadmap item, next step and follow-up is an issue.** One issue per actionable item, with a definition of done that a reviewer can check.
-- **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
-- **The source-inventory audit in `context/`** stays as a design document. Its open work points to issues.
+- **Markdown keeps two kinds of thing only:** *living documentation* (how things work: READMEs, data dictionaries, governance, checklists) and *dated records* (what happened: `docs/audits/`, `CHANGELOG.md`, `docs/reference/decision-log.md`). A dated record is not rewritten to track progress; its footer links the issues that track or resolved its findings.
+- **The source-inventory audit in `docs/context/`** stays as a design document. Its open work points to issues.
 - **Agents and contributors file issues rather than writing planning docs.** If you find work you won't do now, search open and closed issues, then open one (see "Filing an issue" below). Do not add a "Roadmap", "Next steps" or TODO section to a README.
 
 The retired files are in git history if you need them (`git log --all -- docs/planning/ROADMAP.md`). The `seed-github.sh` script and its `engagement-sync.json` manifest were retired with them, because re-running the script would overwrite issue bodies from a file that no longer exists.
@@ -58,4 +58,4 @@ Projects v2 live at org scope, not repo scope, so a token that can file issues s
 
 ## Where documentation lives
 
-Front-door documentation is the repository itself: [`README.md`](../../README.md), [`AGENTS.md`](../../AGENTS.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the `docs/` tree. The GitHub wiki was retired on 2026-12-09 ([#88](https://github.com/CUPIDS-Lab/co-water-data/issues/88)): it duplicated the README, drifted out of date three times, and is a separate repository that the project's automation cannot update. Put narrative and how-to material in the repo (`README.md` or `docs/`), not a wiki.
+Front-door documentation is the repository itself: [`README.md`](../../README.md), [`AGENTS.md`](../../AGENTS.md), [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the `docs/` tree. The GitHub wiki is a read-only mirror of the README ([#88](https://github.com/CUPIDS-Lab/co-water-data/issues/88)): the `wiki-sync` workflow regenerates its pages from `README.md` on every change and overwrites anything edited in the wiki. It was hand-maintained until 2026-12-09 and drifted out of date three times. Put narrative and how-to material in the repo (`README.md` or `docs/`), not the wiki.

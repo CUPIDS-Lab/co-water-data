@@ -11,7 +11,8 @@ pipeline needs no workflow edit.
 | [`catalog-ci.yml`](catalog-ci.yml) | PRs / pushes touching `catalog/**` (the vintages or their code) | Validates the newest source-catalog vintage against the `DATA-DICTIONARY.md` schema and runs the Stage-A URL-matcher tests. Standard library only. |
 | [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) | daily `cron: 37 18 * * *` (11:37 MST / 12:37 MDT) + manual dispatch | Snapshots DWR's active administrative calls (one anonymous request) and commits the day's new `pipelines/admin-calls/data/processed/snapshots/active_calls_<date>.csv` to `main` through `persist-snapshots.sh` (#96). Append-only; no secret needed (`CDSS_API_KEY` is used if set). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `CUPIDS_TOKEN` secret (or `PROJECT_TOKEN`). |
-| [`repo-hygiene.yml`](repo-hygiene.yml) | every PR + pushes to `main` | Fails if unresolved merge-conflict markers (`<<<<<<<` / `>>>>>>>`) are committed in any tracked text file. |
+| [`repo-hygiene.yml`](repo-hygiene.yml) | every PR + pushes to `main` | Fails if unresolved merge-conflict markers (`<<<<<<<` / `>>>>>>>`) are committed in any tracked text file, or if the wiki pages no longer build from `README.md`. |
+| [`wiki-sync.yml`](wiki-sync.yml) | pushes to `main` touching `README.md` or the diagrams + manual dispatch | Regenerates the wiki's Home, Pipelines and _Sidebar pages from `README.md` (`.github/scripts/build_wiki.py`) and pushes them to the wiki, which is a read-only mirror (#88). Needs the `WIKI_TOKEN` secret (a classic PAT with `repo`); without it the pages are only uploaded as an artifact. |
 
 ## The pipeline contract
 
@@ -61,12 +62,13 @@ generated from the `data-project-skill` (PR #7). Every monthly run:
 2. uploads `data/processed/*.csv` + `data/audit/*` as a **workflow artifact**
    (90-day retention) — the recoverable deliverable, and
 3. **validates the deposit kit** (`DRY_RUN=1`) so a broken citation manifest fails
-   the run.
+   the run; the dry run also prints whether a real run would create the dataset or
+   add a version to it.
 
 The actual deposit is **opt-in and draft-only** — it never mints/publishes a DOI
 unattended (the skill's hard rule: a deposit stops at a draft for human review).
 Set the repo variable `DATAVERSE_DEPOSIT=true` to have the monthly run upload the
-fresh `data/processed` to a **draft** dataset; a maintainer reviews and publishes.
+fresh build as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes. The deposit uses the curl twin (`deposit-dataverse.sh`), which streams large files instead of holding them in memory (#229). Each dataset holds data and documentation, not code (#79): a generated `README.md` and `LICENSE-data.md`, `data/` (from `data/processed/`), `documentation/` (from `docs/`, with `data/lookups/` as `documentation/reference-tables/`) and `quality/` (the run's small audit files). The README records the run's commit (`GITHUB_SHA`) and the commands that rebuild it.
 
 | Setting | Kind | Purpose |
 |---|---|---|
@@ -75,16 +77,20 @@ fresh `data/processed` to a **draft** dataset; a maintainer reviews and publishe
 | `DATAVERSE_COLLECTION` | variable | target collection alias — **must exist and be published** |
 | `DATAVERSE_API_TOKEN` | secret | API token for the depositing account (treat like a password) |
 | `CDSS_API_KEY` | secret | raises CO DWR/CDSS rate limits. Optional for reservoir and climate-stations; **needed for streamflow**. The keyed daily limit stopped a full-record DWR pull at 207 of 786 series on 2026-12-09 (#128), so streamflow's monthly run pulls only a recent window (about 800 DWR calls, well under a million rows) and merges it onto the history; a run that still misses series exits 4 (partial), so the job fails visibly |
-| `STREAMFLOW_BASE_URL` | variable | download URL of the deposited streamflow history (`streamflow.csv`) that the monthly window merges onto (#128). For a Dataverse file ingested as tabular data, add `format=original`. Unset: the run publishes the window only and its summary says so. A base that ends before the window makes the run exit 5 |
+| `STREAMFLOW_BASE_URL` | variable | download URL of the deposited streamflow history (`streamflow.csv`) that the monthly window merges onto (#128). Deposits since #79 turn tabular ingest off, so the file downloads byte for byte; only for a file Dataverse ingested as tabular data (an older deposit) add `format=original`. Unset: the run publishes the window only and its summary says so. A base that ends before the window makes the run exit 5 |
 | `STREAMFLOW_BASE_PROVENANCE_URL` | variable | *(optional)* download URL of that history's `provenance.csv`, carried into the run's provenance |
 | `USGS_API_KEY` | secret | *(optional)* raises USGS Water Data API rate limits (streamflow); sent only to USGS, as a header |
 
-**First deposit vs. monthly versioning.** The kit's scripts *create* a draft dataset;
-the first deposit mints v1.0 after a human publishes. Recurring monthly updates should
-target that **existing** dataset (a new version, not a new DOI) — record its persistent
-id and drive the idempotent update via the `data-project-depositor` agent. Until that is
-configured, keep `DATAVERSE_DEPOSIT` off so the monthly job validates the kit without
-creating draft clutter. See `pipelines/<pipeline>/dataverse/DEPOSIT.md`.
+**First deposit vs. monthly versioning (#200).** Each pipeline has **one** dataset (one
+DOI); its persistent id is committed in `pipelines/<pipeline>/dataverse/persistent-id.txt`.
+The first deposit is a person running the kit with `--create`, which makes the draft dataset
+and fills that file; they commit it in a PR, review the draft, and publish v1.0. From then on
+the monthly deposit step adds a **new draft version** of that dataset (metadata from
+`dataset.json`; the draft's files made to match the rebuild exactly) and a maintainer
+publishes it. The step never creates a dataset: a pipeline whose `persistent-id.txt` is still
+empty is skipped with a warning, so `DATAVERSE_DEPOSIT=true` is safe before every pipeline
+has its first deposit. It never publishes either (`--publish` is refused in CI). See
+`pipelines/<pipeline>/dataverse/DEPOSIT.md` and `pipelines/_core/README.md`, "Dataverse deposits".
 
 ## Notes
 

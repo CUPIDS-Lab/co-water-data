@@ -40,8 +40,11 @@ LONG_COLUMNS = [
     "variable",        # swe_in | snow_depth_in | precip_accum_in
     "value",           # the measurement
     "unit",            # in | pct | degF
-    "qa_flag",         # source quality/approval code (qcFlag+qaFlag, space-joined)
+    "qa_flag",         # source quality/approval code (qcFlag+qaFlag, space-joined),
+                       # + a dated_by_period:<reason> token on a repaired snow-course date (#222)
     "concept",         # cross-source concept key (see data/lookups/concepts.yaml), nullable
+    "collection_date_reported",  # snow courses: NRCS's collectionDate when it was NOT used
+                                 # as the date (far from the period / collision, #222); else empty
 ]
 
 # Controlled vocabulary for `variable`. The three water-relevant concepts named in
@@ -74,6 +77,8 @@ if _HAVE_PANDERA:
         unit: Series[str] = pa.Field(isin=sorted(set(VARIABLES.values())))
         qa_flag: Series[str] = pa.Field(nullable=True)
         concept: Series[str] = pa.Field(nullable=True)
+        collection_date_reported: Series[str] = pa.Field(
+            nullable=True, str_matches=r"^\d{4}-\d{2}-\d{2}$")
 
         class Config:
             strict = True
@@ -92,7 +97,10 @@ else:  # pragma: no cover
 
 def normalize_long(df: pd.DataFrame) -> pd.DataFrame:
     """Coerce a parser's output to the canonical schema, then validate (shared
-    machinery in ``co_pipeline_core.schema``)."""
+    machinery in ``co_pipeline_core.schema``). ``collection_date_reported`` is
+    optional on input (SNOTEL never has it) and filled with NA when absent."""
+    if "collection_date_reported" not in df.columns:
+        df = df.assign(collection_date_reported=pd.NA)
     return _coreschema.normalize_long(
         df, long_columns=LONG_COLUMNS, variables=VARIABLES, validate=validate,
         id_col="site_id", name_col="site_name", datetime_mode="utc_floor")

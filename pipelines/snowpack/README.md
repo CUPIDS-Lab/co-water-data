@@ -33,8 +33,13 @@ not a sample. Regenerate or expand it (to discontinued stations, for even deeper
 history) with [`scripts/build_sites_seed.py`](scripts/build_sites_seed.py).
 
 The headline product is **basin SWE as a percent of normal** — the number every
-Colorado runoff and drought story leads with — computed from the liberated record
-in [`audit.basin_percent_normal`](src/snowpack/audit.py).
+Colorado runoff and drought story leads with — computed in
+[`audit.basin_percent_normal`](src/snowpack/audit.py) from the liberated SNOTEL
+record and **NRCS's own published 1991–2020 medians**, which
+[`medians.py`](src/snowpack/medians.py) fetches from AWDB in one request per refresh
+(issue [#223](https://github.com/CUPIDS-Lab/co-water-data/issues/223)). Stations
+NRCS publishes no median for are left out of the basin sums and listed in the run
+summary.
 
 ### ⚠️ The caveats to read first
 
@@ -89,7 +94,9 @@ uv run python -m snowpack.pipeline --mode demo --fresh
 
 `--sites` is the sampling hook (comma-separated station triplets **or** bare ids);
 `--sources` restricts to `nrcs_snotel` or `nrcs_snowcourse`. The CLI exits
-non-zero on a regression (zero rows / empty retrieval / reconcile mismatch), which
+non-zero on a regression (zero rows / empty retrieval / reconcile mismatch) and
+exits 4 when stations still fail to fetch after retries (#232; they are listed in
+`summary-latest.md`, and `--no-fresh` fetches only them), which
 is what the scheduled monthly refresh keys off — see [`.github/workflows`](../../.github/workflows/README.md).
 
 ## How to load (consumers)
@@ -110,7 +117,11 @@ schema: `docs/data-dictionary.md`.
 
 Tidy long, one row per `(source, site_id, datetime, variable)`. Columns:
 `source, vintage, site_id, site_name, datetime, variable, value, unit, qa_flag,
-concept`. Populated `variable`s: `swe_in`, `snow_depth_in`, `precip_accum_in` (all
+concept, collection_date_reported`. A snow-course value whose NRCS `collectionDate`
+is missing, more than 45 days from its survey period, or shared with another survey
+is dated from its period, flagged in `qa_flag` (`dated_by_period:<reason>`), and
+listed in `data/audit/survey_date_repairs.csv`; NRCS's date is kept in
+`collection_date_reported` (#222). Populated `variable`s: `swe_in`, `snow_depth_in`, `precip_accum_in` (all
 inches). `snow_density_pct` and `air_temp_obs_f` are declared for extensibility.
 See `docs/data-dictionary.md`.
 
@@ -130,11 +141,16 @@ was on the day a story ran. Each full live refresh therefore also writes a dated
 **append-only** snapshot pair to `data/processed/snapshots/`:
 
 - `basin_pct_normal_<YYYY-MM-DD>.csv`: one row per basin plus `STATEWIDE`;
-- `station_swe_<YYYY-MM-DD>.csv`: one row per SNOTEL station (current SWE, its
-  day-of-year median, the percent).
+- `station_swe_<YYYY-MM-DD>.csv`: one row per SNOTEL station (current SWE, NRCS's
+  median for that date, the percent; the median is empty for a station NRCS gives
+  no median for).
 
 Every row carries `snapshot_date`, `as_of_date`, `normals_period` (`1991-2020`),
-`normal_basis` and `run_id`. A snapshot is never overwritten: the first full run of
+`normal_basis` and `run_id`. **The median changed method (#223):** snapshots up to
+and including 2026-12-09 used a median recomputed from the pipeline's own record
+(`normal_basis` = `baseline` or `full_record`); later ones use NRCS's published
+median (`normal_basis` = `nrcs_median`). Committed snapshots are never rewritten,
+so check `normal_basis` before comparing two of them. A snapshot is never overwritten: the first full run of
 a day is the record for that day. Unlike the rest of `data/processed/`, these files
 are **committed to git**; the monthly workflow commits each new pair. Partial runs
 (`--sites`, `--sources`) and demo runs take no snapshot unless you pass `--snapshot`.
@@ -150,9 +166,8 @@ snapshots.read_snapshot("2027-02-01", level="station")
 
 The processed dataset (including the dated snapshots), the pipeline code, and the docs can be deposited to
 **Harvard Dataverse** for a citable DOI. The deposit kit is in [`dataverse/`](dataverse/DEPOSIT.md)
-(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it creates a
-**draft** and only publishes on explicit confirmation. Validate it offline with
-`DRY_RUN=1 python dataverse/deposit_dataverse.py --no-publish`.
+(`dataset.json` + `deposit-dataverse.sh` / `deposit_dataverse.py`); it keeps one dataset (one DOI) and adds a new **draft** version per deposit (the first deposit, `--create`, makes the dataset; #200), and publishes only with `--publish`. Validate it offline with
+`DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish`.
 
 ## License
 
