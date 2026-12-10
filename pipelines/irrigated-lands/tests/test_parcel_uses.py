@@ -116,6 +116,17 @@ def test_tables_build_validate_and_add_up(sandbox):
     assert (uses["cal_year"] == 0).sum() == 2
 
 
+def test_demo_parcel_uses_carry_dwr_parcel_ids(sandbox):
+    """The Divisions 4-7 pages are trimmed live pages with parcelId (refreshed 2026-12-10,
+    same rows as before): every demo parcel_uses row has a whole-number parcel_id (#193)."""
+    parcel_uses.seed_demo(FIXTURES)
+    uses = parcel_uses.build_parcel_uses(parcel_uses.load(), "r1")
+    assert uses["parcel_id"].notna().all()
+    assert sorted(uses["parcel_id"].astype(int)) == [
+        57200046, 57205116, 57208570, 57208573, 57209800,
+        64700094, 64700144, 64700147, 64700205, 64700402]
+
+
 def _parcels(rows):
     return pd.DataFrame(rows, columns=["cal_year", "parcel_id", "acres", "sw_wdids"])
 
