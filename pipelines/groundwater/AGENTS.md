@@ -27,7 +27,7 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 | Path | Responsibility |
 |---|---|
 | `src/groundwater/sources.py` | Person-free column lists; URL builder; `discover` (monthly) and `discover_history` (per well) |
-| `src/groundwater/fetch.py` | The only writer to `data/original/<source>/<vintage>/`; page walking; 404 = no records; 403 retried; URLs recorded in `_urls.json`; errors to `data/audit/fetch_errors.json` |
+| `src/groundwater/fetch.py` | The only writer to `data/original/<source>/<vintage>/`; page walking; 404 = no records; 403 retried, and three throttles in a row stop the run's requests; URLs recorded in `_urls.json`; errors to `data/audit/fetch_errors.json` |
 | `src/groundwater/parsers/dwr_rest.py` | Page → typed frame with exactly the fetch columns; local measurement dates |
 | `src/groundwater/clean.py` | Latest row per key, DWR division / district names on the two well tables (`with_reference_names`, from `co_pipeline_core.reference`, #122), coordinate rounding with the network exception, stamps, validation, CSVs + `provenance.csv` |
 | `src/groundwater/schema.py` | Published column lists and pandera contracts |
@@ -47,6 +47,8 @@ Read this before touching the pipeline. It implements issue [#98](https://github
 ## Limits
 
 - The anonymous limit (1,000 calls a day per IP, shared) rules out `history` without a key.
+- **The key has a daily call limit too, and the per-well history is call-bound.** On 2026-12-10 the first `--mode history --network-only` pull stopped after 1,166 of the 1,813 network wells' level histories: DWR answered `403 "Error: Exceeded Call Limit"`. That was after about 2,020 keyed calls that day by this pull and others (a 786-call streamflow window among them); other sessions may share the key. At about 2,000 calls a day, the remaining network wells and picks (about 6,100 calls) take about three more keyed days, and the full `history` (about 29,000 calls) about 15. Resume each day with `--no-fresh --vintage 2026-12-10` on the machine that holds `data/original/`.
+- **Circuit breaker.** After `GROUNDWATER_MAX_THROTTLED` (3) requests in a row fail on a throttle, `fetch_all` stops asking: the rest go to one `skipped_after_throttle` entry in `fetch_errors.json` (with their keys) and the run exits 2. Before this, a spent limit meant retrying each remaining well (five tries each) for hours.
 - Division 1's wells page is about 12 MB of JSON. DWR answers a modified-date query in time that grows with the window, not the page: on 2026-12-09 a 30-day window returned in seconds while the two-year window did not return within 25 minutes, even 10 rows at a time. Hence `window_days: 30` in `sources.yaml`, and 10,000-row measurement pages (`page_sizes`).
 - A failed request is recorded in `data/audit/fetch_errors.json` and the run still publishes what it got, but exits **2** (partial), so the monthly CI fails rather than shipping an empty table silently.
 - USGS's own level values are not pulled (see the cross-walk decision above); the 526 wells whose USGS record runs past DWR's are listed by comparing `usgs_levels_end` with `porEnd`.
