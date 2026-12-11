@@ -11,6 +11,12 @@ The course plan is tracked in [#77](https://github.com/CUPIDS-Lab/co-water-data/
 3. **Set up the pipeline you own** ([Environment setup](#environment-setup)) and run its tests. The tests are offline and need no key.
 4. **Pick up your issue** from the [issue list](https://github.com/CUPIDS-Lab/co-water-data/issues) or the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), and make changes on a branch ([Branch, PR, and review workflow](#branch-pr-and-review-workflow)).
 
+Student work runs in three lanes. Each has an issue form that asks for what a reviewer needs and states the lane's rules. The forms label each issue `type:data` and `good-first-issue`, so the [`good-first-issue`](https://github.com/CUPIDS-Lab/co-water-data/labels/good-first-issue) list is the pool of open lane work.
+
+- **[Adopt a gage or station](https://github.com/CUPIDS-Lab/co-water-data/issues/new?template=adopt-station.yml):** check one streamflow station's class, metadata and story use ([#127](https://github.com/CUPIDS-Lab/co-water-data/issues/127)). Decide from the station page, the map location and the full name together, never from the name alone. Record the result as a row in `pipelines/streamflow/data/lookups/station_class_review.csv` and regenerate the seed with `scripts/build_sites_seed.py`; never edit `sites.csv` by hand.
+- **[Adopt a source](https://github.com/CUPIDS-Lab/co-water-data/issues/new?template=adopt-source.yml):** verify a `needs_followup` catalog source, add `match_hosts`, fill a thin catalog cell, or record a source's key requirement or rate limit. The catalog JSON is never edited in place: your change goes in a new dated vintage in `catalog/vintages/`.
+- **[Reproduce a story](https://github.com/CUPIDS-Lab/co-water-data/issues/new?template=reproduce-story.yml):** compute a number from a published Colorado water story with a pipeline and compare it with the story, in a short notebook. The Palisade low-flow story is the model.
+
 ## Environment setup
 
 Reproducibility starts with a pinned environment so that another person — or another agent — gets the same results from the same inputs. The Hub uses **`uv`**, and each liberation pipeline under `pipelines/<name>/` is **self-contained** with its own pinned lockfile. Set up the pipeline you're working on, not the whole repo:
