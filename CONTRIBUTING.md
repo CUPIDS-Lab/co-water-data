@@ -8,7 +8,7 @@ The course plan is tracked in [#77](https://github.com/CUPIDS-Lab/co-water-data/
 
 1. **Accept the collaborator invitation** to `CUPIDS-Lab/co-water-data`. You will push branches to this repository and open pull requests from them. Do not fork it.
 2. **Register your own free CDSS API key** and keep it to yourself (see [Your CDSS API key](#your-cdss-api-key) below). There is no shared course key.
-3. **Set up the pipeline you own** ([Environment setup](#environment-setup)) and run its tests. The tests are offline and need no key.
+3. **Set up the pipeline you own** ([Environment setup](#environment-setup)) and run its tests. The tests are offline and need no key. The quickest route is a GitHub Codespace (**Code → Codespaces → Create codespace on main**), which comes with Python and uv installed; see [One-command environment](#one-command-environment-codespace-or-dev-container).
 4. **Pick up your issue** from the [issue list](https://github.com/CUPIDS-Lab/co-water-data/issues) or the [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1), and make changes on a branch ([Branch, PR, and review workflow](#branch-pr-and-review-workflow)).
 
 Student work runs in three lanes. Each has an issue form that asks for what a reviewer needs and states the lane's rules. The forms label each issue `type:data` and `good-first-issue`, so the [`good-first-issue`](https://github.com/CUPIDS-Lab/co-water-data/labels/good-first-issue) list is the pool of open lane work.
@@ -28,6 +28,21 @@ cd co-water-data/pipelines/reservoir-storage
 uv sync                 # creates .venv from uv.lock — exact pinned versions
 uv run pytest           # confirm the package + tests pass in the clean env
 ```
+
+### One-command environment (Codespace or Dev Container)
+
+The repository has a [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json): the official Dev Containers Python 3.12 image plus a pinned uv (`uv==0.13.14`, installed with `pipx` when the container is created). Open it either way:
+
+- **GitHub Codespace:** on the repository page, **Code → Codespaces → Create codespace on main** (or on your branch).
+- **Local Dev Container:** with Docker and VS Code's Dev Containers extension, open the clone and run **Dev Containers: Reopen in Container**.
+
+Creating the container does not install any pipeline (there are fifteen projects, each with its own lockfile). Set up the one you work on, from the repository root:
+
+```bash
+cd pipelines/<name> && uv sync --locked --extra dev && uv run pytest -q
+```
+
+`<name>` is a folder under `pipelines/`, such as `streamflow` or `_core`. `--locked` stops with an error instead of changing `uv.lock`, and `--extra dev` adds the test tools. The container holds no secrets: to run a live pull, put your own key in the git-ignored `.env` or `dwr_api.json` as described in [Your CDSS API key](#your-cdss-api-key). If Codespaces is not available to your account, use the local Dev Container or the plain uv setup above; the commands are the same.
 
 `uv sync` is the reproducibility contract: it installs the exact versions in `uv.lock`. If you add or upgrade a dependency, run `uv add <pkg>` (or edit `pyproject.toml`) **and commit the updated `uv.lock` in the same change**, so the lock and the code never drift apart. Do not rely on packages that only exist on your machine. The catalog itself needs no environment — it's a JSON file you can read directly.
 

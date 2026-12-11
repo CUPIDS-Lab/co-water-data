@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-11 — A minimal dev container: Python 3.12 image, pinned uv, no pipeline synced on create (#77)
+
+- **Context:** students in INFO 4871/5871 need `uv sync` + `uv run pytest` to work on a fresh Codespace or clone for whichever pipeline they own. There are fifteen uv projects (`_core` and fourteen pipelines), each with its own lockfile.
+- **Decision:** `.devcontainer/devcontainer.json` uses the official `mcr.microsoft.com/devcontainers/python:3-3.12-trixie` image and installs uv with `pipx install uv==0.13.14` in `postCreateCommand`. It syncs no pipeline on create, sets `UV_LINK_MODE=copy`, and carries no secrets or environment variables for keys.
+- **Why:** 3.12 is what `pipelines-ci` runs on `ubuntu-latest`, and every `pyproject.toml` allows >= 3.11. `pipx` puts uv in `/usr/local/py-utils/bin`, which is on the image's `PATH` for the `vscode` user; a plain `pip install` there falls back to `~/.local/bin`, which is not. A pinned version makes every student's uv the same, and `uv sync --locked` refuses a lockfile that needs changing. Syncing all fifteen projects on create would slow every Codespace start for environments most students never use. Keys stay in the git-ignored `.env` / `dwr_api.json` (CONTRIBUTING.md); no shared course key exists (maintainer, 2026-12-09).
+- **Consequences:** the container was built with the Dev Containers CLI on 2026-12-11 and all fifteen projects passed `uv sync --locked --extra dev && uv run pytest -q` in it; a GitHub Codespace was not created. Raising the uv pin is a one-line change in `devcontainer.json` and the CONTRIBUTING note. CI keeps `astral-sh/setup-uv` at its default (latest) version, so CI and the container can differ in uv version, though both install from the same lockfiles.
+
 ## 2026-12-10 — One shared circuit breaker for DWR's daily limits; climate-stations exits 4 only on skipped requests (#239)
 
 - **Context:** streamflow (#128) and groundwater (#155) each had a copy of the same breaker: after N throttled requests in a row, stop asking and log one `skipped_after_throttle` entry. `climate-stations` retried 403 per request with no breaker, and had no partial-retrieval exit code.

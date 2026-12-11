@@ -50,7 +50,7 @@ Data from the State of Colorado comes with the State's terms of use; each pipeli
 ### I want to contribute
 
 1. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) (setup, branches, reviews) and [`AGENTS.md`](AGENTS.md) (the rules that never bend, such as never editing raw data).
-2. Pick a pipeline, then run its tests and an offline demo. Neither needs a network connection:
+2. Pick a pipeline, then run its tests and an offline demo. Neither needs a network connection. A GitHub Codespace or the repository's Dev Container comes with Python and uv ready ([`CONTRIBUTING.md`](CONTRIBUTING.md#one-command-environment-codespace-or-dev-container)):
 
    ```bash
    cd pipelines/streamflow

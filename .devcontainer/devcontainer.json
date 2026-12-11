@@ -1,0 +1,28 @@
+// One-command environment for the Colorado Water Data Hub (#77): a GitHub Codespace
+// or a local Dev Container with Python and uv. Nothing is installed per pipeline on
+// create; set up the pipeline you work on:
+//
+//   cd pipelines/<name> && uv sync --locked --extra dev && uv run pytest -q
+//
+// No secrets here. Your CDSS key goes in the git-ignored .env or dwr_api.json
+// (CONTRIBUTING.md, "Your CDSS API key"); the tests are offline and need none.
+{
+  "name": "Colorado Water Data Hub",
+  // Official Dev Containers Python image. Every pipeline declares
+  // requires-python >= 3.11; 3.12 is what pipelines-ci runs on ubuntu-latest.
+  "image": "mcr.microsoft.com/devcontainers/python:3-3.12-trixie",
+  "remoteUser": "vscode",
+  "containerEnv": {
+    // The uv cache and the workspace can sit on different filesystems in a
+    // Codespace; copy instead of hard-linking so uv does not warn on every sync.
+    "UV_LINK_MODE": "copy"
+  },
+  // uv, pinned. pipx puts it in /usr/local/py-utils/bin, which is on the image's PATH.
+  // To upgrade, change the version here and in the CONTRIBUTING.md note.
+  "postCreateCommand": "pipx install uv==0.13.14 && uv --version",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"]
+    }
+  }
+}
