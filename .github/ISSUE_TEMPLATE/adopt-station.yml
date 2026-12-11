@@ -1,0 +1,110 @@
+name: Adopt a gage or station
+description: Check one streamflow station's class, metadata and story use, and record the result in the reviewed-classes table.
+title: "Adopt a station: "
+labels: [type:data, good-first-issue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to adopt one station in the streamflow seed: check its `station_class`, its metadata, and whether a published story uses it. Each station is a small, checkable judgment. The rules come from [#127](https://github.com/CUPIDS-Lab/co-water-data/issues/127) and the streamflow [README](https://github.com/CUPIDS-Lab/co-water-data/blob/main/pipelines/streamflow/README.md).
+
+        **Decide from evidence, never from the name alone.** Look at the operator's station page, the station's location on the map, and its full name together. A name test misfiles stations: Palisade's "COLO RIVER BELOW GRAND VALLEY **DIV**" is a river gage, and DWR types a canal wasteway as "Stream Gage".
+        - DWR / CDSS stations: `https://dwr.state.co.us/Tools/Stations/<abbrev>`
+        - USGS gages: `https://waterdata.usgs.gov/monitoring-location/USGS-<site number>/`
+
+        **Record it the one supported way.** Add or correct a row in [`pipelines/streamflow/data/lookups/station_class_review.csv`](https://github.com/CUPIDS-Lab/co-water-data/blob/main/pipelines/streamflow/data/lookups/station_class_review.csv) (`source, site_id, station_class, note, reviewed_on`), then regenerate the seed with the builder script:
+
+        ```bash
+        cd pipelines/streamflow && uv run python scripts/build_sites_seed.py
+        ```
+
+        **Never edit `sites.csv` by hand.** The builder makes up to four CDSS calls and about ten USGS calls; load your own CDSS key first (CONTRIBUTING.md, "Your CDSS API key"). Classes and their meanings are in [`docs/data-dictionary.md`](https://github.com/CUPIDS-Lab/co-water-data/blob/main/pipelines/streamflow/docs/data-dictionary.md).
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      description: The `source` column of the station's row in `pipelines/streamflow/data/lookups/sites.csv`.
+      options:
+        - dwr_cdss
+        - usgs_nwis
+    validations:
+      required: true
+  - type: input
+    id: site-id
+    attributes:
+      label: Site ID
+      description: The `site_id` from `sites.csv`, exactly as written (a DWR abbrev or a USGS site number with its leading zeros).
+      placeholder: COLPALCO
+    validations:
+      required: true
+  - type: input
+    id: full-name
+    attributes:
+      label: Station full name and operator
+      description: The full name and operator as the station page gives them, not as you remember them.
+      placeholder: "COLO RIVER BELOW GRAND VALLEY DIV NR PALISADE, CO (operator: USGS)"
+    validations:
+      required: true
+  - type: input
+    id: current-class
+    attributes:
+      label: Current class and basis
+      description: The station's `station_class` and `class_basis` in `sites.csv` today.
+      placeholder: "unclassified / none"
+    validations:
+      required: true
+  - type: dropdown
+    id: proposed-class
+    attributes:
+      label: Class you propose
+      description: Pick the current class again if your review confirms it. `conveyance` covers ditches, canals, feeders, pipelines and transmountain tunnels.
+      options:
+        - river
+        - conveyance
+        - storage
+        - spring
+        - lake
+        - groundwater
+        - facility
+        - tunnel-mine
+        - other
+        - Not sure yet (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Link the station page and say what the map location and full name show. This text becomes the `note` in the review row, so write it for the next reviewer.
+      placeholder: |
+        Station page: https://dwr.state.co.us/Tools/Stations/COLPALCO
+        Map: on the Colorado River main stem below the Grand Valley Diversion Dam, not on the canal.
+        Full name: "...BELOW GRAND VALLEY DIV..." says where the river gage sits (below the diversion dam); it is not a diversion structure.
+    validations:
+      required: true
+  - type: textarea
+    id: metadata
+    attributes:
+      label: Metadata problems (optional)
+      description: Anything else in the station's row that disagrees with the station page, such as coordinates, county, basin, status or period of record. Report it here; the builder or the pipeline code fixes it, not a hand edit.
+    validations:
+      required: false
+  - type: textarea
+    id: story-use
+    attributes:
+      label: Story use (optional)
+      description: A published story that cites this station, with a link. Give the outlet, date and the number it reports. Don't paste article text; a short quote of the sentence with the number is enough.
+      placeholder: 'The Colorado Sun, 2026-08-06, "Colorado River hits ''bleak'' new low in Palisade": cites USGS 09106150.'
+    validations:
+      required: false
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you open the PR
+      options:
+        - label: I decided from the station page, the map location and the full name together, not from the name alone.
+          required: true
+        - label: I will add the row to `station_class_review.csv`, set `reviewed_on` to my review date, and regenerate `sites.csv` with `scripts/build_sites_seed.py`, never by hand.
+          required: true
+        - label: My CDSS key stays in my git-ignored `.env` or `dwr_api.json`; it is not in this issue, the PR or any committed file.
+          required: true

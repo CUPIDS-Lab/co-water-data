@@ -1,0 +1,91 @@
+name: Reproduce a story
+description: Reproduce a number from a published Colorado water story with the Hub's pipelines, and say whether it holds up.
+title: "Reproduce a story: "
+labels: [type:data, good-first-issue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to plan the reproduction of one published Colorado water number: a flow, a reservoir level, a snowpack percentage, a call. The result is a short notebook in the pipeline's `notebooks/` folder that computes the number from the pipeline's own output and compares it with the story.
+
+        The template is the Palisade case: The Colorado Sun's 2026-08-06 story "Colorado River hits 'bleak' new low in Palisade" cites USGS gage 09106150. The streamflow pipeline gives daily means of 58.8, 65.6 and 83.2 cfs for 2026-08-04 to 08-06 (provisional), the lowest since April 2013. The story's 42.9 cfs is a 15-minute reading, which the pipeline does not pull. Saying exactly what differs, and why, is part of the work.
+
+        **Link, don't copy.** Give the story's public URL and quote only the sentence with the number. Don't paste article text, and never use content from a licensed database (Nexis Uni, ProQuest, NewsBank, Factiva) in an issue, a notebook or a PR. Keep live pulls small (`--sites` and similar options; see the pipeline README) and use your own CDSS key.
+  - type: input
+    id: story-url
+    attributes:
+      label: Story URL
+      description: The story's public URL. Add an Internet Archive (web.archive.org) link too if you can, so the comparison survives a moved page.
+      placeholder: https://coloradosun.com/...
+    validations:
+      required: true
+  - type: input
+    id: outlet-date
+    attributes:
+      label: Outlet and publication date
+      placeholder: The Colorado Sun, 2026-08-06
+    validations:
+      required: true
+  - type: textarea
+    id: number
+    attributes:
+      label: The number
+      description: The number, its units, the place and the date or period it refers to, and the one sentence that states it. Note any qualifier the story gives (provisional, percent of median, "as of" a date, a 15-minute or daily reading).
+      placeholder: |
+        42.9 cfs at USGS 09106150 (Colorado River below the Grand Valley Diversion near Palisade), early August 2026.
+        Sentence: "..."
+    validations:
+      required: true
+  - type: dropdown
+    id: pipeline
+    attributes:
+      label: Pipeline
+      description: The pipeline whose output you will compute the number from.
+      options:
+        - streamflow
+        - reservoir-storage
+        - snowpack
+        - climate-stations
+        - telemetry
+        - admin-calls
+        - water-supply-indices
+        - water-rights
+        - structures
+        - groundwater
+        - well-permits
+        - dam-safety
+        - irrigated-lands
+        - dwr-reference
+        - Not sure yet
+    validations:
+      required: true
+  - type: input
+    id: series
+    attributes:
+      label: Stations, sites or series
+      description: The IDs you will pull (gage numbers, DWR abbrevs, WDIDs, SNOTEL triplets) and the date range.
+      placeholder: "09106150 and COLPALCO, 2013-01-01 to 2026-08-31"
+    validations:
+      required: false
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Comparison
+      description: What you will compute and how you will compare it with the story's number. Say what you expect to differ and why (daily mean vs instantaneous reading, provisional vs approved values, later agency revisions, a different gage or period).
+      placeholder: |
+        Daily mean discharge for 2026-08-01 to 08-10 from data/processed; compare with the story's 42.9 cfs.
+        Expect the daily mean to be higher: the story reports a 15-minute minimum.
+        Also check the "lowest since" claim against the full record.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you open the PR
+      options:
+        - label: I link the story and quote only the sentence with the number; no article text and no licensed-database content goes into the repository.
+          required: true
+        - label: The notebook computes the number from the pipeline's output, with no hand-typed values, and its outputs are stripped before I commit.
+          required: true
+        - label: My CDSS key stays in my git-ignored `.env` or `dwr_api.json`; it is not in this issue, the notebook or the PR.
+          required: true

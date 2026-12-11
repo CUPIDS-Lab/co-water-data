@@ -24,7 +24,7 @@ Issues then surface on the **Colorado Water Data Hub** [Project board](https://g
 ## Filing an issue
 
 1. Search [open and closed issues](https://github.com/CUPIDS-Lab/co-water-data/issues?q=is%3Aissue) first, so you don't file a duplicate.
-2. Use the **Task** form (`.github/ISSUE_TEMPLATE/task.yml`) for work, or the **Data issue** form for a problem in a dataset.
+2. Use the **Task** form (`.github/ISSUE_TEMPLATE/task.yml`) for work, or the **Data issue** form for a problem in a dataset. Student lane work has its own forms: **Adopt a gage or station**, **Adopt a source** and **Reproduce a story** (see `CONTRIBUTING.md`, "Students start here").
 3. Give it one `type:*` label (plus `blocking`, `good-first-issue` or `help-wanted` where they apply) and a milestone.
 4. Link where it came from: the parent epic, the audit or memo that found it, the PR that surfaced it.
 5. Close it from the PR that finishes it (`Closes #N`). If a PR does only part of the work, use `Refs #N` and say on the issue what remains.

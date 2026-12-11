@@ -1,0 +1,81 @@
+name: Adopt a source
+description: Verify or improve one source in the catalog — confirm a needs_followup source, add match_hosts, fill a thin cell, or record a key or rate limit.
+title: "Adopt a source: "
+labels: [type:data, good-first-issue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to adopt one source in the curated catalog. The current vintage is the newest file in [`catalog/vintages/`](https://github.com/CUPIDS-Lab/co-water-data/tree/main/catalog/vintages) (its name is in [AGENTS.md](https://github.com/CUPIDS-Lab/co-water-data/blob/main/AGENTS.md)); every field is defined in [`docs/reference/DATA-DICTIONARY.md`](https://github.com/CUPIDS-Lab/co-water-data/blob/main/docs/reference/DATA-DICTIONARY.md). The catalog covers water supply, weather and water governance only.
+
+        **The catalog JSON is never edited in place.** A change is a new vintage: copy the current file to `colorado_environmental_data_sources.<YYYY-MM-DD>.json` (a second vintage the same day is `<YYYY-MM-DD>.<n>.json`), update `vintage`, `compiled_date` and `previous_vintage`, add an entry to its `changelog` block, and leave every older vintage as it is. Then run the checks:
+
+        ```bash
+        python3 catalog/validate_catalog.py          # checks the newest vintage
+        python3 -m unittest discover -s catalog      # matcher and validator tests
+        ```
+
+        Two open PRs that each add a vintage will collide, so say in this issue when you start one, and record the change in `docs/reference/decision-log.md`.
+
+        **Verify against the publisher's own pages**, not a news story, a search snippet or what you expect. Primary sources have overturned this repository's assumptions before (see the NREL/NLR note in AGENTS.md).
+  - type: dropdown
+    id: task
+    attributes:
+      label: What you will do
+      options:
+        - Verify a needs_followup source (confirm its links, license and hub; set verification_status)
+        - Add or fix match_hosts / match_keywords
+        - Fill a thin catalog cell (add a missing water or weather source)
+        - Record a key requirement or rate limit (auth, auth_note, rate_limit, limits_url)
+        - Re-check a verified source (moved links, a changed license, an erosion risk)
+    validations:
+      required: true
+  - type: input
+    id: source-id
+    attributes:
+      label: Source id
+      description: The source's `id` in the current vintage, or "new" plus a proposed id for a source that is not cataloged yet.
+      placeholder: water-state-cdss-dwr
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence from the publisher
+      description: Each page you checked, with its URL and the date you checked it, and what it says. For a key or rate limit, link the page that states it; if the publisher states none, say so (the field is then null).
+      placeholder: |
+        2027-01-20: https://dwr.state.co.us/Rest/GET/Help — anonymous: 1,000 calls and 600,000 rows per day; registered keys get higher limits.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-values
+    attributes:
+      label: Proposed field values
+      description: The fields you will add or change in the new vintage, as JSON. Leave out fields you are not changing.
+      render: json
+      placeholder: |
+        {
+          "auth": "optional_key",
+          "rate_limit": "Anonymous: 1,000 calls and 600,000 rows per day. Registered keys get higher limits on request.",
+          "limits_url": "https://dwr.state.co.us/Rest/GET/Help"
+        }
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Anything left unresolved, such as a license the publisher does not state (keep it `verify`) or a gap you triaged as deferred or not applicable. Tribal data follows the CARE principles; coordinate with the maintainers before cataloging it.
+    validations:
+      required: false
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you open the PR
+      options:
+        - label: My change goes in a new dated vintage file with a `changelog` entry; no existing vintage is edited.
+          required: true
+        - label: Every value comes from the publisher's own page, linked above with the date I checked it.
+          required: true
+        - label: I record whether a source needs a key, never a key itself.
+          required: true
