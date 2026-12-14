@@ -45,7 +45,7 @@ def test_live_run_with_a_failed_request_exits_partial(sandbox, monkeypatch):
         (sandbox / "audit" / "fetch_errors.json").write_text('[{"source": "dwr_gw_levels"}]')
         return sorted((sandbox / "original").rglob("*_p001.json"))
     monkeypatch.setattr(fetch, "fetch_all", fake_fetch_all)
-    monkeypatch.setattr(pipeline.sources, "discover", lambda vintage: [])
+    monkeypatch.setattr(pipeline.sources, "discover", lambda vintage, **kw: [])
     assert pipeline.run(mode="live", vintage="2026-12-09", log=lambda *_: None) == pipeline.EX_PARTIAL
 
 
@@ -87,3 +87,24 @@ def test_well_tables_carry_reference_names(sandbox):
     out = clean.with_reference_names(pd.DataFrame({"division": [0, None],
                                                    "waterDistrict": [0, 99]}))
     assert out[["divisionName", "waterDistrictName"]].isna().all().all()
+
+
+def test_resumed_run_anchors_monthly_windows_to_the_vintage(sandbox, monkeypatch):
+    """A `--no-fresh --vintage <date>` resume days later must ask for the same
+    `modified` windows (same keys) the first day saved, not a new set (#155)."""
+    import datetime as dt
+
+    asked = []
+
+    def fake_fetch_all(arts, *, log=print, force=False):
+        asked.extend(a.key for a in arts if a.key.startswith("mod"))
+        return []
+    monkeypatch.setattr(fetch, "fetch_all", fake_fetch_all)
+    monkeypatch.setattr(fetch, "fetch_usgs", lambda *a, **k: [])
+    monkeypatch.setattr(pipeline, "_usgs_ids", lambda vintage: [])
+    pipeline.run(mode="live", fresh=False, vintage="2026-12-10", log=lambda *_: None)
+    expected = {a.key for a in pipeline.sources.discover("2026-12-10", today=dt.date(2026, 12, 10))
+                if a.key.startswith("mod")}
+    assert set(asked) == expected
+    last_window = max(expected)
+    assert last_window <= "mod20261210"

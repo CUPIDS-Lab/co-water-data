@@ -2,6 +2,14 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-14 — Groundwater: the network-only history vintage is complete; windows follow `--vintage` (#155)
+
+**Context.** The first `--mode history --network-only` pull ran over five keyed days (2026-12-10 to 2026-12-14). DWR's keyed **call** limit is about 2,000 a day, and the throttle breaker (#238, #240) stopped each day's run cleanly. The finished vintage holds 600,161 measurements at 2,094 wells (the full record of all 1,813 network wells plus the two-year window for the rest) and 14,278 picks for 5,446 log wells. Each resume re-requested the monthly `modified` windows, because they were anchored to the run date.
+
+**Decision.** `run()` anchors the windows to `--vintage` (`sources.discover(vintage, today=<vintage date>)`). On a fresh run the vintage is today, so nothing changes there.
+
+**Consequences.** A resume spends no calls on windows it already has. A vintage's windows describe that vintage's date, not the day the last resume ran. Rows modified after the vintage date reach the next monthly run instead.
+
 ## 2026-12-11 — A minimal dev container: Python 3.12 image, pinned uv, no pipeline synced on create (#77)
 
 - **Context:** students in INFO 4871/5871 need `uv sync` + `uv run pytest` to work on a fresh Codespace or clone for whichever pipeline they own. There are fifteen uv projects (`_core` and fourteen pipelines), each with its own lockfile.
