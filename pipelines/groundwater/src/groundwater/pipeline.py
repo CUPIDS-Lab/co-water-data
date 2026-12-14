@@ -113,7 +113,11 @@ def run(*, mode: str = "demo", fresh: bool = True, vintage: str | None = None,
         seed_demo_usgs(vintage)
     else:
         n_errors = len(_fetch_errors())
-        saved = fetch.fetch_all(sources.discover(vintage), log=log)
+        # Anchor the monthly windows to the vintage, not to the clock: a resumed
+        # `--no-fresh --vintage <date>` run then finds its saved windows instead of
+        # requesting a new set under new keys every day (#155).
+        windows_to = _dt.date.fromisoformat(vintage)
+        saved = fetch.fetch_all(sources.discover(vintage, today=windows_to), log=log)
         saved += fetch.fetch_usgs(vintage, _usgs_ids(vintage), log=log)
         if mode == "history":
             well_ids = wells or _ids(vintage, "wells", network_only=network_only)
