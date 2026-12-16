@@ -1,11 +1,12 @@
 """Divisions 4-7 from DWR REST: ``structures/parcelusets`` by water district (#161).
 
-The file server has no irrigated-lands geodatabase for Divisions 4-7 (or District 47,
-which is in Division 6), and ``cdss.colorado.gov``, which links their shapefiles,
-refuses scripted requests. DWR's REST endpoint ``structures/parcelusets`` serves the
-same parcels from the same database: one row per parcel per surface-water structure
+DWR's REST endpoint ``structures/parcelusets`` serves the CDSS irrigated parcels from
+the same database as the geodatabases: one row per parcel per surface-water structure
 (ditch) that can deliver to it, per mapped year, with crop, irrigation method, the
-parcel's acres and the acres prorated over its ditches.
+parcel's acres and the acres prorated over its ditches. It was the only source for
+Divisions 4-7 (District 47 included) until their geodatabases were found on the file
+server (2026-12-16); it is kept as the ``parcel_uses`` tables, and :func:`crosscheck`
+now compares it with those geodatabases parcel by parcel, division by division.
 
 The endpoint requires ``wdid`` but accepts a wildcard, so ``wdid=38*`` returns every
 structure of water district 38 in one call: about 41 calls for the four divisions
@@ -15,11 +16,12 @@ the same number as the geodatabase ``PARCEL_ID`` (#193; authoritative IDs are
 published, #178); the list goes through ``personal_info.check_fields``. A key (``CDSS_API_KEY``) raises the daily limits but
 is not needed for this volume.
 
-Districts in ``crosscheck_districts`` are pulled to the same raw tree and used only by
-:func:`crosscheck`, which matches them parcel by parcel with the geodatabase on
-(ditch WDID, year, parcel ID): ``acresTotal`` must equal the parcel's acres and
-``acresProrated`` those acres divided by its number of ditch WDIDs. On 2026-12-09 all
-15,309 rows of District 3's first page matched, with equal acres.
+Districts in ``crosscheck_districts`` (District 3) are pulled to the same raw tree and
+used only by :func:`crosscheck`, which matches REST rows parcel by parcel with the
+geodatabase on (ditch WDID, year, parcel ID): ``acresTotal`` must equal the parcel's
+acres and ``acresProrated`` those acres divided by its number of ditch WDIDs. On
+2026-12-09 all 15,309 rows of District 3's first page matched, with equal acres. The
+audit runs the same check on every published division (4-7) against its geodatabase.
 
 DWR answers 404 for a query with zero records and 403 once the daily limit is spent.
 A 404 is recorded as an empty district; a 403 or any other failure is logged to
@@ -320,6 +322,24 @@ def _close(a: pd.Series, b: pd.Series) -> pd.Series:
     return (a - b).abs() <= CROSSCHECK_TOLERANCE * b.abs().clip(lower=1.0)
 
 
+def _gis_rows(parcels: pd.DataFrame, districts: set[str]) -> pd.DataFrame:
+    """One row per geodatabase parcel per ditch WDID in ``districts``, with its acres
+    and its acres split evenly over all of its ditches."""
+    if "source_cal_year" not in parcels:
+        parcels = parcels.assign(source_cal_year=parcels["cal_year"])
+    p = parcels[["cal_year", "source_cal_year", "parcel_id", "acres", "sw_wdids"]].copy()
+    p = p[p["sw_wdids"].fillna("") != ""]
+    p["wdid"] = p["sw_wdids"].str.split(schema.LIST_SEP)
+    p["n_sw"] = p["wdid"].str.len()
+    p = p.explode("wdid")
+    p["prorated"] = p["acres"].astype(float) / p["n_sw"]
+    p = p[p["wdid"].str[:2].isin(districts)]
+    return p.assign(cal_year=pd.to_numeric(p["cal_year"]).astype("Int64"),
+                    source_cal_year=pd.to_numeric(p["source_cal_year"]).astype("Int64"),
+                    parcel_id=pd.to_numeric(p["parcel_id"]).astype("Int64"))[
+        ["wdid", "cal_year", "source_cal_year", "parcel_id", "acres", "prorated"]]
+
+
 def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
     """Match REST rows with the geodatabase parcels, parcel by parcel (#193).
 
@@ -327,42 +347,58 @@ def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
     acres and its acres split evenly over those ditches. Rows are matched on
     ``(wdid, cal_year, parcel_id)``; a matched row agrees when REST ``acresTotal``
     equals the parcel's acres and ``acresProrated`` the prorated acres. Only ditches
-    of the cross-check districts are compared (by the WDID's district, so a parcel in
-    a neighboring district served by one of their ditches is included).
+    of the REST rows' water districts are compared (by the WDID's district, so a
+    parcel in a neighboring district served by one of their ditches is included),
+    and only years both sides map: a year only one side has (REST maps 2025 in
+    Divisions 4-7, their geodatabases stop at 2023) is listed, not counted as a
+    mismatch.
+
+    REST ``calYear`` 0 is not a year. It matches geodatabase parcels whose
+    ``CAL_YEAR`` attribute is 0 (227 parcels of Division 5's 2023 layer, 2026-12-16),
+    so those rows are matched separately on ``(wdid, parcel_id)`` against parcels
+    whose ``source_cal_year`` is 0 (``rest_cal_year_0_matched``).
     """
     if rest_raw.empty or parcels.empty:
         return {"compared": 0}
-    p = parcels[["cal_year", "parcel_id", "acres", "sw_wdids"]].copy()
-    p = p[p["sw_wdids"].fillna("") != ""]
-    p["wdid"] = p["sw_wdids"].str.split(schema.LIST_SEP)
-    p["n_sw"] = p["wdid"].str.len()
-    p = p.explode("wdid")
-    p["prorated"] = p["acres"].astype(float) / p["n_sw"]
     districts = {f"{int(w):02d}" for w in rest_raw["water_district"].unique()}
-    p = p[p["wdid"].str[:2].isin(districts)]
-    gis = p.assign(cal_year=pd.to_numeric(p["cal_year"]).astype("Int64"),
-                   parcel_id=pd.to_numeric(p["parcel_id"]).astype("Int64"))[
-        ["wdid", "cal_year", "parcel_id", "acres", "prorated"]]
+    gis = _gis_rows(parcels, districts)
     rest = pd.DataFrame({
         "wdid": rest_raw["wdid"].astype(str),
         "cal_year": pd.to_numeric(rest_raw["calYear"]).astype("Int64"),
         "parcel_id": pd.to_numeric(rest_raw["parcelId"]).astype("Int64"),
         "rest_total": pd.to_numeric(rest_raw["acresTotal"]),
         "rest_prorated": pd.to_numeric(rest_raw["acresProrated"])})
+    undated = rest[rest["cal_year"] == 0]
+    rest = rest[rest["cal_year"] != 0]
+    gis_years = set(gis["cal_year"].dropna().astype(int))
+    rest_years = set(rest["cal_year"].dropna().astype(int))
+    years = gis_years & rest_years
+    gis_y = gis[gis["cal_year"].isin(years)].drop(columns="source_cal_year")
+    rest_y = rest[rest["cal_year"].isin(years)]
     key = ["wdid", "cal_year", "parcel_id"]
-    m = gis.merge(rest, on=key, how="outer", indicator=True)
+    m = gis_y.merge(rest_y, on=key, how="outer", indicator=True)
     both = m[m["_merge"] == "both"].copy()
     both["agrees"] = (_close(both["rest_total"], both["acres"])
                       & _close(both["rest_prorated"], both["prorated"]))
     both["diff"] = (both["rest_total"] - both["acres"].astype(float)).abs()
     worst = both[~both["agrees"]].sort_values("diff", ascending=False).head(5)
+    zero = gis[gis["source_cal_year"] == 0].drop_duplicates(["wdid", "parcel_id"])
+    zm = undated.merge(zero[["wdid", "parcel_id", "cal_year", "acres"]],
+                       on=["wdid", "parcel_id"], how="inner", suffixes=("", "_gis"))
+    zm = zm[_close(zm["rest_total"], zm["acres"])]
     return {
         "districts": sorted(districts),
+        "years": sorted(years),
+        "years_only_in_gis": sorted(gis_years - rest_years),
+        "years_only_in_rest": sorted(rest_years - gis_years),
         "compared": len(both),
         "agree": int(both["agrees"].sum()),
         "only_in_gis": int((m["_merge"] == "left_only").sum()),
         "only_in_rest": int((m["_merge"] == "right_only").sum()),
         "rest_without_parcel_id": int(rest["parcel_id"].isna().sum()),
+        "rest_cal_year_0": len(undated),
+        "rest_cal_year_0_matched": len(zm),
+        "rest_cal_year_0_layer_years": sorted(int(y) for y in zm["cal_year_gis"].unique()),
         "gis_acres": round(float(both["prorated"].sum()), 1),
         "rest_acres": round(float(both["rest_prorated"].sum()), 1),
         "worst": [{"wdid": w, "cal_year": int(y), "parcel_id": int(i),
@@ -371,3 +407,12 @@ def crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict:
                                            worst["parcel_id"], worst["acres"],
                                            worst["rest_total"], strict=True)],
     }
+
+
+def crosscheck_divisions(parcels: pd.DataFrame, rest_raw: pd.DataFrame) -> dict[int, dict]:
+    """:func:`crosscheck` per division of the published REST rows (#161): Divisions
+    4-7 against their geodatabases, District 47 inside Division 6."""
+    if rest_raw.empty:
+        return {}
+    return {int(d): crosscheck(parcels, g)
+            for d, g in rest_raw.groupby("division", sort=True)}

@@ -148,13 +148,17 @@ def test_crosscheck_matches_parcel_by_parcel():
 
 
 def test_crosscheck_flags_disagreement_and_unmatched_parcels():
-    parcels = _parcels([(2020, 101, 10.0, "0300500"), (2015, 104, 5.0, "0300700"),
-                        (2020, 105, 9.0, "0800100")])             # another district: ignored
+    parcels = _parcels([(2020, 101, 10.0, "0300500"), (2020, 104, 5.0, "0300700"),
+                        (2020, 105, 9.0, "0800100"),              # another district: ignored
+                        (2015, 107, 2.0, "0300500")])             # a year REST lacks: listed
     rest = _rest([("0300500", 2020, 101, 12.0, 12.0),             # acres disagree
-                  ("0300500", 2020, 106, 1.0, 1.0)])              # parcel not in the geodatabase
+                  ("0300500", 2020, 106, 1.0, 1.0),               # parcel not in the geodatabase
+                  ("0300500", 2025, 108, 1.0, 1.0)])              # a year the geodatabase lacks
     x = parcel_uses.crosscheck(parcels, rest)
     assert (x["compared"], x["agree"]) == (1, 0)
     assert x["only_in_gis"] == 1 and x["only_in_rest"] == 1
+    assert (x["years"], x["years_only_in_gis"], x["years_only_in_rest"]) == ([2020], [2015],
+                                                                            [2025])
     assert x["worst"][0] == {"wdid": "0300500", "cal_year": 2020, "parcel_id": 101,
                              "gis_acres": 10.0, "rest_acres": 12.0}
 
@@ -176,3 +180,19 @@ def test_audit_reports_the_rest_pull(demo_frames):
     assert report["rest_crosscheck"]["compared"] == 0
     text = (config.AUDIT / "summary-latest.md").read_text()
     assert "## Divisions 4-7" in text
+    assert "### REST against the Divisions 4-7 geodatabases" in text
+
+
+def test_audit_crosschecks_each_division_against_its_geodatabase(demo_frames):
+    """#161: the trimmed real REST pages of Districts 47 and 72 against the trimmed real
+    District 47 and Division 5 geodatabases (both from the live files of 2026-12-16)."""
+    xs = json.loads((config.AUDIT / "audit.json").read_text())["rest_crosscheck_divisions"]
+    d6, d5 = xs["6"], xs["5"]
+    # District 47: all five REST rows match a parcel with equal acres; the geodatabase
+    # also has parcel 64700094's second ditch (4700616), which the page leaves out
+    assert (d6["years"], d6["compared"], d6["agree"]) == ([1952, 2020], 5, 5)
+    assert (d6["only_in_gis"], d6["only_in_rest"]) == (1, 0)
+    # District 72: three 2020 rows agree; REST calYear 0 is the 2023 layer's CAL_YEAR 0
+    assert (d5["years"], d5["compared"], d5["agree"]) == ([2020], 3, 3)
+    assert (d5["rest_cal_year_0"], d5["rest_cal_year_0_matched"]) == (2, 2)
+    assert d5["rest_cal_year_0_layer_years"] == [2023]

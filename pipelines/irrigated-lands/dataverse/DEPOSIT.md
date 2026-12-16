@@ -25,7 +25,7 @@ The snapshots are committed to git as well; each Dataverse version carries every
 2. **Set the collection.** `DATAVERSE_COLLECTION` must be an existing, published collection alias your account can create datasets in (the scripts default to `cupids-lab` as a placeholder; confirm the real alias).
 3. **Test on the demo server first:** `DATAVERSE_URL=https://demo.dataverse.org DATAVERSE_API_TOKEN=xxxx ./deposit-dataverse.sh --create`, then run it again without `--create` to see a new version. The trial records a demo id in `persistent-id.txt`: restore the file afterwards (`git checkout -- persistent-id.txt`) and never commit a demo id.
 
-> Run the pipeline first so `data/processed/` exists: `uv run python -m irrigated_lands.pipeline --mode live --fresh` (about 1.2 GB downloaded and discarded, plus about 42 DWR REST calls; `CDSS_API_KEY` optional).
+> Run the pipeline first so `data/processed/` exists: `uv run python -m irrigated_lands.pipeline --mode live --fresh` (ten zips, about 1.25 GB downloaded and discarded, plus about 42 DWR REST calls; `CDSS_API_KEY` optional).
 
 ## Deposit it
 

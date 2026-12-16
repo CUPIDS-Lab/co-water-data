@@ -33,8 +33,9 @@ def test_processed_schema_is_person_free(demo_frames):
 def test_no_zip_is_written_under_data(demo_frames, sandbox):
     assert not list(sandbox["DATA"].rglob("*.zip"))
     assert {p.name for p in sandbox["PARCELS_DIR"].iterdir()} == {
-        "div1.csv", "div2.csv", "republican.csv"}
-    assert set(fetch.read_manifest()["div1"]["fields_not_read"]) == {"COMMENTS"}  # #142
+        "div1.csv", "div2.csv", "republican.csv", "div5.csv", "dist47.csv"}
+    for name in ("div1", "div5", "dist47"):  # free text is never read (#142)
+        assert set(fetch.read_manifest()[name]["fields_not_read"]) == {"COMMENTS"}
 
 
 def test_committed_snapshots_are_person_free():

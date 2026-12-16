@@ -13,7 +13,9 @@ All checks are informational; column and key failures stop a table earlier, in
   division and water-district codes missing from the DWR reference lookups.
 - **Divisions 4-7 (DWR REST, #161):** districts pulled, rows and years per division,
   fetch errors, and the parcel-by-parcel cross-check of the REST rows against the
-  geodatabase parcels of the ``crosscheck_districts`` (see ``parcel_uses.crosscheck``).
+  geodatabase parcels (see ``parcel_uses.crosscheck``): District 3 against Division 1's
+  geodatabase, and each of Divisions 4-7 against its own (District 47's in Division 6),
+  in the years both sides map.
 - **Personal information:** fields the zips hold that rule 2 drops (``WELL_NAME`` on
   well layers, the free-text ``COMMENTS``), with the number of layers carrying each. None of them is read. The
   parcel ids ``PARCEL_ID`` and ``MASTER_ID`` are read and published (#103).
@@ -123,6 +125,31 @@ def rest_section(frames: dict[str, pd.DataFrame], report: dict) -> list[str]:
         else:
             L += ["", "Cross-check: nothing to compare" + (f" ({x['error']})" if "error" in x
                                                           else ".")]
+        L += division_crosscheck(frames["irrigated_parcels"], parcel_uses.load(), report)
+    return L
+
+
+def division_crosscheck(parcels: pd.DataFrame, rest_raw: pd.DataFrame,
+                        report: dict) -> list[str]:
+    """Each REST division against its geodatabase, parcel by parcel (#161)."""
+    xs = parcel_uses.crosscheck_divisions(parcels, rest_raw)
+    report["rest_crosscheck_divisions"] = xs
+    L = ["", "### REST against the Divisions 4-7 geodatabases", "",
+         ("Parcel by parcel on ditch WDID, year and parcel ID, in the years both map; "
+          f"agreement within {parcel_uses.CROSSCHECK_TOLERANCE:.1%} on total and "
+          "prorated acres. REST `calYear` 0 rows are matched on ditch and parcel ID to "
+          "geodatabase parcels whose `CAL_YEAR` attribute is 0."), "",
+         ("| division | years compared | rows compared | agree | only in geodatabase "
+          "| only in REST | REST years not in the geodatabase | REST year 0 matched |"),
+         "|--:|---|--:|--:|--:|--:|---|--:|"]
+    for div, x in xs.items():
+        if not x.get("compared") and not x.get("rest_cal_year_0"):
+            L.append(f"| {div} | none | 0 | 0 | | | | |")
+            continue
+        L.append(f"| {div} | {', '.join(map(str, x['years'])) or 'none'} | "
+                 f"{x['compared']:,} | {x['agree']:,} | {x['only_in_gis']:,} | "
+                 f"{x['only_in_rest']:,} | {', '.join(map(str, x['years_only_in_rest']))} | "
+                 f"{x['rest_cal_year_0_matched']:,} of {x['rest_cal_year_0']:,} |")
     return L
 
 

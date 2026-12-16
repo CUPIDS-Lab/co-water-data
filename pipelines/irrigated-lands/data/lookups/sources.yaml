@@ -2,12 +2,18 @@
 # Edited by hand; read by irrigated_lands.config.load_sources_config().
 #
 # The CDSS irrigated-lands geodatabases, one zip per decision support system, on the
-# DNR file server. Verified live on 2026-12-09: these five answer anonymously. The
-# 2015 data.colorado.gov entries (jyac-sz73, skhd-gsmf, v8ju-6jxn, kx4j-dfsw,
-# n8rg-chz7, 5w9e-3xp6, 6me5-2zcm) point at retired hosts. The same naming pattern
-# for Divisions 4-7 and District 47 returns 404, and cdss.colorado.gov, which links
-# the per-year shapefiles for those divisions, refuses scripted requests (HTTP 403);
-# see AGENTS.md and the follow-up issue.
+# DNR file server. Divisions 1-3 verified live on 2026-12-09; Divisions 4-7, District 47
+# and the newer Republican file on 2026-12-16 (#161). The 2015 data.colorado.gov entries
+# (jyac-sz73, skhd-gsmf, v8ju-6jxn, kx4j-dfsw, n8rg-chz7, 5w9e-3xp6, 6me5-2zcm) point
+# at retired hosts.
+#
+# Divisions 4-7 and District 47 are named <area>_Irrigated_Lands_FGB.zip ("FGB" = ESRI
+# file geodatabase), not <area>_Irrigated_Lands_gdb.zip as for Divisions 1-3, which is
+# why the guessed names returned 404 on 2026-12-09. The names were found on 2026-12-16
+# in the file server's public CrushFTP folder listing (see AGENTS.md "Survey notes");
+# the pipeline uses these fixed URLs and does not list the folder. Each also has a
+# shapefile zip (Div4_Irrig_Shapefiles.zip ... Dist47_Irrigated_Lands_Shapefiles.zip)
+# holding the same layers; those are not archived.
 #
 # Personal information (GOVERNANCE.md §Personal information in public agency records,
 # #93): a geodatabase cannot select columns before download, and some zips also hold
@@ -18,13 +24,14 @@
 # are DWR's own parcel ID numbers and are read and published as-is (GOVERNANCE.md
 # "Authoritative ID numbers are published"; maintainer decision 2026-12-09, #103).
 #
-# Divisions 4-7 (District 47 is in Division 6) have no geodatabase on the file server
-# (#161; the names tried are in AGENTS.md). Their parcels come from the DWR REST
-# endpoint structures/parcelusets instead (`rest` below): one row per parcel per
-# surface-water structure per mapped year. The endpoint needs `wdid`, but accepts a
-# wildcard, so `wdid=<2-digit water district>*` returns a whole district in one call.
-# `fields` leaves out structureName (code refuses it). parcelId is DWR's parcel ID, the
-# same number as the geodatabase PARCEL_ID, and is published as-is (#193).
+# DWR REST structures/parcelusets (`rest` below) gives the same parcels per
+# surface-water structure: one row per parcel per ditch per mapped year. It was the
+# only source for Divisions 4-7 until their geodatabases were found (#161), and is kept
+# as the `parcel_uses` tables and as a parcel-by-parcel cross-check of the geodatabases.
+# The endpoint needs `wdid`, but accepts a wildcard, so `wdid=<2-digit water district>*`
+# returns a whole district in one call. `fields` leaves out structureName (code refuses
+# it). parcelId is DWR's parcel ID, the same number as the geodatabase PARCEL_ID, and is
+# published as-is (#193).
 
 gis:
   base_url: "https://dnrftp.state.co.us/CDSS/GIS"
@@ -51,7 +58,10 @@ gis:
       title: "Rio Grande (Division 3) irrigated lands and RGDSS model layers, geodatabase"
       extract: true
     republican:
-      file: Republican_Irrigated_Lands_gdb.zip
+      # The file the CDSS Division 1 page links since 2026 (server date 2026-04-08; 2010,
+      # 2015-2025). It replaced Republican_Irrigated_Lands_gdb.zip (2025-06-10; 2010,
+      # 2015-2024) on 2026-12-16: same layer names and fields, one more year.
+      file: Republican_Irrigated_FGB.zip
       title: "Republican River basin (Division 1) irrigated lands, RRDSS geodatabase"
       extract: true
     republican_shapefiles:
@@ -59,6 +69,27 @@ gis:
       file: Republican_Shapefiles.zip
       title: "Republican River basin irrigated lands, shapefiles"
       extract: false
+    div4:
+      file: Div4_Irrigated_Lands_FGB.zip
+      title: "Gunnison (Division 4) irrigated lands, GRDSS geodatabase"
+      extract: true
+    div5:
+      file: Div5_Irrigated_Lands_FGB.zip
+      title: "Colorado (Division 5) irrigated lands, CRDSS geodatabase"
+      extract: true
+    div6:
+      # Yampa and White basins; District 47 (North Platte) is in its own zip below
+      file: Div6_Irrigated_Lands_FGB.zip
+      title: "Yampa and White (Division 6) irrigated lands, YRDSS geodatabase"
+      extract: true
+    div7:
+      file: Div7_Irrigated_Lands_FGB.zip
+      title: "San Juan and Dolores (Division 7) irrigated lands, SJDSS geodatabase"
+      extract: true
+    dist47:
+      file: Dist47_Irrigated_Lands_FGB.zip
+      title: "North Platte (District 47, Division 6) irrigated lands, geodatabase"
+      extract: true
 
 rest:
   base_url: "https://dwr.state.co.us/Rest/GET/api/v2"

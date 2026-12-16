@@ -7,9 +7,10 @@
   district, crop and irrigation method, with DWR division and district names (#94).
 - ``gis_archive``: one row per upstream zip: URL, size, sha256, ``Last-Modified``,
   retrieval time and the layers read. The archive record of the exact bytes.
-- ``parcel_uses`` (#161): Divisions 4-7 from DWR REST ``structures/parcelusets``, one
-  row per parcel per ditch WDID per mapped year, with DWR's ``parcel_id`` (#193; the
-  same number as the geodatabase ``PARCEL_ID``); no structure name.
+- ``parcel_uses`` (#161): Divisions 4-7 from DWR REST ``structures/parcelusets`` (also
+  in the geodatabases since 2026-12-16), one row per parcel per ditch WDID per mapped
+  year, with DWR's ``parcel_id`` (#193; the same number as the geodatabase
+  ``PARCEL_ID``); no structure name.
 - ``parcel_use_acres`` (#161): prorated acres and rows by division, water district,
   year, crop and irrigation method, with DWR names.
 
@@ -42,7 +43,7 @@ COLUMNS: dict[str, list[str]] = {
     "parcel_uses": _USES,
     "parcel_use_acres": _USE_ACRES,
 }
-#: Unique keys (``None`` for parcels: ``PARCEL_ID`` is 0 or repeated on 8 rows upstream).
+#: Unique keys (``None`` for parcels: ``PARCEL_ID`` is 0 or repeated on 10 rows upstream).
 KEYS: dict[str, list[str] | None] = {
     "irrigated_parcels": None,
     "irrigated_acres": ["region", "cal_year", "division", "water_district", "crop_type",

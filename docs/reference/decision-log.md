@@ -2,6 +2,21 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-16 — Irrigated lands: Divisions 4–7 and District 47 from files, REST kept; the Republican file swapped (#161)
+
+**Context.** Divisions 4–7 (District 47 included) came only from DWR REST `structures/parcelusets` (#180), because their geodatabases could not be found on the DNR file server under the Division 1–3 naming. On 2026-12-16 the server's public folder listing (CrushFTP; an anonymous `getXMLListing` call the folder page itself makes) showed them as `<area>_Irrigated_Lands_FGB.zip`, plus shapefile zips of the same layers. The CDSS Division 1 page also now links `Republican_Irrigated_FGB.zip` instead of the `Republican_Irrigated_Lands_gdb.zip` the pipeline read.
+
+**Decisions.**
+- **Fixed URLs, not the listing.** The pipeline names the five new zips in `sources.yaml`, as for Divisions 1–3. The listing depends on a session cookie and an undocumented CrushFTP call; it is recorded (pipeline AGENTS.md, the 2026-12-16 audit note) as how the names were found, not used at run time.
+- **Geodatabases, not shapefiles.** The FGB zips are the same format as the Division 1–3 zips and the existing reader read them unchanged, with every configured column present. The shapefile zips are not archived (same layers), and no shapefile reader was added.
+- **Same mapping, no new columns.** The new layers carry the same fields; the extra ones (`PERENNIAL`, `GW_TYPE*`, `GW_CLASS*`, `IRR`, `GWZONE`, `FARM_UNIT`, `ORIG_FID`) stay unread, and `COMMENTS` stays dropped under rule 2.
+- **Keep the REST tables.** `parcel_uses` stays: REST maps 2025, which the files don't yet, and gives a parcel's ditches as rows. It also becomes the check on the files: the audit matches REST and geodatabase parcel by parcel per division, in the years both map. A year only one side maps is listed, not counted as a mismatch, since otherwise every REST 2025 row would read as a disagreement.
+- **REST `calYear` 0 is matched to `CAL_YEAR` 0 parcels.** In Division 5, REST's "undated" rows are the 2023 layer's parcels whose `CAL_YEAR` attribute is 0 (same districts, same parcel IDs, same acres). `cal_year` in `irrigated_parcels` stays the layer year, so those rows count as 2023 there and as 0 in `parcel_uses`.
+- **`republican` swapped in place.** The archive name stays `republican`, so the snapshot shows the new file as a changed sha256 and the old file's checksum stays in the 2026-12-09 snapshot. It was a drop-in: same layer names and fields; it adds 2025 and revises a few 2015–2017 parcels.
+- **A snapshot from a GIS-only run.** The 2026-12-16 pair was written from a live download of all ten zips without the REST pull (no DWR quota that day), with `snapshots.write_pair`. The snapshot covers only the zips, so the REST pull is not needed for it; the pipeline itself still writes a snapshot only when every table builds.
+
+**Consequences.** `irrigated_acres` and the snapshots now cover all seven divisions from files. Division 6's file and District 47's file don't overlap. The full REST cross-check for Divisions 4–7 waits on the DWR quota (#247).
+
 ## 2026-12-16 — Dataverse deposits carry the code that built them, under `code/` (#234; revises 2026-12-09 "data and docs only")
 
 **Context.** On 2026-12-09 the maintainer decided that the Dataverse datasets hold data and documentation only, with the code archived separately per release (#234), because the first demo trial's code could not run (no `pipelines/_core`, no lockfile), was MIT under a CC BY dataset, and churned every version. #234 then listed three separate archives (Zenodo, a Dataverse software dataset, Software Heritage). Each needs its own identifier, which every data deposit would have to link to.
