@@ -6,14 +6,16 @@
 # deposited) and DV_EXTRA_UPLOADS (folders beyond the shared layout), sources this file, and
 # calls `dv_main "$@"`. Keep the two implementations in step.
 #
-# The dataset's layout (#79): data and documentation only; the code stays in the repository
-# at the commit the generated README names.
+# The dataset's layout (#79, #234): the data, its documentation, and the code that built it.
 #   README.md, LICENSE-data.md   written for each deposit by co_pipeline_core/deposit_readme.py
 #                                (run with python3 -I, standard library only), so both twins
 #                                write the same bytes
 #   data/                        data/processed/
 #   documentation/               docs/, and data/lookups/ as documentation/reference-tables/
 #   quality/                     data/audit/, filtered by dv_quality
+#   code/                        the code at the commit the README names, listed by
+#                                co_pipeline_core/deposit_code.py (python3 -I, the same rule
+#                                as the Python twin): code/<pipeline>/, code/_core/, code/LICENSE
 # Every upload sends tabIngest:false, so Dataverse keeps each file exactly as deposited.
 #
 #   (no flag)     add a new draft version to the dataset in dataverse/persistent-id.txt
@@ -196,7 +198,7 @@ dv_main() {
   command -v jq >/dev/null || dv_die "jq is required"
   command -v curl >/dev/null || dv_die "curl is required"
   command -v "${DV_PYTHON:-python3}" >/dev/null \
-    || dv_die "python3 is required (it writes README.md and LICENSE-data.md; no packages needed)"
+    || dv_die "python3 is required (it writes README.md and LICENSE-data.md and lists code/; no packages needed)"
   [ -f "$manifest" ] || dv_die "missing $manifest"
   jq -e '.datasetVersion.metadataBlocks.citation.fields
          | map(select(.value != null and .value != "" and .value != [])) | map(.typeName)
@@ -214,7 +216,15 @@ dv_main() {
 
   DV_TMP="$(mktemp -d)"; tmp="$DV_TMP"
   trap 'rm -rf "$DV_TMP"' EXIT
+  local dry_flag=() exclude_args=() x
+  [ "$dry" = 1 ] && dry_flag=(--dry-run)
+  for x in ${DV_EXCLUDE[@]+"${DV_EXCLUDE[@]}"}; do exclude_args+=(--exclude "$x"); done
   dv_collect > "$tmp/local.tsv"
+  # code/: the files git tracks in the pipeline, pipelines/_core and the kit's code_extra
+  # folders, by the same Python code as the other twin (exit 2: no git checkout).
+  "${DV_PYTHON:-python3}" -I "$DV_CORE_DIR/src/co_pipeline_core/deposit_code.py" \
+    --kit-dir "$DV_KIT_DIR" ${exclude_args[@]+"${exclude_args[@]}"} \
+    ${dry_flag[@]+"${dry_flag[@]}"} >> "$tmp/local.tsv" || exit $?
   if [ -n "$(cut -f1 "$tmp/local.tsv" | sort | uniq -d)" ]; then
     dv_die "two files would be deposited under the same name: $(cut -f1 "$tmp/local.tsv" | sort | uniq -d | tr '\n' ' ')"
   fi
@@ -225,8 +235,6 @@ dv_main() {
   fi
   # README.md and LICENSE-data.md for this deposit: the same Python code as the other twin,
   # so the bytes are identical. It refuses (exit 2) a real deposit from uncommitted code.
-  local dry_flag=()
-  [ "$dry" = 1 ] && dry_flag=(--dry-run)
   "${DV_PYTHON:-python3}" -I "$DV_CORE_DIR/src/co_pipeline_core/deposit_readme.py" \
     --kit-dir "$DV_KIT_DIR" --out "$tmp/generated" ${dry_flag[@]+"${dry_flag[@]}"} \
     < "$tmp/local.tsv" || exit $?
