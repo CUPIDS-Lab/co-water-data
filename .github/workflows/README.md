@@ -68,7 +68,7 @@ generated from the `data-project-skill` (PR #7). Every monthly run:
 The actual deposit is **opt-in and draft-only** — it never mints/publishes a DOI
 unattended (the skill's hard rule: a deposit stops at a draft for human review).
 Set the repo variable `DATAVERSE_DEPOSIT=true` to have the monthly run upload the
-fresh build as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes. The deposit uses the curl twin (`deposit-dataverse.sh`), which streams large files instead of holding them in memory (#229). Each dataset holds data and documentation, not code (#79): a generated `README.md` and `LICENSE-data.md`, `data/` (from `data/processed/`), `documentation/` (from `docs/`, with `data/lookups/` as `documentation/reference-tables/`) and `quality/` (the run's small audit files). The README records the run's commit (`GITHUB_SHA`) and the commands that rebuild it.
+fresh build as a **draft version** of each pipeline's dataset; a maintainer reviews and publishes. The deposit uses the curl twin (`deposit-dataverse.sh`), which streams large files instead of holding them in memory (#229). Each dataset holds a generated `README.md` and `LICENSE-data.md`, `data/` (from `data/processed/`), `documentation/` (from `docs/`, with `data/lookups/` as `documentation/reference-tables/`), `quality/` (the run's small audit files) (#79), and `code/`: the files git tracks in the pipeline and `pipelines/_core` at the run's commit, as browsable files under the MIT license (#234). The README records the run's commit (`GITHUB_SHA`) and the commands that rebuild it from `code/`. A code file that did not change since the last version is kept, not uploaded again.
 
 | Setting | Kind | Purpose |
 |---|---|---|

@@ -110,7 +110,7 @@ def make_pipeline(base: Path, manifest: dict = MANIFEST, config: dict = README_C
         "pipelines/_core/uv.lock": "version = 1\n",
         "pipelines/_core/.gitignore": ".venv/\n",
         "pipelines/_core/src/co_pipeline_core/__init__.py": '"""core"""\n',
-        "pipelines/_core/tests/test_core.py": "def test_core():\n    pass\n",
+        "pipelines/_core/tests/test_core.py": "assert True\n",
     }
     for rel, text in core.items():
         (base / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -131,7 +131,7 @@ def make_pipeline(base: Path, manifest: dict = MANIFEST, config: dict = README_C
         "src/pkg/__pycache__/x.pyc": "junk",                  # build junk: never deposited
         "scripts/hourly/build.py": "x = 1\n",                 # under the kit's exclude
         "notebooks/pipeline.ipynb": "{}",
-        "tests/test_pkg.py": "def test_pkg():\n    pass\n",
+        "tests/test_pkg.py": "assert True\n",
         "tests/fixtures/sample.csv": "a,b\n1,2\n",           # a code CSV: not ingested
         "pyproject.toml": "[project]\nname = 'pkg'\n",
         "uv.lock": "version = 1\n",
