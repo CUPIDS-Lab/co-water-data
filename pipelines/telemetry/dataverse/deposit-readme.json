@@ -1,6 +1,7 @@
 {
   "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
   "main_table": "data/telemetry_daily.csv",
+  "code_extra": ["dwr-reference/data/lookups", "reservoir-storage/data/lookups/reservoirs.csv", "streamflow/data/lookups/sites.csv"],
   "commands": [
     "CDSS_API_KEY=your-key uv run python -m dwr_telemetry.pipeline --mode live --fresh"
   ],

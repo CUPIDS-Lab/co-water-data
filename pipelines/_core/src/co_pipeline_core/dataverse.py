@@ -18,18 +18,20 @@ dataset and its upload folders and calls :func:`main`. The flow:
 * **Publishing** happens only with ``--publish`` (major version; a DOI is permanent), and
   is refused inside GitHub Actions. Without it every run stops at a draft.
 
-**What a dataset holds (#79): data and documentation, no code.** The layout is the same
-for every pipeline, written for a reader rather than a developer::
+**What a dataset holds (#79, #234): the data, its documentation, and the code that built
+it.** The layout is the same for every pipeline, written for a reader first::
 
     README.md          generated for each deposit (co_pipeline_core.deposit_readme)
     LICENSE-data.md    generated: CC BY 4.0 plus the sources' terms
     data/              data/processed/ (tables, provenance.csv, snapshots/)
     documentation/     docs/, and data/lookups/ under documentation/reference-tables/
     quality/           the run's QA evidence from data/audit/ (see :func:`quality_files`)
+    code/              the code at the commit the README names (co_pipeline_core.deposit_code):
+                       code/<pipeline>/ and code/_core/ side by side, and code/LICENSE (MIT)
 
-The code is archived with the repository; the README names the exact commit and the
-commands that rebuild the version. Every upload sends ``tabIngest: false`` so Dataverse
-keeps each file exactly as deposited (no ``.tab`` conversion).
+The README names the exact commit and the commands that rebuild the version from
+``code/``. Every upload sends ``tabIngest: false`` so Dataverse keeps each file exactly as
+deposited (no ``.tab`` conversion), the code's CSV fixtures and notebooks included.
 
 ``DRY_RUN=1`` validates ``dataset.json`` and prints which path a real run would take
 (create or new version) and the files it would deposit, with no network call. The curl
@@ -49,7 +51,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-from co_pipeline_core import deposit_readme
+from co_pipeline_core import deposit_code, deposit_readme
 
 DEFAULT_URL = "https://dataverse.harvard.edu"
 DEFAULT_COLLECTION = "cupids-lab"  # placeholder alias: confirm the real one (DATAVERSE_COLLECTION)
@@ -283,10 +285,12 @@ def quality_files(base: Path, notes: list[str] | None = None) -> list[tuple[Path
 
 
 def collect_files(kit: Kit, restrict_data: bool = False,
-                  notes: list[str] | None = None) -> list[LocalFile]:
+                  notes: list[str] | None = None, *, code: bool = True) -> list[LocalFile]:
     """Every file the deposit holds, in a stable order. A file's folder in the dataset is
     its upload label plus its sub-folder, so names in different sub-folders can't collide.
-    Raises if two files would still land on the same name. (README.md and LICENSE-data.md
+    Raises if two files would still land on the same name. With ``code`` (the default) the
+    ``code/`` files come last (:mod:`co_pipeline_core.deposit_code`; raises
+    :class:`deposit_code.NoCode` outside a git checkout). (README.md and LICENSE-data.md
     are generated at deposit time; see :func:`deposit`.)"""
     files: list[LocalFile] = []
     for up in kit.upload_dirs:
@@ -305,6 +309,10 @@ def collect_files(kit: Kit, restrict_data: bool = False,
             sub = path.parent.relative_to(base).as_posix()
             label = up.label if sub == "." else f"{up.label}/{sub}"
             files.append(LocalFile(path, up.category, label, up.data and restrict_data))
+    if code:
+        for f in deposit_code.code_files(kit.root, extra=deposit_code.code_extra(kit.kit_dir),
+                                         exclude=kit.exclude, notes=notes):
+            files.append(LocalFile(f.path, deposit_code.CATEGORY, f.directory_label, False))
     seen: dict[str, Path] = {}
     for f in files:
         if f.key in seen:
@@ -459,7 +467,14 @@ def deposit(kit: Kit, *, api: NativeApi | None, base_url: str, collection: str, 
     manifest_text = kit.manifest.read_text(encoding="utf-8")
     doc = validate_manifest(manifest_text)
     notes: list[str] = []
-    files = collect_files(kit, restrict_data, notes)
+    try:
+        files = collect_files(kit, restrict_data, notes)
+    except deposit_code.NoCode as exc:
+        if not dry_run:
+            raise Refused(f"{exc}. Deposit from a git checkout of the repository.") from exc
+        say(f"WARNING: {exc}; the dry run lists no code/ files")
+        notes = []
+        files = collect_files(kit, restrict_data, notes, code=False)
     n_data = sum(f.category == "Data" for f in files)
     if publish and env.get("GITHUB_ACTIONS") == "true":
         raise Refused("--publish is refused in CI: publishing mints a permanent DOI, so a "

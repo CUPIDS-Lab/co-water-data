@@ -49,15 +49,16 @@ from pathlib import Path
 if __package__ in (None, ""):  # run as a script by the curl twin
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from co_pipeline_core import disclaimer  # stdlib-only
+from co_pipeline_core import deposit_code, disclaimer  # stdlib-only
 
 REPO_URL = "https://github.com/CUPIDS-Lab/co-water-data"
 CONFIG_FILE = "deposit-readme.json"
 README = "README.md"
 LICENSE = "LICENSE-data.md"
 GENERATED = (README, LICENSE)
-#: Pipeline outputs and the deposit record do not make a working copy "dirty".
-NOT_CODE = ("data/processed/", "data/audit/", "data/original/", "dataverse/persistent-id.txt")
+#: Pipeline outputs and the deposit record do not make a working copy "dirty" (and are
+#: not deposited under code/).
+NOT_CODE = deposit_code.NOT_CODE
 EXIT_REFUSED = 2
 
 #: One line per file, by folder in the dataset or file name, when the kit gives none.
@@ -121,8 +122,10 @@ def _git(root: Path, *args: str) -> str | None:
     return out.stdout.decode("utf-8", "replace")
 
 
-def git_state(root: Path, env: Mapping[str, str]) -> GitState:
-    """The commit to record and the uncommitted changes that would make it a lie."""
+def git_state(root: Path, env: Mapping[str, str], extra: Sequence[str] = ()) -> GitState:
+    """The commit to record and the uncommitted changes that would make it a lie: in the
+    pipeline, ``pipelines/_core``, the kit's ``code_extra`` folders and the repository's
+    ``LICENSE`` (everything ``code/`` holds)."""
     root = Path(root).resolve()
     sha = (env.get("GITHUB_SHA") or "").strip()
     source = "GITHUB_SHA" if sha else "git"
@@ -135,6 +138,10 @@ def git_state(root: Path, env: Mapping[str, str]) -> GitState:
     paths = ["."]
     if (root.parent / "_core").is_dir() and (root.parent / "_core") != root:
         paths.append("../_core")
+    paths += [f"../{e}" for e in extra if (root.parent / e).exists()]
+    cdup = (_git(root, "rev-parse", "--show-cdup") or "").strip()
+    if git_prefix and (root / cdup / "LICENSE").is_file():
+        paths.append(f"{cdup}LICENSE")
     status = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", *paths)
     dirty: list[str] = []
     if status:
@@ -169,7 +176,8 @@ def check_reproducible(state: GitState, dry_run: bool) -> list[str]:
     if state.dirty:
         listed = ", ".join(state.dirty[:10]) + (" ..." if len(state.dirty) > 10 else "")
         msg = (f"{len(state.dirty)} uncommitted change(s) in the pipeline or pipelines/_core "
-               f"({listed}); commit {state.sha} would not rebuild this version exactly")
+               f"({listed}); commit {state.sha} would not rebuild this version exactly, "
+               "and code/ would not match it")
         if not dry_run and not state.allow_dirty:
             raise NotReproducible(msg + ". Commit and push first, or set "
                                   "DATAVERSE_ALLOW_DIRTY=1 to deposit anyway (the README "
@@ -228,7 +236,7 @@ def count_rows(path: Path) -> int | None:
 
 def _order(key: str) -> tuple:
     top = key.split("/", 1)[0] if "/" in key else ""
-    rank = {"": 0, "data": 1, "documentation": 2, "quality": 3}.get(top, 4)
+    rank = {"": 0, "data": 1, "documentation": 2, "quality": 3, "code": 4}.get(top, 5)
     return (rank, GENERATED.index(key) if key in GENERATED else 9, key)
 
 
@@ -259,8 +267,12 @@ def render(kit_dir: Path, files: Sequence[DepositFile], state: GitState) -> dict
         "name": "CC BY 4.0", "uri": "http://creativecommons.org/licenses/by/4.0/"}
     overrides = cfg.get("files", {})
     main = cfg["main_table"]
-    keys = sorted({f.key for f in files} | set(GENERATED),
+    code = sorted((f for f in files if f.category == deposit_code.CATEGORY), key=lambda f: f.key)
+    keys = sorted({f.key for f in files if f.category != deposit_code.CATEGORY} | set(GENERATED),
                   key=lambda k: (_order(k)[:2], k != main, k))
+    pipeline = Path(kit_dir).resolve().parent.name
+    code_rows = _code_rows(code, pipeline)
+    code_license = deposit_code.license_name((f.key, f.path) for f in code) or "MIT License"
     data_files = sorted((f for f in files if f.category == "Data"),
                         key=lambda f: (f.key != main, _order(f.key)))
     sha = state.sha or "UNKNOWN"
@@ -286,6 +298,7 @@ def render(kit_dir: Path, files: Sequence[DepositFile], state: GitState) -> dict
         if key == main and key not in overrides:
             text = "The main table."
         r.append(f"| `{_md(key)}` | {_md(text)} |")
+    r += [f"| `{_md(key)}` | {_md(text)} |" for key, text in code_rows]
     r.append("")
 
     r += ["## Load the main table", "",
@@ -314,19 +327,56 @@ def render(kit_dir: Path, files: Sequence[DepositFile], state: GitState) -> dict
         r.append("| (none) | | |")
     r.append("")
 
-    r += ["## How to rebuild this version", "",
-          _p("The code is not in this dataset.",
-             "It is in the project's repository, under the MIT license."), "",
-          f"- Commit: `{sha}`",
-          f"- The pipeline at that commit: {code_url}", ""]
+    if code:
+        folders = [k for k, _ in code_rows if k.endswith("/")]
+        r += ["## The code", "",
+              _p("`code/` holds the code that built this version, exactly as git tracks it",
+                 f"at commit `{sha}`:",
+                 f"the pipeline (`code/{pipeline}/`) and the shared library it is built on",
+                 f"(`code/{deposit_code.CORE}/`), side by side as in the project's repository,",
+                 "so the pipeline's link to the library works in a download.",
+                 *(["It also holds the files of other folders the code reads:",
+                    ", ".join(f"`{k}`" for k in folders
+                              if k not in (f"code/{pipeline}/", f"code/{deposit_code.CORE}/"))
+                    + "."]
+                   if len(folders) > 2 else []),
+                 "The pipeline's outputs are not repeated there: they are `data/` and",
+                 "`quality/`."), "",
+              _p(f"The code is under the {code_license} (`code/LICENSE`).",
+                 *([f"This dataset's {lic['name']} license covers the data and the",
+                    "documentation, not the code."]
+                   if lic["name"] not in code_license else [])), ""]
+    r += ["## How to rebuild this version", ""]
     if state.sha is None:
         r += ["**Warning:** the commit was not known when this version was deposited.", ""]
     if state.dirty:
         r += [_p("**Warning:** this version was deposited from a copy of the code with changes",
-                 "that were not committed, so the commit above may not rebuild it exactly.",
+                 "that were not committed, so the commit below may not rebuild it exactly.",
                  "Changed files:"), ""]
         r += [f"- `{_md(p)}`" for p in state.dirty] + [""]
-    r += ["You need git and uv (https://docs.astral.sh/uv/). Then run:", "", "```bash",
+    if code:
+        r += [_p("You need uv (https://docs.astral.sh/uv/).",
+                 "Download the whole dataset, so the folders are kept, then run:"), "",
+              "```bash",
+              f"cd code/{pipeline}",
+              "uv sync --locked --extra dev",
+              "uv run pytest -q",
+              *cfg["commands"],
+              "```", ""]
+        if cfg.get("key"):
+            r += [cfg["key"], ""]
+        r += [_p(f"The rebuilt files land in `code/{pipeline}/`:",
+                 "`data/` here is `data/processed/` there, `documentation/` is `docs/`,",
+                 "`documentation/reference-tables/` is `data/lookups/`, and `quality/` is",
+                 "`data/audit/`."), "",
+              "The same code is in the project's repository:", ""]
+    else:
+        r += [_p("The code is not in this dataset.",
+                 f"It is in the project's repository, under the {code_license}."), ""]
+    r += [f"- Commit: `{sha}`",
+          f"- The pipeline at that commit: {code_url}", "",
+          ("To rebuild from there instead, you need git and uv:" if code else
+           "You need git and uv (https://docs.astral.sh/uv/). Then run:"), "", "```bash",
           f"git clone {REPO_URL}.git",
           "cd co-water-data",
           f"git checkout {sha}",
@@ -334,20 +384,22 @@ def render(kit_dir: Path, files: Sequence[DepositFile], state: GitState) -> dict
           "uv sync --locked",
           *cfg["commands"],
           "```", ""]
-    if cfg.get("key"):
-        r += [cfg["key"], ""]
-    r += [_p("The rebuilt files land in the repository's folders:",
-             "`data/` here is `data/processed/` there, `documentation/` is `docs/`,",
-             "`documentation/reference-tables/` is `data/lookups/`, and `quality/` is",
-             "`data/audit/`."), "",
-          _p("The sources revise their data.",
+    if not code:
+        if cfg.get("key"):
+            r += [cfg["key"], ""]
+        r += [_p("The rebuilt files land in the repository's folders:",
+                 "`data/` here is `data/processed/` there, `documentation/` is `docs/`,",
+                 "`documentation/reference-tables/` is `data/lookups/`, and `quality/` is",
+                 "`data/audit/`."), ""]
+    r += [_p("The sources revise their data.",
              "A rebuild on a later day can differ from this version.",
              "The checksums above tell you whether a file is the same."), ""]
 
     lines: list[str] = [
         "# License and terms of use", "",
         f"## This dataset: {lic['name']}", "",
-        _p(f"The files in this dataset are released under {lic['name']} ({lic.get('uri', '')}).",
+        _p("The files in this dataset" + (", except those in `code/`," if code else ""),
+           f"are released under {lic['name']} ({lic.get('uri', '')}).",
            "You may share and adapt them for any purpose if you give credit.",
            "Cite this dataset (see the citation on its page) and the original sources."), "",
         _p("This license covers our compilation: the selection, cleaning, documentation and",
@@ -367,10 +419,40 @@ def render(kit_dir: Path, files: Sequence[DepositFile], state: GitState) -> dict
     for note in cfg.get("license_notes", []):
         lines += [note, ""]
     lines += ["`data/provenance.csv` records the source and license of each piece of the data.",
-              "", "## The code", "",
-              _p("The code that builds this dataset is not part of it.",
-                 f"It is in the project's repository under the MIT license: {code_url}"), ""]
+              "", "## The code", ""]
+    if code:
+        lines += [_p(f"The code in `code/` is not covered by {lic['name']}.",
+                     f"It is under the {code_license}; the full text is `code/LICENSE`.",
+                     f"The same code is in the project's repository: {code_url}"), ""]
+    else:
+        lines += [_p("The code that builds this dataset is not part of it.",
+                     f"It is in the project's repository under the {code_license}: {code_url}"),
+                  ""]
     return {README: "\n".join(r), LICENSE: "\n".join(lines)}
+
+
+def _code_rows(code: Sequence[DepositFile], pipeline: str) -> list[tuple[str, str]]:
+    """The file-list rows for ``code/``: one per folder (with its file count), not per file."""
+    counts: dict[str, int] = {}
+    for f in code:
+        parts = f.key.split("/")
+        group = f.key if len(parts) == 2 else f"{parts[0]}/{parts[1]}/"
+        counts[group] = counts.get(group, 0) + 1
+    rows = []
+    for group in sorted(counts, key=lambda g: (g != f"code/{pipeline}/",
+                                               g != f"code/{deposit_code.CORE}/", g)):
+        n = f"{counts[group]:,} file{'s' if counts[group] != 1 else ''}"
+        if group == f"{deposit_code.LABEL}/LICENSE":
+            text = "The license for the code in `code/`."
+        elif group == f"code/{pipeline}/":
+            text = (f"The pipeline's code at this version's commit ({n}): source, tests, "
+                    "notebooks, `pyproject.toml`, `uv.lock`, and its README.")
+        elif group == f"code/{deposit_code.CORE}/":
+            text = f"The shared library the pipeline is built on ({n})."
+        else:
+            text = f"Files from the project's `pipelines/{group[5:-1]}/` that the code reads ({n})."
+        rows.append((group, text))
+    return rows
 
 
 def write(kit_dir: Path, files: Iterable[DepositFile], out_dir: Path, *, dry_run: bool,
@@ -380,7 +462,7 @@ def write(kit_dir: Path, files: Iterable[DepositFile], out_dir: Path, *, dry_run
     env = os.environ if env is None else env
     files = list(files)
     kit_dir = Path(kit_dir)
-    state = git_state(kit_dir.parent, env)
+    state = git_state(kit_dir.parent, env, deposit_code.code_extra(kit_dir))
     warnings = check_reproducible(state, dry_run)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

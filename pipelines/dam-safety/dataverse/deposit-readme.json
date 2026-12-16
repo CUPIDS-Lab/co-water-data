@@ -1,6 +1,7 @@
 {
   "about": "Inputs to the README.md and LICENSE-data.md written for every Dataverse deposit (co_pipeline_core.deposit_readme, #79). Plain American English: a journalist reads them.",
   "main_table": "data/dams.csv",
+  "code_extra": ["dwr-reference/data/lookups"],
   "commands": [
     "uv run python -m dam_safety.pipeline --mode live --fresh"
   ],

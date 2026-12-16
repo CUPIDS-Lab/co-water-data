@@ -1,9 +1,11 @@
 """Dataverse deposits version one dataset (one DOI) instead of creating a new one (#200),
-with the reader-first layout, the generated README and LICENSE, and no tabular ingest (#79).
+with the reader-first layout, the generated README and LICENSE, and no tabular ingest (#79),
+and the code that built the version under code/ (#234).
 
 Offline: a fake Native API (tests/fake_dataverse.py) stands in for Dataverse, for the
 Python kit through a fake session and for the curl twin through a fake ``curl`` on PATH.
-Each test pipeline is its own git repository, because the README records the commit.
+Each test pipeline sits in its own small git repository (LICENSE, pipelines/_core,
+pipelines/pipe), because the README records the commit and code/ is what git tracks.
 """
 import hashlib
 import io
@@ -17,6 +19,7 @@ import pytest
 from fake_dataverse import FakeDataverse, FakeSession, install_fake_curl, new_state
 
 from co_pipeline_core import dataverse as dv
+from co_pipeline_core import deposit_code as dc
 from co_pipeline_core import deposit_readme as dr
 from co_pipeline_core import disclaimer
 
@@ -65,6 +68,20 @@ COLLECTED = {
     "quality/summary-latest.md",  # its dated copies stay out: summary-latest.md is there
     "quality/raw-profile.md", "quality/fetch_errors.json",  # newest dated copy, stable name
 }
+#: code/: what git tracks in pipelines/pipe and pipelines/_core, side by side, plus LICENSE.
+#: Not: .gitignore, __pycache__, persistent-id.txt, data/processed, the excluded hourly/.
+CODE_KEYS = {
+    "code/LICENSE",
+    "code/_core/README.md", "code/_core/pyproject.toml", "code/_core/uv.lock",
+    "code/_core/src/co_pipeline_core/__init__.py", "code/_core/tests/test_core.py",
+    "code/pipe/README.md", "code/pipe/AGENTS.md", "code/pipe/pyproject.toml", "code/pipe/uv.lock",
+    "code/pipe/src/pkg/__init__.py", "code/pipe/notebooks/pipeline.ipynb",
+    "code/pipe/tests/test_pkg.py", "code/pipe/tests/fixtures/sample.csv",
+    "code/pipe/docs/data-dictionary.md", "code/pipe/data/lookups/sites.csv",
+    "code/pipe/dataverse/dataset.json", "code/pipe/dataverse/deposit-readme.json",
+    "code/pipe/dataverse/deposit-dataverse.sh",
+}
+COLLECTED |= CODE_KEYS
 EXPECTED_KEYS = COLLECTED | GENERATED
 
 
@@ -81,12 +98,26 @@ def commit(root: Path) -> str:
     return git(root, "rev-parse", "HEAD")
 
 
-def make_pipeline(root: Path, manifest: dict = MANIFEST) -> dv.Kit:
-    """A minimal pipeline in its own git repository: data, code (never deposited), docs,
-    lookups, audit outputs, and an empty pid file."""
+def make_pipeline(base: Path, manifest: dict = MANIFEST, config: dict = README_CONFIG) -> dv.Kit:
+    """A minimal repository at ``base``: LICENSE, the shared library in pipelines/_core, and
+    a pipeline in pipelines/pipe with data, code, docs, lookups, audit outputs, and an
+    empty pid file. Returns the pipeline's kit."""
+    root = base / "pipelines" / "pipe"
+    core = {
+        "LICENSE": "MIT License\n\nCopyright (c) 2026 Test Lab\n",
+        "pipelines/_core/README.md": "# core\n",
+        "pipelines/_core/pyproject.toml": "[project]\nname = 'core'\n",
+        "pipelines/_core/uv.lock": "version = 1\n",
+        "pipelines/_core/.gitignore": ".venv/\n",
+        "pipelines/_core/src/co_pipeline_core/__init__.py": '"""core"""\n',
+        "pipelines/_core/tests/test_core.py": "assert True\n",
+    }
+    for rel, text in core.items():
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(text)
     (root / "dataverse").mkdir(parents=True)
     (root / "dataverse" / "dataset.json").write_text(json.dumps(manifest))
-    (root / "dataverse" / dr.CONFIG_FILE).write_text(json.dumps(README_CONFIG))
+    (root / "dataverse" / dr.CONFIG_FILE).write_text(json.dumps(config))
     (root / "dataverse" / "persistent-id.txt").write_text(dv.PID_FILE_HEADER + "persistentId:\nserver:\n")
     (root / "dataverse" / "deposit-dataverse.sh").write_text(KIT_SCRIPT)
     files = {
@@ -96,9 +127,14 @@ def make_pipeline(root: Path, manifest: dict = MANIFEST) -> dv.Kit:
         "data/processed/.gitkeep": "",
         "data/processed/snapshots/flows_2026-01-01.csv": "date,cfs\n2026-01-01,1\n",
         "data/processed/hourly/wy2026.csv": "x\n",            # excluded by the kit
-        "src/pkg/__init__.py": "",                            # code: never deposited
-        "src/pkg/__pycache__/x.pyc": "junk",
+        "src/pkg/__init__.py": '"""pkg"""\n',                 # code: code/pipe/src/...
+        "src/pkg/__pycache__/x.pyc": "junk",                  # build junk: never deposited
+        "scripts/hourly/build.py": "x = 1\n",                 # under the kit's exclude
         "notebooks/pipeline.ipynb": "{}",
+        "tests/test_pkg.py": "assert True\n",
+        "tests/fixtures/sample.csv": "a,b\n1,2\n",           # a code CSV: not ingested
+        "pyproject.toml": "[project]\nname = 'pkg'\n",
+        "uv.lock": "version = 1\n",
         "docs/data-dictionary.md": "# dd\n",
         "data/lookups/sites.csv": "site\n1\n",
         "data/audit/summary-latest.md": "# summary\n",
@@ -108,7 +144,7 @@ def make_pipeline(root: Path, manifest: dict = MANIFEST) -> dv.Kit:
         "data/audit/fetch_errors.json": "[]\n",
         "data/audit/plot.png": "png",                         # not md/csv/json: left out
         "data/audit/scratch/notes.md": "x\n",                 # a sub-folder: left out
-        "README.md": "# readme\n",                            # the repo README: not deposited
+        "README.md": "# readme\n",                            # the pipeline's README: in code/
         "AGENTS.md": "# agents\n",
     }
     for rel, text in files.items():
@@ -116,8 +152,8 @@ def make_pipeline(root: Path, manifest: dict = MANIFEST) -> dv.Kit:
         (root / rel).write_text(text)
     # over the 5 MiB guard: left out of quality/ and named
     (root / "data/audit/big.csv").write_bytes(b"x" * (dv.QUALITY_MAX_BYTES + 1))
-    git(root, "init", "-q")
-    commit(root)
+    git(base, "init", "-q")
+    commit(base)
     return dv.Kit(kit_dir=root / "dataverse", exclude=("hourly",))
 
 
@@ -157,19 +193,25 @@ def test_first_deposit_creates_one_draft_and_records_its_pid(tmp_path):
     assert publishes(fake) == []
 
 
-def test_the_dataset_holds_data_and_documentation_in_the_reader_layout(tmp_path):
+def test_the_dataset_holds_data_documentation_and_code_in_the_reader_layout(tmp_path):
     kit = make_pipeline(tmp_path)
     fake = FakeDataverse()
     assert run_py(kit, fake, "--create") == 0
     pid, _ = dv.read_pid_file(kit.pid_file)
     files = by_key(fake, pid)
-    assert not any(k.startswith(("code/", "src/", "notebooks/")) or k.endswith(".py")
-                   for k in files)
+    # code only under code/, never at the old paths (src/, notebooks/)
+    assert not any(k.startswith(("src/", "notebooks/")) for k in files)
+    assert {k for k in files if k.endswith(".py")} <= CODE_KEYS
     for key, f in files.items():
-        assert f["categories"] == (["Data"] if key.startswith("data/") else ["Documentation"])
+        expected = ("Data" if key.startswith("data/") else "Code" if key.startswith("code/")
+                    else "Documentation")
+        assert f["categories"] == [expected], key
     assert "directoryLabel" not in files["README.md"] and "directoryLabel" not in files["LICENSE-data.md"]
-    assert {f["directoryLabel"] for k, f in files.items() if k not in GENERATED} == {
+    labels = {f["directoryLabel"] for k, f in files.items() if k not in GENERATED}
+    assert {lb for lb in labels if not lb.startswith("code")} == {
         "data", "data/snapshots", "documentation", "documentation/reference-tables", "quality"}
+    assert {"code", "code/pipe", "code/pipe/src/pkg", "code/pipe/tests/fixtures", "code/_core",
+            "code/_core/src/co_pipeline_core"} <= labels
 
 
 def test_every_upload_turns_tabular_ingest_off(tmp_path):
@@ -177,12 +219,13 @@ def test_every_upload_turns_tabular_ingest_off(tmp_path):
     fake = FakeDataverse()
     run_py(kit, fake, "--create")
     pid, _ = dv.read_pid_file(kit.pid_file)
-    (tmp_path / "data/processed/flows.csv").write_text("date,cfs\n2026-03-01,3\n")
+    (kit.root / "data/processed/flows.csv").write_text("date,cfs\n2026-03-01,3\n")
     assert run_py(kit, fake) == 0
     uploads = fake.state["uploads"]
     assert {u["route"] for u in uploads} == {"add", "replace"}
     assert all(u["tabIngest"] is False for u in uploads)
     assert not any(f["label"].endswith(".tab") for f in fake.latest(pid)["files"])
+    assert "code/pipe/tests/fixtures/sample.csv" in fake.keys(pid)   # a code CSV stays a CSV
 
 
 def test_next_deposit_adds_a_version_to_the_same_dataset(tmp_path):
@@ -193,21 +236,23 @@ def test_next_deposit_adds_a_version_to_the_same_dataset(tmp_path):
     fake.publish(pid)  # the maintainer reviews and publishes v1.0 by hand
     before = {k: f["dataFile"]["id"] for k, f in by_key(fake, pid).items()}
 
-    (tmp_path / "data/processed/flows.csv").write_text("date,cfs\n2026-01-01,1\n2026-02-01,2\n")
-    (tmp_path / "data/processed/stations.csv").write_text("id\n1\n")
-    (tmp_path / "data/lookups/sites.csv").unlink()
-    commit(tmp_path)
+    (kit.root / "data/processed/flows.csv").write_text("date,cfs\n2026-01-01,1\n2026-02-01,2\n")
+    (kit.root / "data/processed/stations.csv").write_text("id\n1\n")
+    (kit.root / "data/lookups/sites.csv").unlink()
+    commit(kit.root)
     fake.state["calls"].clear()
     assert run_py(kit, fake, "--no-publish") == 0
 
     assert creates(fake) == [] and list(fake.state["datasets"]) == [pid]
     versions = fake.state["datasets"][pid]["versions"]
     assert [v["versionState"] for v in versions] == ["RELEASED", "DRAFT"]
-    assert fake.keys(pid) == EXPECTED_KEYS - {"documentation/reference-tables/sites.csv"} | {
+    assert fake.keys(pid) == EXPECTED_KEYS - {"documentation/reference-tables/sites.csv",
+                                              "code/pipe/data/lookups/sites.csv"} | {
         "data/stations.csv"}
     after = {k: f["dataFile"]["id"] for k, f in by_key(fake, pid).items()}
-    unchanged = "documentation/data-dictionary.md"
-    assert after[unchanged] == before[unchanged]                # kept, not re-uploaded
+    for unchanged in ("documentation/data-dictionary.md", "code/_core/README.md",
+                      "code/pipe/src/pkg/__init__.py"):
+        assert after[unchanged] == before[unchanged]            # kept, not re-uploaded
     assert after["data/flows.csv"] != before["data/flows.csv"]  # changed: replaced
     assert after["README.md"] != before["README.md"]            # new commit and checksums
     assert ["PUT", "/api/datasets/:persistentId/editMetadata"] in fake.calls
@@ -298,7 +343,7 @@ def test_dry_run_reports_the_path_and_makes_no_calls(tmp_path, capsys):
 
 def test_refuses_to_deposit_a_version_without_data(tmp_path):
     kit = make_pipeline(tmp_path)
-    shutil.rmtree(tmp_path / "data/processed")
+    shutil.rmtree(kit.root / "data/processed")
     fake = FakeDataverse()
     assert run_py(kit, fake, "--create") == dv.EXIT_REFUSED and fake.calls == []
 
@@ -311,11 +356,74 @@ def test_collect_files_keeps_subfolders_excludes_and_rejects_name_collisions(tmp
     assert all(f.restrict == (f.category == "Data")
                for f in dv.collect_files(kit, restrict_data=True))
     everything = dv.Kit(kit_dir=kit.kit_dir)  # without the kit's exclude
-    assert {f.key for f in dv.collect_files(everything)} == COLLECTED | {"data/hourly/wy2026.csv"}
-    (tmp_path / "docs/reference-tables").mkdir()
-    (tmp_path / "docs/reference-tables/sites.csv").write_text("clash with the lookup\n")
+    assert {f.key for f in dv.collect_files(everything)} == COLLECTED | {
+        "data/hourly/wy2026.csv", "code/pipe/scripts/hourly/build.py"}
+    assert {f.key for f in dv.collect_files(kit, code=False)} == COLLECTED - CODE_KEYS
+    (kit.root / "docs/reference-tables").mkdir()
+    (kit.root / "docs/reference-tables/sites.csv").write_text("clash with the lookup\n")
     with pytest.raises(ValueError, match="documentation/reference-tables/sites.csv"):
         dv.collect_files(kit)
+
+
+def test_code_is_what_git_tracks_in_the_pipeline_and_core(tmp_path):
+    kit = make_pipeline(tmp_path)
+    (kit.root / "src/pkg/untracked.py").write_text("x = 1\n")   # not committed: not code
+    files = dc.code_files(kit.root, exclude=kit.exclude)
+    assert {f.key for f in files} == CODE_KEYS
+    by = {f.key: f for f in files}
+    assert by["code/LICENSE"].path == tmp_path / "LICENSE"
+    assert by["code/_core/README.md"].directory_label == "code/_core"
+    assert by["code/pipe/src/pkg/__init__.py"].path == kit.root / "src/pkg/__init__.py"
+    # a tracked file deleted in the working copy is left out (the README lists the change)
+    (kit.root / "AGENTS.md").unlink()
+    assert "code/pipe/AGENTS.md" not in {f.key for f in dc.code_files(kit.root)}
+    assert dc.license_name([("code/LICENSE", tmp_path / "LICENSE")]) == "MIT License"
+
+
+def test_code_leaves_out_a_tracked_file_over_the_cap_and_names_it(tmp_path):
+    kit = make_pipeline(tmp_path)
+    (kit.root / "tests/fixtures/huge.json").write_bytes(b"x" * (dc.CODE_MAX_BYTES + 1))
+    commit(kit.root)
+    notes = []
+    keys = {f.key for f in dv.collect_files(kit, notes=notes)}
+    assert "code/pipe/tests/fixtures/huge.json" not in keys and CODE_KEYS <= keys
+    assert (f"left out of code/ (over 5 MiB, {dc.CODE_MAX_BYTES + 1:,} bytes): "
+            "pipe/tests/fixtures/huge.json") in notes
+
+
+def test_code_extra_adds_files_other_pipelines_hold(tmp_path):
+    config = {**README_CONFIG, "code_extra": ["ref/data/lookups", "other/sites.csv"]}
+    kit = make_pipeline(tmp_path, config=config)
+    pipelines = tmp_path / "pipelines"
+    for rel in ("ref/data/lookups/county.csv", "ref/data/lookups/manifest.csv",
+                "ref/src/ref/__init__.py", "other/sites.csv", "other/README.md"):
+        (pipelines / rel).parent.mkdir(parents=True, exist_ok=True)
+        (pipelines / rel).write_text("x\n")
+    commit(kit.root)
+    keys = {f.key for f in dv.collect_files(kit)}
+    assert keys - COLLECTED == {"code/ref/data/lookups/county.csv",
+                                "code/ref/data/lookups/manifest.csv", "code/other/sites.csv"}
+    text, _ = generated(tmp_path / "gen", kit)
+    assert "| `code/ref/` | Files from the project's `pipelines/ref/` that the code reads (2 files). |" \
+        in text["README.md"]
+    # an uncommitted change there makes the deposit dirty too, like the pipeline's own code
+    (pipelines / "ref/data/lookups/county.csv").write_text("changed\n")
+    assert dr.git_state(kit.root, {}, dc.code_extra(kit.kit_dir)).dirty == [
+        "pipelines/ref/data/lookups/county.csv"]
+    (kit.kit_dir / dr.CONFIG_FILE).write_text(json.dumps({**config, "code_extra": ["nowhere"]}))
+    with pytest.raises(ValueError, match="nowhere"):
+        dv.collect_files(kit)
+
+
+def test_outside_a_git_checkout_a_real_deposit_is_refused(tmp_path, capsys):
+    kit = make_pipeline(tmp_path)
+    shutil.rmtree(tmp_path / ".git")
+    fake = FakeDataverse()
+    assert run_py(kit, fake, "--create") == dv.EXIT_REFUSED and fake.calls == []
+    assert "not in a git checkout" in capsys.readouterr().err
+    assert dv.main(kit, [], env={"DRY_RUN": "1", "DATAVERSE_URL": URL}) == 0
+    out = capsys.readouterr().out
+    assert "the dry run lists no code/ files" in out and "code/" not in out.split("Target:")[1]
 
 
 def test_quality_keeps_the_newest_copy_of_each_per_run_file(tmp_path):
@@ -407,14 +515,26 @@ def test_readme_says_what_the_dataset_is_and_how_to_rebuild_it(tmp_path):
     assert 'pd.read_csv("data/flows.csv"' in readme and "documentation/data-dictionary.md" in readme
     flows = (kit.root / "data/processed/flows.csv").read_bytes()
     assert f"| `data/flows.csv` | 2 | `{hashlib.sha256(flows).hexdigest()}` |" in readme
-    for key in EXPECTED_KEYS:
+    for key in EXPECTED_KEYS - CODE_KEYS:
         assert f"| `{key}` |" in readme
     assert "| `documentation/reference-tables/sites.csv` | The gages. |" in readme
-    assert "src/" not in readme.split("## How to rebuild")[0]
+    # code/ is listed by folder, with its file count, not file by file
+    assert "| `code/pipe/` | The pipeline's code at this version's commit (13 files)" in readme
+    assert "| `code/_core/` | The shared library the pipeline is built on (5 files). |" in readme
+    assert "| `code/LICENSE` |" in readme and "code/pipe/src/pkg/__init__.py" not in readme
+    code = readme.split("## The code\n")[1].split("## How to rebuild")[0]
+    assert f"at commit `{sha}`" in code and "`code/pipe/`" in code and "`code/_core/`" in code
+    assert "MIT License (`code/LICENSE`)" in code and "CC BY 4.0 license covers the data" in code
+    rebuild = readme.split("## How to rebuild this version\n")[1]
+    assert rebuild.index("cd code/pipe\nuv sync --locked --extra dev\nuv run pytest -q\n"
+                         "uv run python -m pkg.pipeline --mode live --fresh\n") < rebuild.index(
+                             "git clone")
     lic = text["LICENSE-data.md"]
     assert "CC BY 4.0" in lic and "- U.S. Geological Survey (USGS)" in lic
     assert not disclaimer.contains(lic)                      # no State of Colorado source
-    assert f"{dr.REPO_URL}/tree/{sha}/pipelines/pipe" in lic and "MIT" in lic
+    assert f"{dr.REPO_URL}/tree/{sha}/pipelines/pipe" in lic
+    assert "The code in `code/` is not covered by CC BY 4.0" in lic and "MIT License" in lic
+    assert "The files in this dataset, except those in `code/`, are released under CC BY" in lic
 
 
 def test_license_carries_the_state_of_colorado_disclaimer_verbatim(tmp_path):
@@ -434,11 +554,11 @@ def test_readme_uses_the_ci_commit(tmp_path):
 def test_a_real_deposit_from_uncommitted_code_is_refused(tmp_path, capsys):
     kit = make_pipeline(tmp_path)
     fake = FakeDataverse()
-    (tmp_path / "data/processed/flows.csv").write_text("date,cfs\n2026-05-01,5\n")  # output
-    (tmp_path / "data/audit/fetch_errors.json").write_text("[1]\n")                 # output
+    (kit.root / "data/processed/flows.csv").write_text("date,cfs\n2026-05-01,5\n")  # output
+    (kit.root / "data/audit/fetch_errors.json").write_text("[1]\n")                 # output
     assert run_py(kit, fake, "--create") == 0       # outputs and persistent-id.txt don't count
     pid, _ = dv.read_pid_file(kit.pid_file)
-    (tmp_path / "src/pkg/__init__.py").write_text("CHANGED = True\n")
+    (kit.root / "src/pkg/__init__.py").write_text("CHANGED = True\n")
     n = len(fake.calls)
     assert run_py(kit, fake) == dv.EXIT_REFUSED and len(fake.calls) == n
     assert "src/pkg/__init__.py" in capsys.readouterr().err
@@ -450,7 +570,7 @@ def test_a_real_deposit_from_uncommitted_code_is_refused(tmp_path, capsys):
     assert readme["dataFile"]["id"] > 0
     text, warnings = generated(tmp_path / "gen", kit, DATAVERSE_ALLOW_DIRTY="1")
     assert "**Warning:** this version was deposited from a copy of the code" in text["README.md"]
-    assert "- `src/pkg/__init__.py`" in text["README.md"] and warnings
+    assert "- `pipelines/pipe/src/pkg/__init__.py`" in text["README.md"] and warnings
 
 
 def test_every_pipeline_kit_has_readme_inputs():
@@ -463,6 +583,8 @@ def test_every_pipeline_kit_has_readme_inputs():
         state = dr.GitState("abc", "git", f"pipelines/{manifest.parents[1].name}")
         text = dr.render(manifest.parent, [], state)
         assert set(text) == GENERATED
+        for extra in dc.code_extra(manifest.parent):   # code/ reads files that exist
+            assert (PIPELINES / extra).exists(), f"{manifest}: code_extra {extra}"
         colorado = disclaimer.missing_from([manifest]) == []
         assert disclaimer.contains(text["LICENSE-data.md"]) == colorado, manifest
         assert colorado or cfg["public_domain_sources"], f"{manifest}: whose data is it?"
@@ -518,12 +640,14 @@ def test_curl_twin_creates_once_then_versions_the_same_dataset(tmp_path):
     commit(kit.root)
     r = run_sh(kit, state, bin_dir, "--no-publish")
     assert r.returncode == 0, r.stderr
-    # flows.csv, and README.md + LICENSE-data.md (new commit) replaced; the dictionary deleted
-    assert "3 replace" in r.stdout and "1 delete" in r.stdout and f"{len(EXPECTED_KEYS) - 4} unchanged" in r.stdout
+    # flows.csv, and README.md + LICENSE-data.md (new commit) replaced; the dictionary
+    # deleted from documentation/ and from code/pipe/docs/
+    assert "3 replace" in r.stdout and "2 delete" in r.stdout and f"{len(EXPECTED_KEYS) - 5} unchanged" in r.stdout
     fake = FakeDataverse(json.loads(state.read_text()))
     assert list(fake.state["datasets"]) == [pid] and len(creates(fake)) == 1
     assert [v["versionState"] for v in fake.state["datasets"][pid]["versions"]] == ["RELEASED", "DRAFT"]
-    assert fake.keys(pid) == EXPECTED_KEYS - {"documentation/data-dictionary.md"}
+    assert fake.keys(pid) == EXPECTED_KEYS - {"documentation/data-dictionary.md",
+                                              "code/pipe/docs/data-dictionary.md"}
     uploads = fake.state["uploads"]
     assert {u["route"] for u in uploads} == {"add", "replace"}
     assert all(u["tabIngest"] is False for u in uploads)
@@ -556,6 +680,7 @@ def test_both_twins_deposit_the_same_files_and_byte_identical_readme_and_license
     assert md5s(py_fake, py_pid) == md5s(sh_fake, sh_pid)
     # Per-run audit files go under stable names in both twins.
     keys = set(md5s(sh_fake, sh_pid))
+    assert keys == EXPECTED_KEYS                           # code/ included, by both twins
     assert "quality/raw-profile.md" in keys and "quality/summary-latest.md" in keys
     assert not any(k.startswith("quality/") and "2026" in k for k in keys)
     text, _ = generated(tmp_path, kit)
@@ -573,6 +698,19 @@ def test_curl_twin_refuses_uncommitted_code(tmp_path):
     assert json.loads(state.read_text())["calls"] == []
     r = run_sh(kit, state, bin_dir, "--create", DATAVERSE_ALLOW_DIRTY="1")
     assert r.returncode == 0, r.stderr
+
+
+@needs_shell
+def test_curl_twin_refuses_outside_a_git_checkout(tmp_path):
+    kit = make_pipeline(tmp_path / "pipe")
+    state, bin_dir = shell_fake(tmp_path)
+    shutil.rmtree(tmp_path / "pipe" / ".git")
+    r = run_sh(kit, state, bin_dir, "--create")
+    assert r.returncode == 2 and "not in a git checkout" in r.stderr
+    assert json.loads(state.read_text())["calls"] == []
+    r = run_sh(kit, state, bin_dir, DRY_RUN="1")
+    assert r.returncode == 0 and "the dry run lists no code/ files" in r.stderr
+    assert "[Code]" not in r.stdout
 
 
 @needs_shell
@@ -597,6 +735,7 @@ def test_curl_twin_dry_run_reports_the_path_without_calls(tmp_path):
     r = run_sh(kit, state, bin_dir, "--no-publish", DRY_RUN="1")
     assert r.returncode == 0 and "path = CREATE" in r.stdout
     assert "? [Documentation] LICENSE-data.md" in r.stdout
+    assert "? [Code] code/pipe/src/pkg/__init__.py" in r.stdout and "? [Code] code/LICENSE" in r.stdout
     dv.write_pid_file(kit.pid_file, "doi:10.5072/FK2/ABC", URL)
     r = run_sh(kit, state, bin_dir, DRY_RUN="1")
     assert r.returncode == 0 and "Path: NEW VERSION of doi:10.5072/FK2/ABC" in r.stdout

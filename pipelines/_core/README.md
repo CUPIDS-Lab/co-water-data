@@ -34,7 +34,7 @@ module per PR, proving each on one pipeline before rolling it to the rest:
 - [x] `disclaimer` — the State of Colorado's verbatim redistribution disclaimer + a checker each DWR pipeline's tests call on its README, data dictionary and Dataverse `dataset.json` (#92)
 - [x] `personal_info` — the DWR personal-information rule (#93, helper #115): `check_fields` (raises if a `fields=` / `$select=` list or a processed schema names a column `GOVERNANCE.md` §Personal information in public agency records drops, in any spelling; `socrata=True` adds the `SOCRATA_ALIASES` of data.colorado.gov mirrors), `drop_personal` / `blank_well_rows` (sources that can't select columns; mixed structure datasets), `generalize_coords` (0.01° + `coord_precision_deg`, with an `exempt=` mask for public monitoring-network wells), `over_precise_rows` and `single_well_cells` (the audit count). `AUTHORITATIVE_IDS` lists example agency ID numbers (WDID, permit, receipt, `wellId`, `parcelId`, `PARCEL_ID`, `MASTER_ID` ...) that the rule never drops (maintainer decision 2026-12-09, #103). Its test parses the GOVERNANCE.md table, so the code and the policy can't drift; [`templates/test_personal_info.py`](templates/test_personal_info.py) is the rule-6 test each DWR pipeline copies
 - [x] `socrata` — data.colorado.gov SODA reads (#101): `resource_url` (explicit `$select` checked by `personal_info.check_fields(socrata=True)`, stable `$order`, `$limit`/`$offset`), `fetch_rows` (pages to a short page; rejects unselected columns), `dataset_metadata` (name, `rowsUpdatedAt`, license only, never the attribution link: GOVERNANCE.md rule 5). No app token
-- [x] `dataverse` — the Dataverse deposit kit, once for every pipeline (#200): one dataset (one DOI) per pipeline, a new draft version per deposit. Each `pipelines/<name>/dataverse/deposit_dataverse.py` is a thin `dataverse.Kit` (its exclusions, any extra folders) over `dataverse.main`; its curl twin sources [`scripts/dataverse-deposit.sh`](scripts/dataverse-deposit.sh). `deposit_readme` writes each deposit's `README.md` and `LICENSE-data.md` for both twins (standard library only, #79). See [Dataverse deposits](#dataverse-deposits-one-dataset-one-doi)
+- [x] `dataverse` — the Dataverse deposit kit, once for every pipeline (#200): one dataset (one DOI) per pipeline, a new draft version per deposit. Each `pipelines/<name>/dataverse/deposit_dataverse.py` is a thin `dataverse.Kit` (its exclusions, any extra folders) over `dataverse.main`; its curl twin sources [`scripts/dataverse-deposit.sh`](scripts/dataverse-deposit.sh). `deposit_readme` writes each deposit's `README.md` and `LICENSE-data.md`, and `deposit_code` lists the files the deposit carries under `code/`, for both twins (standard library only, #79, #234). See [Dataverse deposits](#dataverse-deposits-one-dataset-one-doi)
 - [ ] `pipeline` CLI skeleton — **intentionally kept per-pipeline** (retrieve→publish orchestration is domain-specific)
 
 All fourteen pipelines (`reservoir`, `streamflow`, `snowpack`, `climate_stations`, `dwr_reference`,
@@ -60,8 +60,9 @@ over the shared logic: `deposit_dataverse.py` (`co_pipeline_core.dataverse`, Nat
 The two do the same calls and must stay in step; `tests/test_dataverse.py` runs both against a
 fake Native API (`tests/fake_dataverse.py`).
 
-**What a dataset holds: data and documentation, no code (#79, decision log 2026-12-09).** Every
-pipeline's dataset has the same layout, written for a reader:
+**What a dataset holds: the data, its documentation, and the code that built it (#79, #234;
+decision log 2026-12-09 and 2026-12-16).** Every pipeline's dataset has the same layout, written
+for a reader first:
 
 ```
 README.md            written for this deposit: what the data are, how to cite, how to load the
@@ -72,21 +73,52 @@ data/                data/processed/ (tables, provenance.csv, snapshots/)       
 documentation/       docs/ (data dictionary, variables.csv, survey notes, ...)   Documentation
 documentation/reference-tables/   data/lookups/                                  Documentation
 quality/             the run's QA evidence from data/audit/ (rule below)         Documentation
+code/LICENSE         the repository's LICENSE (MIT)                              Code
+code/<pipeline>/     what git tracks in pipelines/<pipeline>/, minus outputs     Code
+code/_core/          what git tracks in pipelines/_core/                         Code
 ```
 
-- **No code.** `src/` and `notebooks/` are not deposited: alone they could not run (no
-  `pipelines/_core`, no lockfile) and they are MIT, not CC BY. The README names the exact commit
-  (`GITHUB_SHA` in CI, else `git rev-parse HEAD`), links the pipeline at that commit, and gives
-  the commands (`uv sync --locked`, then the pipeline's live command from `deposit-readme.json`).
-  The pipeline's own `README.md` and `AGENTS.md` (developer guides) are not deposited either.
-- **Uncommitted code is refused.** A real deposit stops (exit 2) when the pipeline folder or
-  `pipelines/_core` has uncommitted changes, since the commit in the README would not rebuild
-  the version. Outputs (`data/processed`, `data/audit`, `data/original`) and
+- **The code, as browsable files (#234).** One DOI and one version history cover the data and
+  the code that built it. `code/<pipeline>/` and `code/_core/` sit side by side as in the
+  repository, so the pipeline's path dependency (`co-pipeline-core = { path = "../_core" }`)
+  resolves in a download: `cd code/<pipeline> && uv sync --locked --extra dev && uv run pytest -q`,
+  then the pipeline's command from `deposit-readme.json`. The demo-server trial downloaded the
+  snowpack draft and did exactly that (`docs/audits/qa/2026-12-16-dataverse-code-in-deposit-trial.md`).
+  **The rule** (`co_pipeline_core/deposit_code.py`, one implementation for both twins): every
+  file `git ls-files` lists in the pipeline folder and in `pipelines/_core`, except pipeline
+  outputs (`data/processed/`, `data/audit/`, `data/original/`; the dataset already holds them
+  as `data/` and `quality/`), the deposit record `dataverse/persistent-id.txt`, dotfiles,
+  `.gitkeep` and build files (`__pycache__`, `*.pyc`), sub-folders the kit excludes
+  (`Kit(exclude=...)` / `DV_EXCLUDE`), and any file over 5 MiB (left out and named; none was on
+  2026-12-16, the largest being streamflow's 0.8 MB `data/lookups/sites.csv`). So `code/` keeps
+  `src/`, `tests/` with their fixtures, `notebooks/`, `scripts/`, `pyproject.toml`, `uv.lock`, the
+  pipeline's `README.md` and `AGENTS.md`, `docs/` and `data/lookups/` (the code reads them; a few
+  tests check the data dictionary), and the rest of `dataverse/`. Plus `code/LICENSE`, the
+  repository's MIT license: the dataset's own license (CC BY 4.0, one per dataset) covers the data
+  and documentation, and `LICENSE-data.md` and the README say the code is MIT. Every file is
+  category `Code`. Unchanged code files are kept from one version to the next by checksum, so a
+  version only re-uploads the files a commit changed (plus `README.md` and `LICENSE-data.md`,
+  which name the commit).
+- **Files of other pipelines the code reads (`code_extra`).** Most DWR pipelines read the shared
+  reference tables in `pipelines/dwr-reference/data/lookups/` through `co_pipeline_core.reference`,
+  and a few tests read a sibling's seed (climate-stations and water-supply-indices: snowpack's
+  `sites.csv`; telemetry: reservoir-storage's `reservoirs.csv` and streamflow's `sites.csv`). A kit
+  lists those paths (folders or files, relative to `pipelines/`) under `code_extra` in
+  `deposit-readme.json`; they go in as `code/<that pipeline>/...`, count toward the
+  uncommitted-code check, and a path git does not track fails the run (CI's dry run catches it).
+  With them, every pipeline's tests pass in a tree built from its `code/` files alone (checked for
+  all fourteen on 2026-12-16; dwr-reference skips its six sibling-seed checks, as it does in any
+  checkout without them).
+- **Uncommitted code is refused.** A real deposit stops (exit 2) when the pipeline folder,
+  `pipelines/_core`, a `code_extra` path or the root `LICENSE` has uncommitted changes, since
+  `code/` and the commit in the README would then differ. Outputs (`data/processed`, `data/audit`, `data/original`) and
   `dataverse/persistent-id.txt` do not count. `DATAVERSE_ALLOW_DIRTY=1` deposits anyway and the
   README says so and lists the changed files; a dry run only warns. A run with no known commit
-  (no git, no `GITHUB_SHA`) is refused.
-- **Both twins write the same bytes.** `co_pipeline_core/deposit_readme.py` uses the standard
-  library only: the Python twin imports it, the curl twin runs it with `python3 -I`. One
+  (no git, no `GITHUB_SHA`) is refused, and so is a run outside a git checkout, since `code/`
+  could not be listed (a dry run there warns and lists no `code/` files).
+- **Both twins write the same bytes.** `co_pipeline_core/deposit_readme.py` and
+  `deposit_code.py` use the standard library only: the Python twin imports them, the curl twin
+  runs them with `python3 -I`. One
   implementation was simpler than keeping a bash copy in step, and the curl twin already needs a
   shell with Python on every runner. The files hold no date or host, so an unchanged
   re-deposit on the same commit leaves them unchanged.
@@ -96,7 +128,8 @@ quality/             the run's QA evidence from data/audit/ (rule below)        
   replaces the same file and keeps its history; a dated copy is left out where `<stem>.md` or
   `<stem>-latest.md` already exists; nothing over 5 MiB (the run prints what it left out). Sub-folders, images and other files stay out.
 - **No tabular ingest.** Every upload, add and replace, sends `tabIngest: false`, so Dataverse
-  keeps each file byte for byte (no `.tab` copy). The 6.12.1 Native API guide documents
+  keeps each file byte for byte (no `.tab` copy), the CSV fixtures and notebooks under `code/`
+  included (on the demo server they stayed `text/csv` and `application/x-ipynb+json`). The 6.12.1 Native API guide documents
   `tabIngest` for "Add a File to a Dataset"; its "Replacing Files" section does not mention it, but
   the demo server honors it on replace (`docs/audits/qa/2026-12-09-dataverse-reader-layout-trial.md`).
 - **Kits.** The layout is the default in both twins; a kit only names exclusions

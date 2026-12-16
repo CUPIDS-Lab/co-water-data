@@ -52,8 +52,11 @@ API-key note, the public-domain sources and license notes for the generated `REA
 `LICENSE-data.md`, #79), `DEPOSIT.md`, `deposit-dataverse.sh`, `deposit_dataverse.py`, and
 `persistent-id.txt` with **empty** `persistentId:` / `server:` lines. The two scripts are thin
 wrappers over `co_pipeline_core.dataverse` and `pipelines/_core/scripts/dataverse-deposit.sh`
-(#200), which set the shared layout (data and documentation, no code): change them only to
-exclude a sub-folder or add a folder (`dwr-reference` adds its boundary archive). Never stamp a sibling's filled-in
+(#200), which set the shared layout (data, documentation, and the code under `code/`, #79 and
+#234): change them only to exclude a sub-folder or add a folder (`dwr-reference` adds its boundary
+archive). If the code or its tests read another pipeline's files (the shared DWR reference tables
+through `co_pipeline_core.reference`, a sibling's seed), list those paths under `code_extra` in
+`deposit-readme.json`, so `code/` rebuilds on its own (`pipelines/_core/README.md`). Never stamp a sibling's filled-in
 `persistent-id.txt`: that would version the sibling's dataset. The first deposit (`--create`) is
 a person's step after landing, tracked in its own issue.
 Validate: `DRY_RUN=1 uv run python dataverse/deposit_dataverse.py --no-publish` and
