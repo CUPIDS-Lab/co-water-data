@@ -2,8 +2,8 @@
 
 Stages
 ------
-1. retrieve   ``fetch.fetch_all`` (live: five zips from the DNR file server, about
-              1.2 GB, streamed to a temp dir outside the repo, hashed, extracted,
+1. retrieve   ``fetch.fetch_all`` (live: ten zips from the DNR file server, about
+              1.25 GB, streamed to a temp dir outside the repo, hashed, extracted,
               deleted; no key) and ``parcel_uses.fetch_all`` (Divisions 4-7 from DWR
               REST, about 42 calls; ``CDSS_API_KEY`` optional) | offline fixtures
               (``--mode demo``)

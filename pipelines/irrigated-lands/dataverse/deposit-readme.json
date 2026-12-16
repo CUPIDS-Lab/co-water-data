@@ -5,7 +5,7 @@
   "commands": [
     "uv run python -m irrigated_lands.pipeline --mode live --fresh"
   ],
-  "key": "No API key is needed. The run downloads about 1.2 GB of geodatabases and discards them.",
+  "key": "No API key is needed. The run downloads about 1.25 GB of geodatabases (ten zips) and discards them.",
   "public_domain_sources": [],
   "license_notes": [
     "The State describes the irrigated-lands layers as informational and not a primary source for Water Court."

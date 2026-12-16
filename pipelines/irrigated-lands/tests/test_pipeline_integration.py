@@ -12,7 +12,8 @@ def test_demo_run_builds_every_table(demo_frames):
         assert (demo_frames[t]["run_id"] != "").all()
     prov = pd.read_csv(config.PROVENANCE_CSV)
     rest = prov[prov["source"].str.startswith("rest_")]
-    assert set(prov["source"]) - set(rest["source"]) == {"div1", "div2", "republican"}
+    assert set(prov["source"]) - set(rest["source"]) == {"div1", "div2", "republican", "div5",
+                                                          "dist47"}
     # one record per district pulled, the 39 without a fixture as zero records (404)
     assert len(rest) == 41
     assert rest["extraction_notes"].str.contains("HTTP 404").sum() == 39
@@ -22,11 +23,13 @@ def test_demo_run_builds_every_table(demo_frames):
 
 def test_parcels_take_the_layer_year_and_join_ids(demo_frames):
     p = demo_frames["irrigated_parcels"]
-    assert len(p) == 40
+    assert len(p) == 50
     assert (p["cal_year"] == p["layer"].str[-4:]).all()
-    # two Republican rows carry CAL_YEAR 0 / no district upstream; kept, counted
+    # two Republican rows carry CAL_YEAR 2019 / 0 and two Division 5 2023 rows CAL_YEAR 0
+    # upstream; kept, counted
     odd = p[p["source_cal_year"] != p["cal_year"]]
-    assert len(odd) == 2 and set(odd["region"]) == {"republican"}
+    assert len(odd) == 4 and set(odd["region"]) == {"republican", "div5"}
+    assert set(odd.loc[odd["region"] == "div5", "source_cal_year"]) == {"0"}
     assert p["sw_wdids"].str.fullmatch(r"(\d{7}(;\d{7})*)?").all()
 
 

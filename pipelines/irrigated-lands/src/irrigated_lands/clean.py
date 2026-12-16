@@ -7,8 +7,8 @@
   year, division, water district, crop and irrigation method, with DWR division and
   district names from the shared reference lookups (#94).
 - ``gis_archive.csv``: one row per upstream zip from ``manifest.json``.
-- ``parcel_uses.csv`` and ``parcel_use_acres.csv`` (#161): Divisions 4-7 from the DWR
-  REST pages (``parcel_uses``). Not built if a configured district was not pulled.
+- ``parcel_uses.csv`` and ``parcel_use_acres.csv`` (#161): Divisions 4-7 per ditch, from
+  the DWR REST pages (``parcel_uses``). Not built if a configured district was not pulled.
 
 Every row carries ``run_id``. A failure is logged to
 ``data/audit/extraction_errors.json``; the rest continue.
