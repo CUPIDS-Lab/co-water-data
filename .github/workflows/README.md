@@ -106,7 +106,9 @@ has its first deposit. It never publishes either (`--publish` is refused in CI).
   of one. It runs on live runs of `main` only. The daily
   [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) (#96) uses the
   same script for admin-calls' daily snapshots of DWR's active-calls list, which DWR
-  overwrites in place. If you later choose to commit
+  overwrites in place. The script pushes to `main` directly, so `main`'s rule must not require a pull
+  request (it did from 2026-12-09 to 2026-12-16, and every daily archive run in that
+  window was refused with `GH013`; 2026-12-09 to 2026-12-15 are missing). If you later choose to commit
   deliverables or open a data-review PR, bump the refresh job to `contents: write`
   (+ `pull-requests: write`).
 

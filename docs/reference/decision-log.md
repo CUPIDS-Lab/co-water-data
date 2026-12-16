@@ -2,6 +2,14 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2026-12-16 — `main` no longer requires a pull request, so the snapshot jobs can commit
+
+**Context.** The "Protect main" ruleset (2026-12-09) required a pull request for every change to `main`. `persist-snapshots.sh`, used by the daily active-calls archive (#96) and the monthly refresh's snapshot job (#78), commits straight to `main`, so every daily archive run from 2026-12-10 to 2026-12-16 was refused (`GH013`). DWR overwrites its active-calls list in place, so 2026-12-09 to 2026-12-15 are lost. The 2026-12-16 snapshot was taken by hand and landed in #244. Adding GitHub Actions as a bypass actor was the first option, but it could not be set through the API from the agent environment.
+
+**Decision (maintainer).** Turn off "Require a pull request before merging" on the ruleset; deletion and force-push protection stay.
+
+**Consequences.** The snapshot jobs can commit again (the next scheduled archive run is the first real test of the push). Pull requests and green CI before merging are a documented convention, not enforced: anyone with write access can push to `main`. That matters for the Spring 2027 course (#77), whose plan assumed green CI on `main` would be required. A later ruleset could restore the PR rule with GitHub Actions as a bypass actor.
+
 ## 2026-12-14 — Groundwater: the network-only history vintage is complete; windows follow `--vintage` (#155)
 
 **Context.** The first `--mode history --network-only` pull ran over five keyed days (2026-12-10 to 2026-12-14). DWR's keyed **call** limit is about 2,000 a day, and the throttle breaker (#238, #240) stopped each day's run cleanly. The finished vintage holds 600,161 measurements at 2,094 wells (the full record of all 1,813 network wells plus the two-year window for the rest) and 14,278 picks for 5,446 log wells. Each resume re-requested the monthly `modified` windows, because they were anchored to the run date.
