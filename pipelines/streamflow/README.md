@@ -91,7 +91,7 @@ The full DWR record for the active tier is about 10.7 million rows in 786 calls.
 | 5 | `--division 6,7` (Yampa/White; San Juan/Dolores) | 100 | 1.67 M | 1.89 M |
 | | total | 786 | 10.7 M | 12.1 M |
 
-The estimate scales each division's seed period of record by the 88% the first 207 series actually returned. DWR does not publish the keyed limit. On 2026-12-09 the shared key passed at least 2.45 million rows before the 403, so plan on one batch a day: **about five keyed days**. If the keyed limit turns out to be the anonymous 600,000 rows, it takes about 18 days. Run on a day when no other DWR pipeline is pulling with the same key.
+The estimate scales each division's seed period of record by the 88% the first 207 series actually returned. DWR does not publish the keyed limit. **Measured 2026-12-16 to 2026-12-18: about 5.0 million rows a day** (the key stopped at that total on two days running), so run the batches in order and repeat a batch that exits 4 the next day. The first backfill took **three keyed days** (divisions 1, 2 and part of 3,4; then the rest of 3,4, 5 and most of 6,7; then the last 14 series). The final command took 14 minutes, peaked at 10.1 GB of memory and wrote 15,405,829 rows (DWR 10,224,961; USGS 5,180,868) to a 1.95 GB `streamflow.csv`, under Dataverse's 2.5 GiB per-file limit. Raw JSON came to 4.7 GB (#128). Run on a day when no other DWR pipeline is pulling with the same key.
 
 ```bash
 # Days 1-5: one batch a day (repeat a day's command until it exits 0)
