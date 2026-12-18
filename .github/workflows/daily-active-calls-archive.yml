@@ -14,7 +14,13 @@ name: daily-active-calls-archive
 
 on:
   schedule:
-    - cron: "37 18 * * *"        # 18:37 UTC = 11:37 MST / 12:37 MDT, after DWR's 08:00 call changes
+    # Three tries a day, all within one Mountain-time day (DWR changes calls at 08:00).
+    # GitHub has started this cron 4-14 hours late; the snapshot is dated by the local
+    # day it runs on, so a single late start could skip a day. A run that finds today
+    # already archived commits nothing, so the extra tries are harmless.
+    - cron: "17 16 * * *"        # 09:17 MST / 10:17 MDT
+    - cron: "37 18 * * *"        # 11:37 MST / 12:37 MDT
+    - cron: "47 22 * * *"        # 15:47 MST / 16:47 MDT
   workflow_dispatch:
 
 concurrency:
