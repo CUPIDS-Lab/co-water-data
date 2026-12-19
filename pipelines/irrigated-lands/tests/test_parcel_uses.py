@@ -116,6 +116,22 @@ def test_tables_build_validate_and_add_up(sandbox):
     assert (uses["cal_year"] == 0).sum() == 2
 
 
+def test_rows_without_acres_are_left_out_and_named(sandbox):
+    """DWR served one live row with no acresProrated/acresTotal (District 61, 2025, modified
+    2026-12-15). It is left out of parcel_uses, which still validates, and without_acres
+    names it; a null in any other required column still fails (#247)."""
+    parcel_uses.seed_demo(FIXTURES)
+    raw = parcel_uses.load()
+    raw.loc[0, ["acresProrated", "acresTotal"]] = None
+    assert list(parcel_uses.without_acres(raw).index) == [0]
+    uses = parcel_uses.build_parcel_uses(raw, "r1")
+    assert len(uses) == len(raw) - 1
+    schema.validate("parcel_uses", uses)
+    raw.loc[1, "wdid"] = None
+    with pytest.raises(ValueError, match="null value"):
+        schema.validate("parcel_uses", parcel_uses.build_parcel_uses(raw, "r1"))
+
+
 def test_demo_parcel_uses_carry_dwr_parcel_ids(sandbox):
     """The Divisions 4-7 pages are trimmed live pages with parcelId (refreshed 2026-12-10,
     same rows as before): every demo parcel_uses row has a whole-number parcel_id (#193)."""

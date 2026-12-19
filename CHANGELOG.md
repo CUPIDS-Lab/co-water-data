@@ -4,6 +4,9 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Irrigated lands: one DWR row with no acres no longer stops the Divisions 4–7 table** ([#247](https://github.com/CUPIDS-Lab/co-water-data/issues/247)). The first live cross-check run (2026-12-19) found a REST row (District 61, 2025) that DWR changed on 2026-12-15 and now serves with blank acres; `parcel_uses` refused it and was not built. Such rows are now left out and named in the audit (`rest_rows_without_acres`). The cross-check itself agrees on 216,568 of 216,583 matched rows. Division 6's undated (`calYear` 0) rows mostly repeat 2023 and must not be added to any year. Details: `docs/audits/qa/2026-12-19-irrigated-lands-rest-crosscheck-divisions-4-7.md`; data dictionary and AGENTS.md updated.
+
 ### Changed
 - **Well-permits' Dataverse title is now "Colorado Water Well Permits: a Dated Snapshot (Colorado Division of Water Resources)".** The old title, "Colorado Well Permits: a Dated, Person-Free Snapshot", used wording a general reader would not follow; the description already says what personal information is left out. No well-permits deposit exists yet.
 - **Groundwater's Dataverse title is now "Colorado Groundwater Levels and Well Logs (Colorado Division of Water Resources)".** The old title ended in "Person-Free", which a general reader would not follow; the description already says what personal information is left out. The Harvard draft `doi:10.7910/DVN/YQZAFR` carries the new title.
