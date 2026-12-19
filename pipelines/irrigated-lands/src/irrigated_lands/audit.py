@@ -103,6 +103,17 @@ def rest_section(frames: dict[str, pd.DataFrame], report: dict) -> list[str]:
         L.append(f"| {int(div)} | {g['water_district'].nunique()} | {len(g):,} | "
                  f"{', '.join(map(str, years))} | {last:,.0f} ({years[-1] if years else ''}) |")
     report["rest_divisions"] = rows
+    no_acres = parcel_uses.without_acres(parcel_uses.load())
+    report["rest_rows_without_acres"] = [
+        {"water_district": int(r["water_district"]), "wdid": r["wdid"],
+         "cal_year": int(r["calYear"]), "parcel_id": r["parcelId"], "modified": r["modified"]}
+        for _, r in no_acres.iterrows()]
+    L += ["", (f"Rows DWR serves with no acres, left out of `parcel_uses`: {len(no_acres):,}"
+               + (" (" + "; ".join(f"district {int(r['water_district'])}, ditch {r['wdid']}, "
+                                   f"{int(r['calYear'])}, parcel {r['parcelId']}"
+                                   for _, r in no_acres.head(10).iterrows())
+                  + ("; ..." if len(no_acres) > 10 else "") + ")" if len(no_acres) else "")
+               + ".")]
     undated = uses[uses["cal_year"] == 0]
     report["rest_cal_year_0"] = {"rows": len(undated),
                                  "acres_prorated": round(float(undated["acres_prorated"].sum()), 1)}

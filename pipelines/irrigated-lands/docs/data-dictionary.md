@@ -42,17 +42,17 @@ The parcels summed. A blank key value is its own group.
 
 ## `parcel_uses.csv` (no declared key)
 
-Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry and no structure name. `(wdid, cal_year, parcel_id)` was unique on every row checked (District 3, 2026-12-09), but it has not yet been checked statewide for Divisions 4–7, so no key is declared.
+Divisions 4–7 only. One row per irrigated parcel per surface-water structure (ditch) that serves it, per mapped year. A parcel served by two ditches is two rows. No geometry and no structure name. `(wdid, cal_year, parcel_id)` was unique on every row checked (District 3, 2026-12-09) and on all 244,106 rows of Divisions 4–7 on 2026-12-19 (#247). It is not yet declared as a key, so the build does not enforce it.
 
 | Column | Type | Meaning |
 | --- | --- | --- |
 | `division`, `water_district` | integer | DWR water division and district of the ditch (the district is the one queried, `wdid=<district>*`) |
 | `wdid` | text | The ditch's seven-digit WDID (`wdid`). Joins to `pipelines/structures/` and to `sw_wdids` in `irrigated_parcels` |
-| `cal_year` | integer | The mapped year (`calYear`). **0** is not a year (2,915 rows on 2026-12-09). In Division 5 it is the 2023 layer's parcels whose own `CAL_YEAR` is 0; the Division 6 ones (Districts 43, 44, 54–58) have no such parcel in the Division 6 file |
+| `cal_year` | integer | The mapped year (`calYear`). **0** is not a year (2,915 rows on 2026-12-09). In Division 5 it is the 2023 layer's parcels whose own `CAL_YEAR` is 0; the Division 6 ones (Districts 43, 44, 54–58; 2,685 rows, all modified January 2025) have no such parcel in the Division 6 file, but 1,953 of them match a 2023-layer parcel on ditch, parcel ID and acres, and 2,352 of their parcel IDs are also in REST's own 2023 rows. **Never add `cal_year` 0 acres to a year's acres**: in Divisions 5 and 6 they largely repeat 2023 (#247) |
 | `parcel_id` | integer | DWR's parcel ID number for that year's parcel set (`parcelId`, #193): the same number as the geodatabase `PARCEL_ID` (see `irrigated_parcels.parcel_id`). A parcel served by two ditches carries the same `parcel_id` on both rows. A GIS sequence number, not a county assessor parcel number. REST has no `MASTER_ID`, so a parcel can't be followed across years here |
 | `crop_type` | text | Crop (`landUse`), the same vocabulary as `irrigated_parcels`, plus REST-only values such as `CORN_GRAIN`, `ORCHARD_WO_COVER`, `BLUEGRASS` |
 | `irrig_type` | text | Irrigation method (`irrigType`): `FLOOD`, `SPRINKLER`, `FURROW`, `GATED_PIPE`, `DRIP`, `UNKNOWN` |
-| `acres_prorated` | number | The parcel's acres divided by `sw_wdid_count` (`acresProrated`), four decimals. **Sum this column**: each parcel's acres then count once |
+| `acres_prorated` | number | The parcel's acres divided by `sw_wdid_count` (`acresProrated`), four decimals. **Sum this column**: each parcel's acres then count once. Never null: a row DWR serves with no acres is left out and named in the audit (`rest_rows_without_acres`; one on 2026-12-19, #247) |
 | `acres_total` | number | The whole parcel's acres (`acresTotal`), four decimals. Repeated on each of the parcel's rows; do not sum |
 | `sw_wdid_count` | integer | How many ditches serve the parcel (`assocSwWdid`, a count, not a list) |
 | `gw_wdid_count` | integer | How many wells also serve it (`assocGwWdid`, a count). Parcels served only by wells are not in this table |

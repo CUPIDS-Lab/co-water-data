@@ -284,8 +284,17 @@ def load(purpose: str = "publish", cfg: dict | None = None) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
+def without_acres(raw: pd.DataFrame) -> pd.DataFrame:
+    """The raw REST rows DWR serves with no ``acresProrated``. ``build_parcel_uses`` leaves
+    them out (``acres_prorated`` is never null in the table) and the audit names them; the
+    first was a Water District 61 parcel modified on 2026-12-15 (#247)."""
+    return raw[pd.to_numeric(raw["acresProrated"], errors="coerce").isna()]
+
+
 def build_parcel_uses(raw: pd.DataFrame, run_id: str) -> pd.DataFrame:
-    """Raw REST rows -> the ``parcel_uses`` table (snake_case, stable types)."""
+    """Raw REST rows -> the ``parcel_uses`` table (snake_case, stable types). Rows with no
+    acres are left out (see :func:`without_acres`); any other null still fails validation."""
+    raw = raw.drop(index=without_acres(raw).index)
     df = raw.rename(columns=schema.PARCEL_USE_RENAME).assign(run_id=run_id)
     df = schema.coerce(df.reindex(columns=schema.COLUMNS["parcel_uses"]))
     for col in ("acres_prorated", "acres_total"):
