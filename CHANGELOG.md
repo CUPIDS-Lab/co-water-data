@@ -5,6 +5,9 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 ## [Unreleased]
 
 ### Changed
+- **Groundwater's Dataverse title is now "Colorado Groundwater Levels and Well Logs (Colorado Division of Water Resources)".** The old title ended in "Person-Free", which a general reader would not follow; the description already says what personal information is left out. The Harvard draft `doi:10.7910/DVN/YQZAFR` carries the new title.
+
+### Changed
 - **Dataverse descriptions for streamflow and groundwater are written for a general reader.** They say what the data are, where they come from, what to watch for (streamflow's duplicate gages; groundwater's rounded locations and which measurements a version holds) and what the dataset includes. Issue numbers, API endpoint names and column-level jargon are gone; the State of Colorado disclaimer is unchanged. The two Harvard drafts carry the same text; the groundwater draft also says what its version holds (about 600,000 measurements from about 2,100 wells, 1900–2026).
 
 ### Added
