@@ -5,6 +5,7 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 ## [Unreleased]
 
 ### Changed
+- **Well-permits' Dataverse title is now "Colorado Water Well Permits: a Dated Snapshot (Colorado Division of Water Resources)".** The old title, "Colorado Well Permits: a Dated, Person-Free Snapshot", used wording a general reader would not follow; the description already says what personal information is left out. No well-permits deposit exists yet.
 - **Groundwater's Dataverse title is now "Colorado Groundwater Levels and Well Logs (Colorado Division of Water Resources)".** The old title ended in "Person-Free", which a general reader would not follow; the description already says what personal information is left out. The Harvard draft `doi:10.7910/DVN/YQZAFR` carries the new title.
 
 ### Changed
