@@ -5,6 +5,7 @@ All notable changes to Colorado Water Data Hub are recorded here. Format follows
 ## [Unreleased]
 
 ### Fixed
+- **The daily active-calls archive no longer depends on the shared DWR key's quota.** All three tries on 2026-12-20 got `403 Exceeded Call Limit` because a groundwater backfill had used the key's calls just after the daily reset, and that day's list is lost. On a 403 the archiver now retries once without the key, and the backfill runs at the end of the Mountain-time day.
 - **Irrigated lands: one DWR row with no acres no longer stops the Divisions 4–7 table** ([#247](https://github.com/CUPIDS-Lab/co-water-data/issues/247)). The first live cross-check run (2026-12-19) found a REST row (District 61, 2025) that DWR changed on 2026-12-15 and now serves with blank acres; `parcel_uses` refused it and was not built. Such rows are now left out and named in the audit (`rest_rows_without_acres`). The cross-check itself agrees on 216,568 of 216,583 matched rows. Division 6's undated (`calYear` 0) rows mostly repeat 2023 and must not be added to any year. Details: `docs/audits/qa/2026-12-19-irrigated-lands-rest-crosscheck-divisions-4-7.md`; data dictionary and AGENTS.md updated.
 
 ### Changed

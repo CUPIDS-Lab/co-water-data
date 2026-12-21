@@ -74,6 +74,25 @@ def test_staged_write_checks_the_committed_archive(tmp_path, fixtures_dir, fake_
     assert not list(staging.glob("*.csv"))
 
 
+def test_a_spent_key_limit_falls_back_to_an_anonymous_request(
+        tmp_path, fixtures_dir, fake_session, fake_response, monkeypatch):
+    """The shared key's daily limit must not lose a day that can't be fetched later."""
+    monkeypatch.setattr(archive.config, "CDSS_API_KEY", "k")
+    raw = (fixtures_dir / "dwr_calls_active_sample.json").read_bytes()
+    now = dt.datetime(2026, 12, 21, 20, 0, tzinfo=UTC)
+    keyed, anon = fake_session([fake_response(403)]), fake_session([fake_response(200, raw)])
+    out = archive.archive_active(snapshot_dir=tmp_path, now=now, sess=keyed, anon_sess=anon,
+                                 log=lambda m: None)
+    assert out.exists() and len(keyed.urls) == len(anon.urls) == 1
+    # Refused both ways: the job still fails loudly and writes nothing.
+    later = now + dt.timedelta(days=1)
+    with pytest.raises(Exception, match="403"):
+        archive.archive_active(snapshot_dir=tmp_path, now=later, log=lambda m: None,
+                               sess=fake_session([fake_response(403)]),
+                               anon_sess=fake_session([fake_response(403)]))
+    assert not archive.snapshot_path("2026-12-22", tmp_path).exists()
+
+
 def test_no_active_calls_is_recorded_as_an_empty_snapshot(tmp_path, fake_session, fake_response):
     now = dt.datetime(2027, 1, 2, 18, 37, tzinfo=UTC)
     out = archive.archive_active(snapshot_dir=tmp_path, now=now, log=lambda m: None,
