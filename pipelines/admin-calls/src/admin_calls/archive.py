@@ -88,7 +88,8 @@ def write_snapshot(df: pd.DataFrame, path: Path) -> Path:
 
 
 def archive_active(*, snapshot_dir: Path | None = None, out_dir: Path | None = None,
-                   sess=None, now: _dt.datetime | None = None, log=print) -> Path | None:
+                   sess=None, anon_sess=None, now: _dt.datetime | None = None,
+                   log=print) -> Path | None:
     """Fetch the active list live and archive today's snapshot.
 
     ``snapshot_dir`` is where the archive lives (default: the committed
@@ -99,7 +100,12 @@ def archive_active(*, snapshot_dir: Path | None = None, out_dir: Path | None = N
     Returns the new file, or ``None`` when today's snapshot already exists in
     ``snapshot_dir`` (it is left untouched and nothing is fetched). Raises on an HTTP
     error other than 404, so the daily job fails loudly instead of archiving a bad
-    answer."""
+    answer.
+
+    DWR answers 403 once a day's call limit is spent. The key's limit is shared with
+    every other pull that uses the key, and a day's list can't be fetched later, so a
+    403 on the keyed request is retried once without the key (``anon_sess``), which
+    DWR counts against the caller's address instead."""
     from admin_calls import fetch
     from admin_calls.sources import DwrCallsActive
 
@@ -114,6 +120,9 @@ def archive_active(*, snapshot_dir: Path | None = None, out_dir: Path | None = N
     art = next(DwrCallsActive().discover())
     sess = sess or fetch.session()
     resp = fetch.live_get(sess, art.url)
+    if resp.status_code == 403 and config.CDSS_API_KEY:
+        log("DWR refused the keyed request (403, its daily call limit): trying without the key")
+        resp = fetch.live_get(anon_sess or fetch.session(api_key=""), art.url)
     if resp.status_code == 404:          # DWR: zero records → no call in effect
         raw, payload = b"", None
     else:

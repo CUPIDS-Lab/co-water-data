@@ -2,7 +2,8 @@
 #
 # DWR overwrites administrativecalls/active in place, so a dated snapshot taken each
 # day is the only record of which calls were in effect on that day. This job fetches
-# the list (one anonymous request; no secret needed) and commits ONE new file,
+# the list (one request, with the key when the secret is set and
+# without it if DWR says the key's daily call limit is spent) and commits ONE new file,
 #   pipelines/admin-calls/data/processed/snapshots/active_calls_<YYYY-MM-DD>.csv
 # straight to main through the shared append-only committer
 # (.github/scripts/persist-snapshots.sh, the same one the monthly refresh uses for
