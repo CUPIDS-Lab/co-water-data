@@ -2,8 +2,7 @@
 # Commit new append-only snapshots from a monthly refresh back to the branch.
 #
 # Usage: persist-snapshots.sh <dir>
-#   <dir> holds one sub-directory per pipeline, named snapshots-<pipeline>/, as
-#   actions/download-artifact writes them (pattern: snapshots-*).
+#   <dir> holds one sub-directory per pipeline, named snapshots-<pipeline>/.
 #
 # Snapshots (issue #78: snowpack's dated basin %-of-normal; issue #96: the daily
 # archive of DWR's active administrative calls) are the one output that cannot be
@@ -22,6 +21,12 @@ branch="${GITHUB_REF_NAME:-main}"
 if [ ! -d "$src" ]; then
   echo "No snapshot artifacts in this run; nothing to persist."
   exit 0
+fi
+
+# A loose file has no pipeline to go to: fail rather than report "nothing new".
+if compgen -G "$src/*.csv" >/dev/null; then
+  echo "::error::snapshot files outside a snapshots-<pipeline>/ folder in $src; nothing was persisted."
+  exit 1
 fi
 
 added=()
