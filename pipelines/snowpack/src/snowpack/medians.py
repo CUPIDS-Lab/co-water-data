@@ -32,6 +32,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import pandas as pd
+from co_pipeline_core import fetch as _corefetch
 
 from snowpack import config, provenance
 from snowpack import fetch as _fetch
@@ -111,15 +112,30 @@ def record_provenance(art: Artifact, provenance_csv: Path | None = None) -> None
 
 
 def fetch(target_date, triplets, *, window_days: int = WINDOW_DAYS, force: bool = False,
-          sess=None) -> Path | None:
+          sess=None, retry_pauses=None) -> Path | None:
     """Fetch NRCS's medians for ``triplets`` with ONE AWDB request, save the raw
     response, add it to the manifest and to ``provenance.csv``. Returns the saved
-    path (``None`` if AWDB answered 404). Network errors propagate to the caller."""
+    path (``None`` if AWDB answered 404). A failed request is asked again after each
+    of ``retry_pauses``; if it still fails, the error propagates to the caller."""
     triplets = sorted(set(triplets))
     if not triplets:
         return None
     art = artifact(target_date, triplets, window_days)
-    path = _fetch.fetch_artifact(sess or _fetch._session(), art, force=force)
+    sess = sess or _fetch._session()
+    if retry_pauses is None:
+        retry_pauses = _corefetch.RETRY_PAUSES
+    got: list = []
+
+    def attempt(a) -> None:
+        got.append(_fetch.fetch_artifact(sess, a, force=force))
+
+    try:
+        attempt(art)
+    except Exception as err:  # noqa: BLE001  (asked again, then raised)
+        left = _corefetch.retry_after_pause([(art, err)], attempt, pauses=retry_pauses)
+        if left:
+            raise left[0][1]
+    path = got[0]
     if path is None:
         return None
     _merge_manifest(path)

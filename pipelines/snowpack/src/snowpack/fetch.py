@@ -88,12 +88,15 @@ def _make_emitter(progress):
 
 
 def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None,
-              force: bool = False, progress=True) -> list[Artifact]:
+              force: bool = False, progress=True,
+              retry_pauses=_corefetch.RETRY_PAUSES) -> list[Artifact]:
     """Discover + download every artifact; refresh the sha256 manifest.
 
     Never raises on a single bad artifact: a 404 (no data) is skipped silently,
-    any other error is logged to ``data/audit/fetch_errors.json`` and the run
-    continues. Returns the list of artifacts that actually produced a file.
+    any other error is retried after each of ``retry_pauses`` and, if it still fails,
+    logged to ``data/audit/fetch_errors.json``; the run continues. After three
+    refusals (403/429) in a row NRCS is not asked again until the next pass.
+    Returns the list of artifacts that actually produced a file.
 
     ``sites`` restricts to a subset of stations — the sampling hook for a fast
     end-to-end run. ``progress`` reports how far along the run is; pass ``False``
@@ -116,28 +119,43 @@ def fetch_all(*, sources: list[str] | None = None, sites: set[str] | None = None
     errors: list[dict] = []
     no_data = 0
     done = 0
+    failed: list[tuple] = []          # ((source, artifact), error): asked again below
+    breaker = _corefetch.ThrottleBreaker()   # both sources are the one AWDB host
+
+    def attempt(item) -> None:
+        nonlocal no_data
+        _, art = item
+        path = fetch_artifact(sess, art, force=force)
+        if path is None:
+            no_data += 1
+        else:
+            manifest[str(path.relative_to(config.ORIGINAL))] = provenance.sha256_file(path)
+            fetched.append(art)
 
     for slug, src, arts in plan:
         emit({"phase": "source", "source": slug, "count": len(arts)})
         for art in arts:
             emit({"phase": "tick", "done": done, "total": total, "fetched": len(fetched),
-                  "no_data": no_data, "errors": len(errors),
+                  "no_data": no_data, "errors": len(failed),
                   "site": art.metadata.get("site_name")})
-            try:
-                path = fetch_artifact(sess, art, force=force)
-            except Exception as err:  # durable, not fatal
-                errors.append({"source": slug, "site_id": art.metadata.get("site_id"),
-                               "site_name": art.metadata.get("site_name"), "url": art.url,
-                               "error": f"{type(err).__name__}: {err}",
-                               "at": _dt.datetime.utcnow().isoformat() + "Z"})
-                path = None
-            else:
-                if path is None:
-                    no_data += 1
-                else:
-                    manifest[str(path.relative_to(config.ORIGINAL))] = provenance.sha256_file(path)
-                    fetched.append(art)
             done += 1
+            if breaker.tripped:
+                failed.append(((slug, art), _corefetch.RateLimited(
+                    "not requested after repeated refusals")))
+                continue
+            try:
+                attempt((slug, art))
+            except Exception as err:  # durable, not fatal
+                breaker.record(err)
+                failed.append(((slug, art), err))
+            else:
+                breaker.record()
+
+    for (slug, art), err in _corefetch.retry_after_pause(failed, attempt, pauses=retry_pauses):
+        errors.append({"source": slug, "site_id": art.metadata.get("site_id"),
+                       "site_name": art.metadata.get("site_name"), "url": art.url,
+                       "error": f"{type(err).__name__}: {err}",
+                       "at": _dt.datetime.utcnow().isoformat() + "Z"})
 
     config.MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     config.MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True))

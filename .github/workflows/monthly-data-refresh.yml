@@ -26,12 +26,17 @@ name: monthly-data-refresh
 
 on:
   schedule:
+    # Two days: together the DWR pipelines ask for more rows than one key gets in a day.
     - cron: "0 9 1 * *"         # 09:00 UTC on the 1st of each month (cron is always UTC)
+    - cron: "0 9 2 * *"         # the 2nd: the SECOND_DAY pipelines in the discover job
   workflow_dispatch:
     inputs:
       mode:
         description: "live | demo (demo = offline dry-run of the whole flow)"
         default: "live"
+      pipelines:
+        description: "space-separated pipeline names to run; empty = all"
+        default: ""
 
 concurrency:                     # never let two refreshes of the same scope overlap
   group: monthly-data-refresh
@@ -48,7 +53,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - id: set
-        run: bash .github/scripts/discover-pipelines.sh >> "$GITHUB_OUTPUT"
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          REQUESTED: ${{ github.event.inputs.pipelines }}
+          # About 1 M (climate-stations) and 1.4 M (reservoir-storage) DWR rows.
+          SECOND_DAY: "climate-stations reservoir-storage"
+        run: |
+          case "$SCHEDULE" in
+            "0 9 1 * *") export PIPELINES_SKIP="$SECOND_DAY" ;;
+            "0 9 2 * *") export PIPELINES_ONLY="$SECOND_DAY" ;;
+            *) export PIPELINES_ONLY="$REQUESTED" ;;
+          esac
+          bash .github/scripts/discover-pipelines.sh >> "$GITHUB_OUTPUT"
 
   refresh:
     needs: discover

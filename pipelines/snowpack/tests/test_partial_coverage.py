@@ -19,7 +19,8 @@ def test_fetch_all_records_the_station_of_a_failed_fetch(monkeypatch, tmp_path):
         raise requests.HTTPError("500 Server Error")
 
     monkeypatch.setattr(fetch, "fetch_artifact", boom)
-    fetch.fetch_all(sources=["nrcs_snotel"], sites={"680:CO:SNTL"}, progress=False)
+    fetch.fetch_all(sources=["nrcs_snotel"], sites={"680:CO:SNTL"}, progress=False,
+                    retry_pauses=())
     errors = json.loads((tmp_path / "audit" / "fetch_errors.json").read_text())
     assert len(errors) == 1
     assert errors[0]["site_id"] == "680:CO:SNTL"
@@ -62,3 +63,34 @@ def test_live_run_missing_a_station_exits_partial(monkeypatch):
     assert any("387:CO:SNTL" in str(line) for line in lines)
     summary = (config.AUDIT / "summary-latest.md").read_text()
     assert "Stations not fetched" in summary
+
+
+def test_fetch_all_stops_asking_nrcs_when_refused_then_tries_again(monkeypatch, tmp_path):
+    """NRCS answered 403 partway through the 2027-01-01 monthly run."""
+    monkeypatch.setattr(config, "ORIGINAL", tmp_path / "original")
+    monkeypatch.setattr(config, "MANIFEST", tmp_path / "original" / "manifest.json")
+    monkeypatch.setattr(config, "AUDIT", tmp_path / "audit")
+    refusing, asked, slept = [True], [], []
+
+    def flaky(sess, art, *, force=False):
+        asked.append(art.metadata["site_id"])
+        if refusing[0]:
+            resp = requests.Response()
+            resp.status_code = 403
+            raise requests.HTTPError("403 Client Error", response=resp)
+        art.local_path.parent.mkdir(parents=True, exist_ok=True)
+        art.local_path.write_text("[]")
+        return art.local_path
+
+    def pause(seconds):
+        slept.append(seconds)
+        refusing[0] = False
+
+    monkeypatch.setattr(fetch, "fetch_artifact", flaky)
+    monkeypatch.setattr(fetch._corefetch.time, "sleep", pause)
+    sites = {"680:CO:SNTL", "827:CO:SNTL", "1252:CO:SNTL", "1161:CO:SNTL", "938:CO:SNTL"}
+    got = fetch.fetch_all(sources=["nrcs_snotel"], sites=sites, progress=False,
+                          retry_pauses=(30,))
+    assert len(got) == 5 and slept == [30]
+    assert len(asked) == 3 + 5                     # two stations were not asked while refused
+    assert json.loads((tmp_path / "audit" / "fetch_errors.json").read_text()) == []

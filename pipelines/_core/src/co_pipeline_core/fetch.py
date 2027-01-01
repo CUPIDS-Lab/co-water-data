@@ -173,6 +173,48 @@ class ThrottleBreaker:
                 "skipped": list(skipped), "at": at}
 
 
+# ── second pass after a pause ─────────────────────────────────────────────────
+# A source can refuse or drop requests for a few minutes and then answer normally
+# (NRCS AWDB's 403 and RISE's connection resets in the 2027-01-01 monthly run).
+# get_with_retry's back-off is too short for that, so failed requests get another
+# pass later in the same run.
+
+RETRY_PAUSES = (120.0, 600.0)  # seconds before the second and third pass
+
+
+def retry_after_pause(failed: list, attempt: Callable, *, pauses=RETRY_PAUSES,
+                      scope: Callable = lambda item: None,
+                      limit: int = DEFAULT_MAX_THROTTLED,
+                      sleep: Callable[[float], None] | None = None) -> list:
+    """Ask again, after each pause, for the requests that failed.
+
+    ``failed`` is ``[(item, error)]`` and ``attempt(item)`` raises on failure. Returns
+    the pairs still failing. Within a pass, ``limit`` throttles in a row in one
+    ``scope(item)`` (a host or source) stop the asking for that scope until the next
+    pass; those items keep their earlier error."""
+    sleep = sleep or time.sleep
+    for pause in pauses:
+        if not failed:
+            break
+        sleep(pause)
+        breakers: dict = {}
+        still = []
+        for item, old in failed:
+            breaker = breakers.setdefault(scope(item), ThrottleBreaker(limit))
+            if breaker.tripped:
+                still.append((item, old))
+                continue
+            try:
+                attempt(item)
+            except Exception as err:  # noqa: BLE001  (reported by the caller)
+                breaker.record(err)
+                still.append((item, err))
+            else:
+                breaker.record()
+        failed = still
+    return failed
+
+
 def make_emitter(progress, render: Callable[[dict], str]):
     """Resolve the ``progress`` argument into an ``emit(event)`` callable.
 

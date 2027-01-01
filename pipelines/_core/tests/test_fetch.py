@@ -137,3 +137,38 @@ def test_skip_entry_shape():
     custom = b.skip_entry("s", ["x"], advice="a", what="artifact(s) not requested", at="T")
     assert custom["error"].startswith("skipped_after_throttle: 1 artifact(s) not requested after")
     assert custom["at"] == "T"
+
+
+def test_retry_after_pause_asks_again_and_returns_what_still_fails():
+    slept, asked = [], []
+
+    def attempt(item):
+        asked.append(item)
+        if item == "b" or (item == "a" and asked.count("a") < 2):
+            raise ValueError(item)
+
+    left = core.retry_after_pause([("a", None), ("b", None)], attempt, pauses=(1, 2),
+                                  sleep=slept.append)
+    assert [i for i, _ in left] == ["b"] and str(left[0][1]) == "b"
+    assert slept == [1, 2] and asked == ["a", "b", "a", "b"]
+
+
+def test_retry_after_pause_stops_asking_a_refusing_scope():
+    asked = []
+
+    def attempt(item):
+        asked.append(item)
+        if item.startswith("x"):
+            raise core.RateLimited("HTTP 403")
+
+    failed = [(i, "first") for i in ("x1", "x2", "x3", "x4", "y1")]
+    left = core.retry_after_pause(failed, attempt, pauses=(0,), scope=lambda i: i[0],
+                                  sleep=lambda s: None)
+    assert asked == ["x1", "x2", "x3", "y1"]          # x4 is not asked; y is unaffected
+    assert [i for i, _ in left] == ["x1", "x2", "x3", "x4"] and left[-1][1] == "first"
+
+
+def test_retry_after_pause_does_not_sleep_when_nothing_failed():
+    slept = []
+    assert core.retry_after_pause([], lambda i: None, sleep=slept.append) == []
+    assert slept == []
