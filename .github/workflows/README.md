@@ -7,7 +7,7 @@ pipeline needs no workflow edit.
 | Workflow | Trigger | What it does |
 |---|---|---|
 | [`pipelines-ci.yml`](pipelines-ci.yml) | PRs / pushes touching `pipelines/**` | `uv sync --extra dev` → `uv run pytest` → an **offline demo** of the full retrieve→publish flow. The fast guardrail; no network, no secrets. |
-| [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` (1st of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
+| [`monthly-data-refresh.yml`](monthly-data-refresh.yml) | `cron: 0 9 1 * *` and `0 9 2 * *` (1st and 2nd of each month, 09:00 UTC) + manual dispatch | Gate on tests, then a **live full rebuild** per pipeline, surface the audit summary in the run, archive outputs, and (seam) publish to Dataverse. |
 | [`catalog-ci.yml`](catalog-ci.yml) | PRs / pushes touching `catalog/**` (the vintages or their code) | Validates the newest source-catalog vintage against the `DATA-DICTIONARY.md` schema and runs the Stage-A URL-matcher tests. Standard library only. |
 | [`daily-active-calls-archive.yml`](daily-active-calls-archive.yml) | three times daily, `17 16`, `37 18`, `47 22` UTC (09:17, 11:37, 15:47 MST), because GitHub often starts scheduled runs hours late + manual dispatch | Snapshots DWR's active administrative calls (one anonymous request) and commits the day's new `pipelines/admin-calls/data/processed/snapshots/active_calls_<date>.csv` to `main` through `persist-snapshots.sh` (#96). Append-only; no secret needed (`CDSS_API_KEY` is used if set). |
 | [`project-board-sync.yml`](project-board-sync.yml) | issue / PR events + daily `cron: 17 7 * * *` + manual dispatch | Keeps the org [Project board](https://github.com/orgs/CUPIDS-Lab/projects/1) in step with issues and PRs (see *Project board sync* below). Needs the `CUPIDS_TOKEN` secret (or `PROJECT_TOKEN`). |
@@ -55,7 +55,15 @@ a future optimization with a periodic full-rebuild safety net.
 The canonical home for each refreshed dataset is a **Harvard Dataverse** dataset
 (a citable DOI). Each pipeline carries a deposit kit at `pipelines/<pipeline>/dataverse/`
 (`dataset.json`, `deposit-dataverse.sh`, `deposit_dataverse.py`, `DEPOSIT.md`),
-generated from the `data-project-skill` (PR #7). Every monthly run:
+generated from the `data-project-skill` (PR #7).
+
+**Two days.** One CDSS key does not get enough DWR rows in a day for every pipeline, so
+the 2nd of the month runs `climate-stations` and `reservoir-storage` (`SECOND_DAY` in the
+workflow) and the 1st runs the rest. A manual run takes a `pipelines` input
+(space-separated names; empty runs all, which can exceed the daily limit).
+`USGS_API_KEY` (a repository secret) is needed too: without it USGS answers HTTP 429.
+
+Every monthly run:
 
 1. writes the audit summary to the **Job Summary** so a human can scan
    row counts / coverage / reconcile at a glance,

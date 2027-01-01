@@ -51,7 +51,7 @@ Telemetry is a mixed dataset. Following [GOVERNANCE.md §Personal information in
 ```bash
 cd pipelines/telemetry
 uv sync --extra dev
-uv run pytest -q                                              # 40 tests, offline
+uv run pytest -q                                              # 41 tests, offline
 uv run python -m dwr_telemetry.pipeline --mode demo --fresh   # offline smoke run on the fixtures
 uv run python -m dwr_telemetry.pipeline --mode live --fresh   # inventory + daily values of every in-scope series
 uv run python -m dwr_telemetry.pipeline --mode live --start 2026-11-01 --end 2026-11-30

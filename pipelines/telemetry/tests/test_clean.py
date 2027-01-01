@@ -33,3 +33,15 @@ def test_parameters_table_marks_codes_outside_telemetryparams():
     p = clean.parameters_table(s).set_index("parameter")
     assert bool(p.loc["GAGE_HT", "in_reference"]) and not bool(p.loc["DO", "in_reference"])
     assert p.loc[seed.NO_PARAMETER, "series_in_scope"] == 0
+
+
+def test_a_day_dwr_sends_twice_keeps_the_last_modified_row(capsys):
+    raw = pd.DataFrame({"abbrev": ["A"] * 3, "parameter": ["GAGE_HT"] * 3,
+                        "measDate": ["2026-05-26"] * 2 + ["2026-05-27"],
+                        "measValue": [2.0, 1.0, 3.0],
+                        "modified": ["2026-05-28T10:00:00-06:00", "2026-05-27T09:00:00-06:00",
+                                     "2026-05-28T10:00:00-06:00"]})
+    scoped = pd.DataFrame({"abbrev": ["A"], "parameter": ["GAGE_HT"]})
+    out = clean.daily_table(raw, scoped)
+    assert list(out["measValue"]) == [2.0, 3.0]
+    assert "dropped 1 repeated row(s)" in capsys.readouterr().out

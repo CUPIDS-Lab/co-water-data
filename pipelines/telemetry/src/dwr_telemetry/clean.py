@@ -91,7 +91,24 @@ def daily_table(raw: pd.DataFrame, in_scope: pd.DataFrame) -> pd.DataFrame:
     keep = set(zip(in_scope["abbrev"], in_scope["parameter"]))
     mask = pd.Series([p in keep for p in zip(df["abbrev"], df["parameter"])], index=df.index,
                      dtype=bool)
-    return df[mask]
+    return _one_row_per_day(df[mask])
+
+
+def _one_row_per_day(df: pd.DataFrame) -> pd.DataFrame:
+    """DWR can send a series' day twice (2027-01-01 monthly run). Keep the row it
+    modified last, as the other pipelines do, and say how many were dropped."""
+    key = ["abbrev", "parameter", "measDate"]
+    if not df.duplicated(key).any():
+        return df
+    when = pd.to_datetime(df["modified"], errors="coerce", utc=True, format="ISO8601") \
+        if "modified" in df else pd.Series(pd.NaT, index=df.index)
+    order = when.sort_values(kind="stable", na_position="first").index
+    out = df.loc[order].drop_duplicates(key, keep="last").sort_index()
+    differ = df[df.duplicated(key, keep=False)].drop_duplicates(
+        [c for c in df.columns if c != "modified"]).duplicated(key).sum()
+    print(f"      telemetry_daily: dropped {len(df) - len(out)} repeated row(s) from DWR "
+          f"({differ} differing in value)")
+    return out
 
 
 def xy_table(raw: pd.DataFrame, name_col: str) -> pd.DataFrame:

@@ -1,5 +1,8 @@
 """Progress-reporting tests for fetch_all (the network parts aren't unit-tested,
 but the message rendering + throttle/dispatch logic are pure and are)."""
+import pytest
+import requests
+
 from reservoir import fetch
 
 
@@ -60,3 +63,18 @@ def test_emitter_throttles_ticks(monkeypatch):
     emit({"phase": "tick", "done": 1, "total": 2, "fetched": 1, "no_data": 0, "errors": 0})  # prints
     assert sum("1/2" in ln for ln in lines) == 1
     assert any("fetching ~2" in ln for ln in lines)
+
+
+def test_a_failed_later_page_fails_the_series_instead_of_cutting_it_off(monkeypatch, tmp_path):
+    class First:
+        def json(self):
+            return {"data": [1], "links": {"next": "/page2"}}
+
+    later = requests.Response()
+    later.status_code = 500
+    monkeypatch.setattr(fetch._corefetch, "get_with_retry", lambda *a, **k: later)
+    monkeypatch.setattr(fetch.time, "sleep", lambda s: None)
+    art = type("Art", (), {"url": "https://data.usbr.gov/x", "local_path": tmp_path / "a.json"})()
+    with pytest.raises(requests.HTTPError):
+        fetch._save_paginated(None, art, First())
+    assert not art.local_path.exists()

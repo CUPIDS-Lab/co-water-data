@@ -75,12 +75,12 @@ def _save_paginated(sess, art: Artifact, first_resp) -> None:
     while nxt and pages < 5000:
         time.sleep(config.RATE_LIMIT_SECONDS)
         resp = _corefetch.get_with_retry(plain, urljoin(art.url, nxt), max_retries=config.MAX_RETRIES, timeout=config.REQUEST_TIMEOUT, retry_codes=())
+        # A failed later page must fail the artifact: saving what came before would
+        # pass a cut-off history as complete.
         if resp.status_code != 200:
-            break
-        try:
-            pj = resp.json()
-        except ValueError:
-            break
+            resp.raise_for_status()
+            raise _corefetch.RateLimited(f"HTTP {resp.status_code} on page {pages + 1}")
+        pj = resp.json()
         rows = pj.get("data", []) or []
         if not rows:
             break
@@ -117,12 +117,14 @@ def _make_emitter(progress):
 
 
 def fetch_all(*, sources: list[str] | None = None, force: bool = False,
-              progress=True) -> list[Artifact]:
+              progress=True, retry_pauses=_corefetch.RETRY_PAUSES) -> list[Artifact]:
     """Discover + download every artifact; refresh the sha256 manifest.
 
     Never raises on a single bad artifact: a 404 (no data) is skipped and listed
-    in ``data/audit/fetch_nodata.json``; any other error is logged to ``data/audit/fetch_errors.json`` and the run
-    continues. Returns the list of artifacts that actually produced a file.
+    in ``data/audit/fetch_nodata.json``. Any other error is retried after each of
+    ``retry_pauses`` and, if it still fails, logged to
+    ``data/audit/fetch_errors.json``; the run continues. Returns the list of
+    artifacts that actually produced a file.
 
     ``progress`` reports how far along the run is — important because a full live
     pull fans out to hundreds of series and RISE histories paginate. It is *not* a
@@ -148,29 +150,43 @@ def fetch_all(*, sources: list[str] | None = None, force: bool = False,
     no_data = 0
     no_data_log: list[dict] = []   # 404s: the source says "zero records" (#41)
     done = 0
+    failed: list[tuple] = []          # ((source, artifact), error): asked again below
+
+    def attempt(item) -> None:
+        nonlocal no_data
+        slug, art = item
+        path = fetch_artifact(sess, art, force=force)
+        if path is None:
+            no_data += 1
+            no_data_log.append({"source": slug, "url": art.url, "file": art.local_path.name,
+                                "reservoir_id": art.metadata.get("reservoir_id")})
+        else:
+            manifest[str(path.relative_to(config.ORIGINAL))] = provenance.sha256_file(path)
+            fetched.append(art)
 
     for slug, src, arts in plan:
         emit({"phase": "source", "source": slug, "count": len(arts)})
         for art in arts:
             emit({"phase": "tick", "done": done, "total": total, "fetched": len(fetched),
-                  "no_data": no_data, "errors": len(errors),
+                  "no_data": no_data, "errors": len(failed),
                   "reservoir": art.metadata.get("reservoir_name")})
             try:
-                path = fetch_artifact(sess, art, force=force)
+                attempt((slug, art))
             except Exception as err:  # durable, not fatal
-                errors.append({"source": slug, "url": art.url, "file": art.local_path.name,
-                               "error": f"{type(err).__name__}: {err}",
-                               "at": _dt.datetime.utcnow().isoformat() + "Z"})
-                path = None
-            else:
-                if path is None:
-                    no_data += 1
-                    no_data_log.append({"source": slug, "url": art.url, "file": art.local_path.name,
-                                        "reservoir_id": art.metadata.get("reservoir_id")})
-                else:
-                    manifest[str(path.relative_to(config.ORIGINAL))] = provenance.sha256_file(path)
-                    fetched.append(art)
+                failed.append(((slug, art), err))
             done += 1
+
+    def again(item) -> None:
+        cache = getattr(sess, "cache", None)
+        if cache is not None:          # a 200 with a broken body must not be replayed
+            cache.delete(urls=[item[1].url])
+        attempt(item)
+
+    for (slug, art), err in _corefetch.retry_after_pause(failed, again, pauses=retry_pauses,
+                                                         scope=lambda item: item[0]):
+        errors.append({"source": slug, "url": art.url, "file": art.local_path.name,
+                       "error": f"{type(err).__name__}: {err}",
+                       "at": _dt.datetime.utcnow().isoformat() + "Z"})
 
     config.MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     config.MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True))
