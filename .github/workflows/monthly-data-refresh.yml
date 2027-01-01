@@ -161,12 +161,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      # The folder name travels inside the artifact: when a run has only one snapshots-*
+      # artifact, download-artifact adds no folder of its own (2027-01-01 rerun).
+      - name: Stage dated snapshots under their pipeline's name (#78)
+        if: always()
+        run: |
+          if compgen -G "data/processed/snapshots/*.csv" >/dev/null; then
+            out="$RUNNER_TEMP/handoff/snapshots-${{ matrix.pipeline }}"
+            mkdir -p "$out" && cp data/processed/snapshots/*.csv "$out"/
+          fi
+
       - name: Hand dated snapshots to the persist job (#78)
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: snapshots-${{ matrix.pipeline }}
-          path: pipelines/${{ matrix.pipeline }}/data/processed/snapshots/*.csv
+          path: ${{ runner.temp }}/handoff
           if-no-files-found: ignore      # most pipelines write none; demo runs write none
           retention-days: 7
 
@@ -227,5 +237,6 @@ jobs:
         with:
           pattern: snapshots-*
           path: ${{ runner.temp }}/snapshots
+          merge-multiple: true     # each artifact brings its own snapshots-<pipeline>/ folder
       - name: Commit new snapshots (append-only)
         run: bash .github/scripts/persist-snapshots.sh "${{ runner.temp }}/snapshots"
