@@ -2,6 +2,13 @@
 
 A running, dated record of design and data decisions and *why* they were made — the provenance of the project's choices, legible to people who join later. Add an entry whenever you make a non-obvious choice (a filtering rule, a definition, a tool, a tradeoff). Newest first.
 
+## 2027-01-02 — DWR reference lookups rebuilt for a new telemetry parameter
+
+- **Context:** the 2027-01-01 monthly refresh stopped `dwr-reference` because DWR's `telemetryparams` table had gained a code.
+- **Decision:** rebuild `pipelines/dwr-reference/data/lookups/` with `scripts/build_reference_seed.py`.
+- **What changed:** `telemetryparams` gained `GH_CFB` (51 to 52 codes). No other table's rows changed; the manifest also records the new retrieval times and raw-file hashes.
+- **Consequences:** `telemetry` now finds `GH_CFB` in DWR's reference list.
+
 ## 2026-12-16 — Irrigated lands: Divisions 4–7 and District 47 from files, REST kept; the Republican file swapped (#161)
 
 **Context.** Divisions 4–7 (District 47 included) came only from DWR REST `structures/parcelusets` (#180), because their geodatabases could not be found on the DNR file server under the Division 1–3 naming. On 2026-12-16 the server's public folder listing (CrushFTP; an anonymous `getXMLListing` call the folder page itself makes) showed them as `<area>_Irrigated_Lands_FGB.zip`, plus shapefile zips of the same layers. The CDSS Division 1 page also now links `Republican_Irrigated_FGB.zip` instead of the `Republican_Irrigated_Lands_gdb.zip` the pipeline read.

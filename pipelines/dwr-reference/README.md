@@ -25,7 +25,7 @@ Verified live on 2026-12-09. Column names are DWR's own, so a lookup joins to an
 | `designatedbasin` | 8 | `referencetables/designatedbasin` | `designatedBasinName` | Designated groundwater basins |
 | `managementdistrict` | 15 | `referencetables/managementdistrict` | `managementDistrictName` | Groundwater management districts (14 + `UNKNOWN`) |
 | `stationflags` | 148 | `referencetables/stationflags` | `dataSource, flagColumn, flag` | What each time-series flag means, per data source and flag column |
-| `telemetryparams` | 51 | `referencetables/telemetryparams` | `parameter` | Telemetry parameters (`DISCHRG`, `STORAGE`, `AIRTEMP` …) |
+| `telemetryparams` | 52 | `referencetables/telemetryparams` | `parameter` | Telemetry parameters (`DISCHRG`, `STORAGE`, `AIRTEMP` …) |
 | `climatestationmeastype` | 12 | `referencetables/climatestationmeastype` | `measType` | Climate measurement types |
 | `divrectypes` | 6 | `referencetables/divrectypes` | `divRecType` | Diversion-record types |
 | `divrecobservationcodes` | 10 | `referencetables/divrecobservationcodes` | `obsCode, startIyr` | Diversion-record observation codes (a code can change meaning between eras) |
